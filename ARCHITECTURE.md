@@ -1405,8 +1405,9 @@ Namespace `ProCommVR.Hospital.Debrief`, editor-code in `Assets/Hospital/Editor/D
    de dokter aan de overkant, links van het bord.
 3. **Reflectievraag:** vier objecten op tafel (regenwolkje Sadness, vlammetje Anger, zaklamp Fear, bloempje Joy, met
    label). "How do you think Mr. X felt when you left his room?" Kiezen met laser + trigger, zonder tijdslimiet.
-4. **Onthulling:** het object van zijn echte dominante emotie (de `EmotionHolder` aan het einde) gloeit, ze wijst ernaar
-   en zegt de zin voor (gekozen, echt), bv. "You picked anger. He was mostly sad."
+4. **Onthulling:** het object van wat hij **het meest** voelde over het hele gesprek (v2: `felt_emotion` van de server,
+   anders geteld over de opgenomen beurten; niet enkel de emotie na de laatste beurt) gloeit, ze wijst ernaar en zegt de
+   zin voor (gekozen, echt), bv. "You picked anger. He was mostly sad."
 5. **Emotielijn** (`EmotionTimeline`): per opgenomen beurt (max. 8) een object op tafel, links naar rechts, op een paaltje
    waarvan de hoogte het vertrouwen is (0..100 = 2..25 cm), met een lijn over de toppen. Belangrijke momenten een gele ring,
    de kritieke fout een rode. Wijzen (hover) toont "You: '...'" (wat de student zei).
@@ -1422,7 +1423,8 @@ Namespace `ProCommVR.Hospital.Debrief`, editor-code in `Assets/Hospital/Editor/D
 8. **Gevolg** (`ConsequenceCard`, "Saturday, 3 pm"): een kaartje op het bord, gekozen uit de bestaande resultaten: Good
    (geen kritieke fout en minstens 70% van de max: videogesprek met de kleindochter, haar stem), Critical (een lege stoel
    naast de taart, de dokter zegt één rustige zin), Mixed (de verjaardagskaart nog dicht). Max. 10 s, B slaat over.
-9. **Bord:** pas nu de score, als stempel op een patiëntendossier op tafel ("8 / 14"). Een slotzin per uitkomst.
+9. **Bord:** pas nu de score, als stempel op een patiëntendossier op tafel ("12 / 18"; v2: max 18, met de items 8
+   "Built his trust" en 9 "Lifted his mood"). Een slotzin per uitkomst.
    Het shift report van `AiShift` (met de score) blijft zoals in 20.6 meteen zichtbaar, want `RunPrototype1` verwacht het;
    wil Jalil de score pas op het einde, sleep dan "Shift Report" in *Hide Until Board* van de regisseur. "Pick any moment on the table": een object kiezen speelt die herinnering.
 10. **Keuze:** twee ballonnen (laser) of A: *Try again* / B: *Finish shift*. Ze zegt haar zin en het paneel geeft zoals
@@ -1515,6 +1517,10 @@ De ene regel in `Prototype1SceneBuilder` roept nu `LiamPrototype1Setup.AddToScen
    `PerceivedNurse`: in Prototype1 is de speler in de patient view Jalils witte figuur met de trust-aura.
 3. **De nabespreking** (`DebriefSetup`).
 
+De v2-fixes uit de playtest (vertrouwen en stemming in de score, de vraag "wat voelde hij?" over het hele gesprek,
+doorverwijzen naar de dokter is geen vals ontslag, onzekere transcriptie, de naam van de student, de kaart dicht) staan
+in `docs/v2_playtest_fixes.md` en in de specs `ai-conversation`, `doctor-debrief` en `disappointed-patient`.
+
 Test: `RunScenario1Patient` (Prototype1, zonder AI-server): de man met het verband ligt in bed, alle componenten en
 verwijzingen zijn mee, verdriet en boosheid in de kamer staan ook op zijn gezicht, de kaart, foto en ballon staan er.
 
@@ -1537,7 +1543,7 @@ Kamer 1A in de shift gebruikt nog `Patient_Male` (zie "Open punten").
 | --- | --- |
 | `EmotionFaceDriver` | Op de patiënt. Luistert naar `EmotionChanged` en zet een **mix** van uitdrukkingen (`FaceController.SetMix`): Joy = Happy, Anger = Angry, Fear = Worried, Sadness = Sad; boven Sadness 0,75 vloeit Sad over in Crying (tranen via `TearDrops`). Sterkte per emotie = smoothstep van de drempel (0,15) tot *Full Strength At* van de `PatientWorldController` (0,6, één keer gelezen): het gezicht is "vol" precies wanneer de kamer vol reageert. Blik (`HeadLookAt`): verdrietig naar het raam en omlaag, boos staart naar de verpleegkundige, bang kijkt af en toe snel naar de deur, blij kijkt naar de verpleegkundige. Zet `FaceFromAnimator` uit zolang hij actief is. In de patient view verbergt hij zijn tranen (de camera zit in zijn hoofd). |
 | `PerceivedNurse` | Op de avatar van de speler (scene-kant, Jalils prefab blijft ongewijzigd). Enkel in de patient view: boos = streng gezicht, x1,08 en licht voorover; bang = donker en grauw, x1,05 (enkel duidelijk in de zaklamp); verdrietig = grijsblauw, x0,95; blij = warm, glimlach. Kleuren via `MaterialPropertyBlock` per materiaal (geen nieuwe materialen). Terug in de nurse view: schaal, pose, kleur en gezicht meteen terug. |
-| `StoryProps` | De kleindochter: een open verjaardagskaart ("HAPPY BIRTHDAY" en "Grandpa, come to my party! Saturday 3 pm. Love, Emma"), een foto (getekend kind met feesthoedje, geen echte foto) en een ballon. In de nurse view staan ze er gewoon. Patient view: boos verfrommelt de kaart; blij maakt de foto helderder en laat de ballon stijgen en wiegen; verdriet maakt de foto grijs (boven Sadness 0,8 valt hij plat) en laat de ballon leeglopen en wegdrijven; bij angst zie je ze enkel in de zaklamp. |
+| `StoryProps` | De kleindochter: een verjaardagskaart (v2, `BirthdayCard`: dicht op het nachtkastje, gaat open als de student een videogesprek of een kleine stap voorstelt of het gesprek goed eindigt, Try again sluit ze weer; vooraan "HAPPY BIRTHDAY", binnenin "Grandpa, come to my party! Saturday 3 pm. Love, Emma"), een foto (getekend kind met feesthoedje, geen echte foto) en een ballon. In de nurse view staan ze er gewoon. Patient view: boos verfrommelt de kaart; blij maakt de foto helderder en laat de ballon stijgen en wiegen; verdriet maakt de foto grijs (boven Sadness 0,8 valt hij plat) en laat de ballon leeglopen en wegdrijven; bij angst zie je ze enkel in de zaklamp. |
 | `StoryClock` | Liam's `Wall_Clock` met `WallClock`. Nurse view: de echte tijd. Patient view: 2:40 pm (feestje om 3 pm); verdriet laat de tijd kruipen (x0,2), angst en boosheid laten hem jagen (x2,5) met luid tikken. |
 | `HeartbeatFeedback` | Patient view, Fear of Anger dominant: hartslag in de oren (2D) en een korte puls in beide controllers op elke slag, 70 bpm aan de drempel tot 120 bpm op volle sterkte. |
 | `MuffledWorld` | Patient view, Sadness dominant: een `AudioLowPassFilter` op de geluidsbronnen in de buurt (22000 Hz naar 900 Hz, logaritmisch), niet op de eigen geluiden van de patiënt en niet op het emotiegeluid van de kamer. Het project heeft geen AudioMixer. |
