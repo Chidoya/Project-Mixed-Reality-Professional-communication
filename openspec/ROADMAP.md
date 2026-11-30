@@ -15,8 +15,8 @@ of gedaan), `wacht` (wacht op input). Houd de kolommen Status en Change bij bij 
 | # | Punt | Status | Change | Notities |
 | --- | --- | --- | --- | --- |
 | 1 | `jalil` bijwerken naar Liam's nieuwste werk | klaar | `document-scenario1-v2` (gearchiveerd) | 2026-11-30: `full-loop-infectedLegSchene-v2` gemerged in `jalil` (`c2fe8d1`, compile-check geslaagd). Specs bijgewerkt naar Liam's werk. Twijfel van Jalil: de innerlijke stem in de patient view blijft voorlopig, na een playtest herbekijken. |
-| 2 | Dev-tab op het klembord terug | todo | | De pagina bestaat nog, enkel achter *Dev Mode* (`DevClipboard._devMode`, sinds 2026-11-23). |
-| 3 | HUD bovenaan: luistert of praat de patiënt | todo | | Mag geen feedback over het gesprek geven in de nurse view (spec `patient-view`). |
+| 2 | Dev-tab op het klembord terug | bezig | `dev-mode-start-choice` | De pagina bestaat nog, enkel achter *Dev Mode* (`DevClipboard._devMode`, sinds 2026-11-23). |
+| 3 | HUD bovenaan: luistert of praat de patiënt | bezig | `talk-status-hud` | Mag geen feedback over het gesprek geven in de nurse view (spec `patient-view`). |
 | 4 | Score volgens de rubric van de verpleegkundestudent | wacht | | Wacht op de rubric en de cursussen: criteria, niveaus, voorbeeldzinnen, wat kritiek is, bron. Vooral data (`rubric[]`, labels in de scenario-JSON). Is de rubric er nog niet, dan eerst punt 5. |
 | 5 | Acties aan het bed: water geven, rechtop helpen zitten, tablet geven | todo | | Als events naar de AI-server (`POST /session/{id}/event`), zodat de rubric ze later kan scoren. Past bij de kleine stap in bed en het videogesprek voor de verjaardag in `disappointed_patient`. |
 | 6 | Patiënt beweegt meer en reageert meer op de speler | todo | | Samen bekijken met punt 5. |
