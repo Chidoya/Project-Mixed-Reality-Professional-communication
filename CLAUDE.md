@@ -108,8 +108,10 @@ Taak in Notion naast de Git workflow
 - XR: XR Interaction Toolkit 3.6.1 + OpenXR 1.18.0 (XR Plug-in Management 4.7.0),
   Meta Quest feature, profielen Oculus Touch en Meta Quest Touch Plus. Details: `ARCHITECTURE.md`.
 - Interactie: laserpointer op beide controllers, trigger = select, grip = activate, geen gaze-select.
-- Dialoogsysteem: TODO (Yarn Spinner / Ink / eigen JSON of ScriptableObjects)
-- Spraak (optioneel): TODO
+- Dialoogsysteem: twee varianten. Keuzeknoppen (Jalil): eigen ScriptableObjects (`Assets/_Project/Dialogue/Scenarios/`).
+  Vrij gesprek (Liam): lokale AI-server `Tools/AiServer` met scenario's in JSON (`Tools/AiServer/scenarios/`).
+- Spraak: faster-whisper (spraak naar tekst, `small.en`) en Piper (stemmen), beide lokaal in `Tools/AiServer`;
+  in Unity een open microfoon (`VoiceActivityTalk`). Taalmodel: Ollama met `qwen3.5:4b`.
 - Build target: Android, ARM64, IL2CPP, min. API 32, Vulkan, Linear color space
 
 ## Unity en code conventies
@@ -255,6 +257,12 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   dokter" is geen vals ontslag meer, Whisper krijgt woorden en naam als hint, de patiënt noemt de student nooit X, de
   verjaardagskaart staat dicht tot de student iets positiefs voorstelt. Getest: Python-tests (ook live met Ollama),
   EditMode 11/11, smoke tests (RunMemoryReplay faalt op de gekende instabiele GC-check). Niet op de Quest 3 getest.
+- 2026-11-30: Liam, branch `debrief_v2` (vanaf `feature/liam/full-loop-v2`, worktree `Project_v2`), gepusht naar origin
+  `debrief_v2`, nog geen PR. Volledige playthrough in de editor opgenomen (26 beurten, vertrouwen 25 naar 97, score 11 / 18).
+  Nieuw: `README.md` (opstarten, knoppen, werking, status) en `ARCHITECTURE.md` sectie 23 (scenario 1 v2 en de
+  nabespreking v2). `AiTalkSettings`: Nurse Name, timeout van de nabespreking, AI-server start vanzelf in de editor,
+  fps-limiet 72 in de editor. Gezien in de opname: de eerste keer Y kan de patient view even egaal blauw zijn terwijl
+  Unity de shaders nog compileert. Niet op de Quest 3 getest (AI-server op de laptop, spelen via Quest Link).
 
 
 ## Beslissingen
@@ -295,6 +303,10 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 | 2026-11-22 | Het vertrouwen van de AI-server is de reputatie, getoond als trust-meter in de HUD; de patient view blijft manueel (Y) | Eén bron voor vertrouwen, meter en AI spreken elkaar niet tegen; Jalil koos zelf voor Y |
 | 2026-11-22 | In de patient view is de speler een witte figuur met een trust-aura (vanaf 80 licht met vleugels, 60 tot 80 goud, 40 tot 60 niets, 20 tot 40 zwarte vloeistof, onder 20 zwarte golven), enkel in Prototype1 | De student ziet door de ogen van de patiënt meteen hoe die over hem denkt (idee van Jalil) |
 | 2026-11-22 | Grenzen van het vertrouwen op 40 en 60, voor de meter en de aura | De aura leest de grenzen van `PatientReputation`, zodat meter en aura altijd overeenkomen |
+| 2026-11-23 | Vertrouwen en stemming tellen mee in de score (rubric-items 8 en 9, max 18), grenzen in de scenario-JSON | Playtest: wat de meters toonden, telde niet mee in de beoordeling |
+| 2026-11-23 | "Wat voelde hij?" = de emotie die hij het meest voelde over het hele gesprek; `Surprised` is geen `Fear` meer | Playtest: na een fout op het einde was hij plots "bang" en werd het foute antwoord goedgekeurd |
+| 2026-11-23 | Naam van de student in `AiTalkSettings` (Nurse Name); de patiënt noemt de student nooit "X" | Playtest: Whisper schreef de naam in kleine letters en de patiënt zei "X" |
+| 2026-11-30 | Scenario 1 v2 en de nabespreking v2 op branch `debrief_v2`, met `README.md` | Gevraagd door Liam: zijn laatste versie op GitHub, met documentatie |
 
 
 ## Open vragen
