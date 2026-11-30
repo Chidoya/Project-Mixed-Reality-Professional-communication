@@ -9,6 +9,7 @@ Houd dit bestand actueel: "Status" en "Beslissingen" zijn het geheugen van het p
 Specs van hoe de ervaring vandaag werkt staan in `openspec/specs/` (één map per capability), geplande
 wijzigingen in `openspec/changes/`. Projectregels voor de artifacts staan in `openspec/config.yaml`.
 De roadmap (wat we nog willen bouwen, in volgorde, met status) staat in `openspec/ROADMAP.md`.
+Handleiding (opzetten en gebruiken): `docs/OPENSPEC_GUIDE.md`.
 - Skills: `/openspec-explore`, `/openspec-propose`, `/openspec-apply-change`, `/openspec-archive-change`
   (in `.claude/skills/` en `.agents/skills/`, aangemaakt met `openspec init --tools claude --scope project`).
 - CLI: OpenSpec 2.2.0 in WSL (Node 22.20 of hoger), bv. `openspec validate --all --strict`.
