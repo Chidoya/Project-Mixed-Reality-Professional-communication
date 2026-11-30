@@ -1,25 +1,19 @@
 # CLAUDE.md: Professional Communication VR (Immersive Storytelling)
 
 Dit bestand wordt automatisch ingeladen door Claude Code bij elke sessie in deze repo.
-Het bevat de projectcontext. Alle Git-regels staan in een apart bestand (zie "Git workflow").
+Het bevat de projectcontext.
 Houd dit bestand actueel: "Status" en "Beslissingen" zijn het geheugen van het project.
 
-## Git workflow
+## OpenSpec
 
-De volledige Git workflow staat in `instructie.md` (opgesteld door Jalil) en is bindend:
-@instructie.md
-
-Samengevat (bij twijfel geldt altijd `instructie.md`):
-- Vraag bij de start van elke taak wie er werkt (Jalil of Liam) en wat de taak is.
-- Flow: `feature/<owner>/<naam>` vanaf de persoonlijke branch, PR naar de persoonlijke branch,
-  later een door een mens gereviewde PR van de persoonlijke branch naar `main`.
-- Nooit committen, pushen of mergen op `main`, `Jalil` of `Liam`. Altijd toestemming vragen voor een push.
-- Commit messages: `feat: ...`, `fix: ...`, `docs: ...`, `chore: ...` (Engels).
-
-Let op hoofdletters: op GitHub heten de persoonlijke branches `Jalil` en `Liam` (met hoofdletter).
-`instructie.md` schrijft `jalil` en `liam`. Gebruik in git-commando's altijd de echte
-namen (`origin/Jalil`, `origin/Liam`) zolang de branches niet hernoemd zijn.
-Feature branches mogen wel in kleine letters: `feature/jalil/dialogue-system`.
+Specs van hoe de ervaring vandaag werkt staan in `openspec/specs/` (één map per capability), geplande
+wijzigingen in `openspec/changes/`. Projectregels voor de artifacts staan in `openspec/config.yaml`.
+De roadmap (wat we nog willen bouwen, in volgorde, met status) staat in `openspec/ROADMAP.md`.
+- Skills: `/openspec-explore`, `/openspec-propose`, `/openspec-apply-change`, `/openspec-archive-change`
+  (in `.claude/skills/` en `.agents/skills/`, aangemaakt met `openspec init --tools claude --scope project`).
+- CLI: OpenSpec 2.2.0 in WSL (Node 22.20 of hoger), bv. `openspec validate --all --strict`.
+- Specs in het Engels (taal van de code). Een grotere feature: eerst een change voorstellen, na de bouw archiveren
+  zodat de specs kloppen met de code.
 
 ## Over het project
 
@@ -93,7 +87,7 @@ van waarheid voor code. Beweer nooit dat Notion bijgewerkt is als de tool het ni
 - Unity & GitHub (technische afspraken + build log): https://app.notion.com/p/3f7b4e82942c81c5bd43dcb6241856fe
 - Documentation & Deliverables (eindchecklist): https://app.notion.com/p/3f7b4e82942c81948963ce83a92131ad
 
-Taak in Notion naast de Git workflow
+Taak in Notion
 1. Taak bestaat in Project Tasks met Assignee, Workstream, Priority en Schedule.
 2. Codetaak: GitHub issue aanmaken en de link in "GitHub Issue" zetten.
 3. Status "In progress" bij de start, "Done" na de merge in de persoonlijke branch.
@@ -117,7 +111,7 @@ Taak in Notion naast de Git workflow
 Unity
 - Asset Serialization: Force Text en Version Control mode: Visible Meta Files (beide al ingesteld).
 - Git LFS en `.gitattributes`: nog niet ingesteld. Voorstel, maar enkel na akkoord van het team
-  (zie `instructie.md`, sectie 4): fbx, blend, png, jpg, psd, wav, mp3, mp4.
+  (geen bestaande history migreren): fbx, blend, png, jpg, psd, wav, mp3, mp4.
 - Eén persoon tegelijk in een scene; werk zoveel mogelijk in prefabs. Scene-eigenaar staat in Notion.
 - Mappenstructuur onder `Assets/_Project/`: `Scenes/`, `Scripts/`, `Prefabs/`,
   `Art/`, `Audio/`, `Dialogue/`, `Materials/`, `Settings/`, `Editor/` (editor-scripts).
@@ -136,7 +130,7 @@ Code (C#)
 
 ## Build validatie
 
-Voor elke commit (zie `instructie.md`, sectie 5, stap 3) draai je een Unity batchmode
+Voor elke commit die Unity-bestanden of C# raakt draai je een Unity batchmode
 compile-check, niet enkel vertrouwen op wat de editor toont:
 
 ```bash
@@ -156,7 +150,6 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 
 - Antwoord in het Nederlands, code, commits en PR-beschrijvingen in het Engels.
 - Geen em dashes in teksten; gebruik punten, komma's of dubbele punten.
-- Volg eerst de startprocedure uit `instructie.md` voor je bestanden wijzigt.
 - Lees deze file en de relevante code voor je iets voorstelt.
 - Stel bij grote wijzigingen eerst een plan voor en wacht op akkoord.
 - Teksten voor de documentatie (playbook, theorie, reflectie) mogen als concept,
@@ -243,6 +236,11 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   geslaagd. Niet getest op de Quest 3 of via Quest Link; werkt enkel in de editor of via Quest Link (AI-server op de
   laptop). PR #25 naar `jalil` staat open en bevat ook Liam's AI-branch. Gewerkt in een aparte worktree
   `Project_prototype1`. Volgende stap: Jalils playtest, daarna de volledige gameloop voor de playtest van de lector.
+- 2026-11-30: OpenSpec 2.2.0 opgezet op `jalil` (Jalil). `openspec/config.yaml` met de projectcontext en regels per
+  artifact; zes specs van hoe Prototype1 op `jalil` vandaag werkt: `hospital-ward` (één afdeling), `ai-conversation`,
+  `patient-view`, `task-clipboard`, `shift-loop`, `doctor-debrief`. `openspec validate --all --strict`: 6/6 geldig.
+  Nog niet in de specs: Liam's dokter-nabespreking met het herbekijken van momenten (`full-loop-infectedLegSchene(-v2)`,
+  niet gemerged in `jalil`). `instructie.md` verwijderd, zonder vervanging.
 
 ## Beslissingen
 
@@ -282,14 +280,15 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 | 2026-11-22 | Het vertrouwen van de AI-server is de reputatie, getoond als trust-meter in de HUD; de patient view blijft manueel (Y) | Eén bron voor vertrouwen, meter en AI spreken elkaar niet tegen; Jalil koos zelf voor Y |
 | 2026-11-22 | In de patient view is de speler een witte figuur met een trust-aura (vanaf 80 licht met vleugels, 60 tot 80 goud, 40 tot 60 niets, 20 tot 40 zwarte vloeistof, onder 20 zwarte golven), enkel in Prototype1 | De student ziet door de ogen van de patiënt meteen hoe die over hem denkt (idee van Jalil) |
 | 2026-11-22 | Grenzen van het vertrouwen op 40 en 60, voor de meter en de aura | De aura leest de grenzen van `PatientReputation`, zodat meter en aura altijd overeenkomen |
+| 2026-11-30 | `instructie.md` verwijderd, zonder vervanging (vervangt 2026-10-12) | Jalil vond het geen goede werkwijze |
+| 2026-11-30 | OpenSpec 2.2.0 voor specs en changes, skills per project in de repo | Eén plek die zegt hoe de ervaring werkt, voor beide developers en elke agent |
 
 
 ## Open vragen
 
 - Scenario's: `GAME_BRIEF.md` kiest voor de MVP "de ontslagen patiënt" en "de boze dochter".
   Nog te bevestigen door het hele team (inhoudsexpert, content).
-- Persoonlijke branch van Jalil: `Jalil` of `jalil`? Er bestaan er nu twee op GitHub; één
-  verwijderen (door een mens), en dan ook `Liam` / `liam` gelijk trekken met `instructie.md`.
+- Branchnamen gelijk trekken: op GitHub staan nu `jalil` (klein) en `Liam` (hoofdletter).
 - Git LFS instellen, en voor welke bestandstypes? (De XRI-sample, ongeveer 10 MB, staat nu zonder LFS in Git.)
 - Locomotion uit de Starter Assets (thumbstick, snap turn, teleport) houden, of enkel fysiek rondlopen?
 - Hoe "praat" de student: keuzemenu, spraak naar tekst, of een combinatie? Beide bestaan nu (Jalils knoppen,
