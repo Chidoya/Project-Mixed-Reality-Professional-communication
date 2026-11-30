@@ -1,0 +1,33 @@
+schema: spec-driven
+
+# Project context: constraints every agent should follow and cannot infer from the code alone.
+# General documentation lives in CLAUDE.md, ARCHITECTURE.md and GAME_BRIEF.md.
+context: |
+  VR training for first and second year healthcare students: professional communication with patients and
+  families who suffer. School project (AP Hogeschool Antwerpen), two developers (Jalil, Liam) plus content people.
+  Platform: Meta Quest 3 standalone (Android, ARM64, IL2CPP, Vulkan, Linear). Target a stable 72 fps.
+  Unity 6000.3.9f1 with URP. Never upgrade Unity or add packages without approval of the team.
+  XR Interaction Toolkit + OpenXR only, no Meta XR SDK. Trigger = select, grip = activate, no gaze select.
+  The AI conversation runs on a local server on the laptop (Tools/AiServer: Ollama, Whisper, Piper), so it only
+  works in the Editor or over Quest Link, not on a standalone Quest.
+  Scenario and dialogue content lives in data (Tools/AiServer/scenarios/*.json, ScriptableObjects, inspector
+  fields), never hardcoded, so non-IT teammates can edit it.
+  Only fictional scenarios, never real patient data. Sensitive themes (suicide, aggression, bad news) need a
+  respectful tone, a debrief and a way to stop.
+  Jalil's code is under Assets/_Project (namespace ProCommVR), Liam's under Assets/Hospital
+  (namespace ProCommVR.Hospital). One person edits a scene at a time; prefer prefabs and editor builders.
+  Write OpenSpec artifacts in English (the language of the code). The team talks in Dutch.
+  The roadmap is openspec/ROADMAP.md (in Dutch). When asked where things stand, compare it with the active and
+  archived changes and name the next roadmap item. When a change is proposed, started or archived, update its
+  Status and Change columns in the roadmap.
+
+rules:
+  proposal:
+    - Name the Unity scenes and the owner (Jalil or Liam) the change touches
+    - State whether texts, scores or AI labels still need a review by the content expert
+  design:
+    - Say which data (scenario JSON, ScriptableObject, inspector field) holds new content
+  tasks:
+    - Include updating ARCHITECTURE.md for anything that is set up or changed
+    - Include a Play mode smoke test or a Tools/AiServer test where possible
+    - End with a batchmode compile check, and say explicitly whether it was tested on the Quest 3

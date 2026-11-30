@@ -1,0 +1,24 @@
+# Roadmap
+
+Wat we nog willen toevoegen en verbeteren, in volgorde. Niet alles in één sessie.
+
+Werkwijze per punt: `/openspec-propose` (of eerst `/openspec-explore` bij een vaag punt), plan nakijken,
+`/openspec-apply-change`, testen en committen, `/openspec-archive-change`. Vraag `/openspec` waar we staan.
+
+Status: `todo`, `verkennen`, `voorgesteld` (change bestaat), `bezig` (change wordt gebouwd), `klaar` (gearchiveerd
+of gedaan), `wacht` (wacht op input). Houd de kolommen Status en Change bij bij elke propose en archive.
+
+| # | Punt | Status | Change | Notities |
+| --- | --- | --- | --- | --- |
+| 1 | `jalil` bijwerken naar Liam's nieuwste werk | todo | (Git, geen change) | Liam's werk staat op `full-loop-infectedLegSchene-v2` (`jalil` + 7 commits, vooruitspoelen kan). `origin/Liam` heeft niets nieuws. Daarna een kleine change zodat de specs het herbekijken van momenten en de score (max 18) bevatten. |
+| 2 | Dev-tab op het klembord terug | todo | | De pagina bestaat nog, enkel achter *Dev Mode* (`DevClipboard._devMode`, sinds 2026-11-23). |
+| 3 | HUD bovenaan: luistert of praat de patiënt | todo | | Mag geen feedback over het gesprek geven in de nurse view (spec `patient-view`). |
+| 4 | Score volgens de rubric van de verpleegkundestudent | wacht | | Wacht op de rubric en de cursussen: criteria, niveaus, voorbeeldzinnen, wat kritiek is, bron. Vooral data (`rubric[]`, labels in de scenario-JSON). Is de rubric er nog niet, dan eerst punt 5. |
+| 5 | Acties aan het bed: water geven, rechtop helpen zitten, tablet geven | todo | | Als events naar de AI-server (`POST /session/{id}/event`), zodat de rubric ze later kan scoren. Past bij de kleine stap in bed en het videogesprek voor de verjaardag in `disappointed_patient`. |
+| 6 | Patiënt beweegt meer en reageert meer op de speler | todo | | Samen bekijken met punt 5. |
+| 7 | Complexer AI-gesprek | verkennen | | Eerst `/openspec-explore`: wat betekent complexer (fasen, geheugen, emoties, meer scenario's)? |
+| 8 | Meer verhaal rond de speler | verkennen | | Eerst `/openspec-explore`. |
+| 9 | Puzzel in de patient view om te vinden wat je moet zeggen (misschien) | verkennen | | Eerst `/openspec-explore`; sluit aan bij de Guide op het klembord. |
+| 10 | Assets bijwerken | wacht | | Welke assets? |
+| 11 | Geluid verbeteren | wacht | | Wat precies? |
+| 12 | Muziek | wacht | | Wacht op de muziek van Jalil. `MoodAudio` en de profielen bestaan al. |
