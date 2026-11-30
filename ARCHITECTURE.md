@@ -1328,7 +1328,7 @@ little and get you something to drink" (enkel tekst, zijn code en andere velden 
 
 In de **nurse view** staat niets meer over hoe het gesprek loopt: de oranje balk (`ConversationProgressBar`) is verborgen
 (*Show* uit; hij rekent nog wel voor de tests), de Dev-pagina van het klembord (emotie, vertrouwen, microfoon) bestaat enkel
-met *Dev Mode* aan (`DevClipboard._devMode`, standaard uit; de pagina's zijn dan Case, Guide, Tasks). Stem en gezicht van
+in dev mode (sinds 20.7: Dev mode gekozen bij de start; in Regular mode zijn de pagina's Case, Guide, Tasks). Stem en gezicht van
 de patiënt blijven (dat is realistisch). Enkel de **patient view** toont de emotie-HUD, de vertrouwensmeter, de effecten in
 de kamer en de aura van de speler.
 
@@ -1389,6 +1389,36 @@ Test: `RunPrototype1` loopt de hele lus door: lobby, niets voor de start (ook ni
 deurbord en plattegrond, gesprek, zelf afronden (CONVERSATION ENDED, *Done*, rapport), Try again (*In progress*), een getypt
 goed gesprek (CONVERSATION FINISHED, *Done*, score), Try again, kritieke fout (CRITICAL ERROR, *Failed*), Finish shift
 (SHIFT FINISHED met de totale score).
+
+### 20.7 Regular of Dev mode bij de start (2026-11-30, change `dev-mode-start-choice`)
+
+Voor de game start kiest de speler **Regular mode** of **Dev mode**. Zo dient één build voor studenten en voor het team,
+zonder de scene aan te passen. Nieuw: `Scripts/Session/` (namespace `ProCommVR.Session`).
+
+| Component | Wat |
+| --- | --- |
+| `SessionMode` | Houdt de modus bij (`None`, `Regular`, `Dev`) en meldt de keuze (`Chosen`). Eén keer kiezen; de keuze blijft tot de game sluit, ook na Try again. Enkel in het geheugen (geen `PlayerPrefs`): elke nieuwe start vraagt opnieuw, zodat een student nooit in de Dev mode van de vorige speler start. |
+| `SessionModeMenu` | Het paneel "Choose a mode" in de lobby, 0,7 m voor de startplek op 1,5 m hoogte (tussen de speler en de shift-computer). F1 = Regular, F2 = Dev in de editor. Verbergt zichzelf na de keuze. Titel, uitleg en knopteksten zijn velden in de inspector. |
+| `SessionModeButton` | Eén knop van het paneel (`XRSimpleInteractable`, laser + trigger, het label kleurt blauw onder de laser), zoals `AiShiftStartButton`. |
+
+- **Regular mode** is de ervaring voor de student: Case, Guide en Tasks, niets over vertrouwen of emoties in de nurse view.
+- **Dev mode** voegt de **Dev-pagina** toe als laatste pagina van het klembord (`DevClipboard` luistert naar `Chosen`; de
+  open pagina blijft open). Het klembord luistert van `Awake` tot `OnDestroy`, niet enkel zolang het actief is: het hangt
+  aan de linkercontroller, en die staat uit zolang hij niet getrackt wordt (in batchmode altijd, op de Quest als de
+  controller even wegvalt). Met `OnEnable`/`OnDisable` miste het de keuze. Verder verandert er niets: geen balk, geen HUD in de nurse view, zelfde scenario en score.
+- **De computer weigert** zolang er geen modus is: `AiShiftStartButton` toont "Choose a mode first" (veld *Choose Mode
+  Text*) en start de shift niet. `AiShift` en `PrototypeFlow` zijn niet veranderd.
+- Zonder `SessionMode` in de scene (testscènes zoals `PatientViewTest`) beslist *Dev Mode* in de inspector van
+  `DevClipboard` zoals voordien.
+- Gebouwd door `Prototype1SceneBuilder` (`BuildModeMenu`), geplaatst vanuit de startplek, zonder vaste coördinaten.
+- Tests die de shift starten, moeten eerst een modus kiezen (`SessionModeMenu.Choose`). Daarom kreeg Liam's
+  `RunDebriefLive` (`Assets/Hospital/Editor/Debrief/Testing/PlayModeSmokeTest.Debrief.cs`) één regel die Regular kiest
+  vóór `start.Press()`. Zijn andere tests starten de shift niet en zijn niet veranderd.
+
+Tests: `RunPrototype1` (paneel bij de start, de computer weigert, Regular kiezen, geen Dev-pagina, Try again houdt de
+modus) en `RunPrototype1DevMode` (zonder AI-server: paneel voor de speler zonder overlap, de computer weigert, Dev kiezen, 4 pagina's met Dev
+laatst, een tweede keuze wordt geweigerd, de Anger-knop maakt de patiënt boos, geen balk of HUD in de nurse view, daarna
+start de computer de shift; screenshots `prototype1-mode-panel` en `prototype1-clipboard-dev`).
 
 ## 21. Nabespreking bij de hoofddokter (Liam, `Assets/Hospital/Scripts/Debrief`)
 

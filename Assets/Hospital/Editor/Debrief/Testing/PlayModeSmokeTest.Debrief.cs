@@ -555,6 +555,8 @@ namespace ProCommVR.Editor.Testing
             DoctorSpeaker.TestLineSeconds = 0.35f;
             try
             {
+                // Jalil (dev-mode-start-choice): the computer only starts the shift after a mode is chosen at the start.
+                Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular);
                 start.Press();
                 flow.Teleport(patientSpot);
                 foreach (var step in WaitFor(() => flow.Current == PrototypeFlow.Stage.Talking && npc.ConversationSeconds > 0f && !npc.Busy, 180f))

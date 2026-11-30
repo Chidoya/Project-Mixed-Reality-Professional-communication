@@ -120,7 +120,7 @@ namespace ProCommVR.Editor
             serialized.FindProperty("_bridge").objectReferenceValue = bridge;
             serialized.FindProperty("_pov").objectReferenceValue = pov;
             var pages = serialized.FindProperty("_pages");
-            // The shift's tasks first, then the briefing; Dev only with dev mode (DevClipboard._devMode).
+            // The shift's tasks first, then the briefing; Dev last, added when Dev mode is chosen at the start (SessionMode).
             pages.arraySize = 4;
             pages.GetArrayElementAtIndex(0).objectReferenceValue = tasks.gameObject;
             pages.GetArrayElementAtIndex(1).objectReferenceValue = casePage.gameObject;

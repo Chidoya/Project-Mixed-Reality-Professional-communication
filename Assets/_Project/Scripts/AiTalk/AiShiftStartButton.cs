@@ -16,6 +16,9 @@ namespace ProCommVR.AiTalk
         [SerializeField] private TMP_Text _label;
         [SerializeField] private string _startText = "Start shift\n<size=60%>point and pull the trigger</size>";
         [SerializeField] private string _runningText = "Shift started\n<size=60%>Task 1: room 1A</size>";
+        [Tooltip("The mode chosen at the start of the game. Set: the shift only starts after a mode is chosen.")]
+        [SerializeField] private ProCommVR.Session.SessionMode _sessionMode;
+        [SerializeField] private string _chooseModeText = "Choose a mode first\n<size=60%>on the panel in front of you</size>";
         [SerializeField] private Color _idleColor = new Color(0.12f, 0.12f, 0.14f);
         [SerializeField] private Color _hoverColor = new Color(0.1f, 0.45f, 0.9f);
 
@@ -34,6 +37,8 @@ namespace ProCommVR.AiTalk
             _interactable.selectEntered.AddListener(OnSelectEntered);
             _interactable.hoverEntered.AddListener(OnHoverEntered);
             _interactable.hoverExited.AddListener(OnHoverExited);
+            if (_sessionMode != null)
+                _sessionMode.Chosen += OnModeChosen;
         }
 
         private void OnDisable()
@@ -41,6 +46,14 @@ namespace ProCommVR.AiTalk
             _interactable.selectEntered.RemoveListener(OnSelectEntered);
             _interactable.hoverEntered.RemoveListener(OnHoverEntered);
             _interactable.hoverExited.RemoveListener(OnHoverExited);
+            if (_sessionMode != null)
+                _sessionMode.Chosen -= OnModeChosen;
+        }
+
+        private void OnModeChosen(ProCommVR.Session.SessionModeKind mode)
+        {
+            if (_shift != null && _shift.Stage == AiShift.ShiftStage.Lobby)
+                SetLabel(_startText, _idleColor);
         }
 
         private void OnSelectEntered(SelectEnterEventArgs args) => Press();
@@ -50,6 +63,11 @@ namespace ProCommVR.AiTalk
         {
             if (_shift == null || _shift.Stage != AiShift.ShiftStage.Lobby)
                 return;
+            if (_sessionMode != null && !_sessionMode.IsChosen)
+            {
+                SetLabel(_chooseModeText, _idleColor);
+                return;
+            }
             _shift.StartShift();
             if (_shift.Stage != AiShift.ShiftStage.Lobby)
                 SetLabel(_runningText, _idleColor);

@@ -5,6 +5,7 @@ using ProCommVR.Emotions;
 using ProCommVR.Hospital.AiTalk;
 using ProCommVR.Player;
 using ProCommVR.Pov;
+using ProCommVR.Session;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEngine;
@@ -80,6 +81,23 @@ namespace ProCommVR.Editor.Testing
                 ClipboardShot(lobbyClipboard, "prototype1-clipboard-tasks-waiting");
                 lobbyClipboard.Take();
             }
+
+            // ---- The mode at the start: the panel is shown, the computer refuses until a mode is chosen ----
+            var modeMenu = Object.FindAnyObjectByType<SessionModeMenu>();
+            Check(modeMenu != null && modeMenu.IsShown && modeMenu.Mode != null && !modeMenu.Mode.IsChosen,
+                "the game starts with the mode panel and no mode chosen");
+            startButton.Press();
+            yield return null;
+            Check(shift.Stage == AiShift.ShiftStage.Lobby && startButton.LabelText.Contains("Choose a mode"),
+                $"before a mode is chosen the computer does not start the shift ({shift.Stage}, '{startButton.LabelText}')");
+            var regularButton = Object.FindObjectsByType<SessionModeButton>(FindObjectsSortMode.None).FirstOrDefault(b => b.Mode == SessionModeKind.Regular);
+            Check(regularButton != null, "the panel has a Regular mode button");
+            if (regularButton != null)
+                regularButton.Press();
+            yield return null;
+            Check(modeMenu != null && !modeMenu.IsShown && modeMenu.Mode.Current == SessionModeKind.Regular,
+                "Regular mode: the panel is gone");
+            Check(lobbyClipboard != null && lobbyClipboard.PageCount == 3 && !lobbyClipboard.DevMode, "Regular mode: no Dev page on the clipboard");
 
             // Before the start nothing runs, also next to the patient.
             flow.Teleport(patientSpot);
@@ -387,6 +405,8 @@ namespace ProCommVR.Editor.Testing
             Check(pov.SwitchesThisConversation == 0, $"a new conversation has a fresh switch count ({pov.SwitchesThisConversation})");
             Check(shift.Stage == AiShift.ShiftStage.Running && shift.StatusName(0) == "In progress" && GameObject.Find("Shift Report") == null,
                 $"Try again: the task is in progress again ({shift.StatusName(0)})");
+            Check(modeMenu != null && !modeMenu.IsShown && modeMenu.Mode.Current == SessionModeKind.Regular && lobbyClipboard.PageCount == 3,
+                "Try again keeps the mode: still Regular, no panel, no Dev page");
             while (npc.IsSpeaking || npc.Busy)
                 yield return null;
 
