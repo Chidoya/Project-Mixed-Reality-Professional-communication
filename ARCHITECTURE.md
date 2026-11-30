@@ -1181,8 +1181,8 @@ blokkeert) en het begin van de zin ging verloren. Nu:
 - Terwijl de patiënt praat of de AI denkt, luistert de microfoon niet (geen echo van de patiënt), tot 0,4 s erna.
 - Zolang de AI-server nog opstart (de eerste keer ongeveer 11 s), zegt de hint *The patient is getting ready (the AI is
   starting)*: dan wordt nog niets gehoord.
-- M in de editor zet de microfoon aan of uit. De hint bij het bed toont wat de microfoon doet (*Listening, just talk*,
-  *Hearing you...*, *The patient is thinking...*).
+- M in de editor zet de microfoon aan of uit. Wat de microfoon doet (luistert, hoort je, denkt na) staat sinds 20.8 op
+  de status bovenaan het zicht (`TalkStatusHud`), niet meer op de hint bij het bed.
 - Alle waarden staan in de inspector. Test: `VoiceActivityTalk.Feed` voert opgenomen geluid in zonder microfoon.
 
 **Einde op een zwart scherm** (`Scripts/AiTalk/EndingCard.cs`, `PrototypeFlow`): bij een kritieke fout of een geëscaleerd
@@ -1419,6 +1419,38 @@ Tests: `RunPrototype1` (paneel bij de start, de computer weigert, Regular kiezen
 modus) en `RunPrototype1DevMode` (zonder AI-server: paneel voor de speler zonder overlap, de computer weigert, Dev kiezen, 4 pagina's met Dev
 laatst, een tweede keuze wordt geweigerd, de Anger-knop maakt de patiënt boos, geen balk of HUD in de nurse view, daarna
 start de computer de shift; screenshots `prototype1-mode-panel` en `prototype1-clipboard-dev`).
+
+### 20.8 Wie is aan de beurt: status bovenaan (2026-11-30, change `talk-status-hud`)
+
+Met de open microfoon zag de student niet wanneer de patiënt luistert. Nu staat tijdens het gesprek bovenaan in het
+midden van het zicht een klein paneel met een icoon en één woord. Nieuw in `Scripts/AiTalk/`: `TalkStatus.cs` en
+`TalkStatusHud.cs`; gebouwd door `Editor/TalkStatusHudSetup.cs` (één regel in `Prototype1SceneBuilder`).
+
+| Woord | Icoon | Wanneer (in deze volgorde) |
+| --- | --- | --- |
+| Speaking | blauwe ballon | de stem van de patiënt speelt (ook de korte pauze erna, als de microfoon nog niet luistert) |
+| Getting ready | grijze ring die draait | het gesprek is nog niet geopend (de patiënt wacht op de AI-server, `Busy` staat dan al aan) |
+| Thinking | drie grijze puntjes die pulsen | de zin is verstuurd, het antwoord is er nog niet |
+| Microphone off | rode ring met streep | de microfoon staat uit |
+| Hearing you | drie groene balkjes | de student praat |
+| Listening | groene ring | de student mag praten |
+
+- `TalkStatus.From(npcSpeaking, npcBusy, conversationStarted, micState)` beslist de toestand: één regel, leest Liam's
+  `AiNpc` (`IsSpeaking`, `Busy`, `ConversationSeconds`) en `VoiceActivityTalk.Current`. Liam's code is niet veranderd.
+- `TalkStatusHud`: world-space canvas (190 x 52 mm, 1,1 m ver, 18 graden boven het midden, volgt het hoofd met een
+  kleine vertraging), met de overlay-materialen van de emotie-HUD zodat muren hem niet bedekken. De iconen zijn gemaakt
+  uit twee ingebouwde sprites (`Knob`, `UISprite`): geen afbeeldingen, geen licentie. Een nieuwe toestand verschijnt pas
+  als hij 0,15 s duurt (geen flikkeren). Woorden, kleuren, afstand en hoek zijn velden in de inspector.
+- Zichtbaar zolang `PrototypeFlow` in *Talking* staat en het gesprek niet geëindigd is, in de nurse view en de patient
+  view. Verborgen in de lobby, bij de dokter, tijdens de nabespreking en de herinneringen.
+- Hij toont nooit vertrouwen, emotie of score: enkel wie aan de beurt is (spec `talk-status`).
+- Het bord in kamer 1A (*Talk Hint*) toont enkel nog de tips. `PrototypeFlow` voegt de microfoonstatus er niet meer aan
+  toe (zijn veld *Voice* is weg); `VoiceActivityTalk.StatusText` blijft voor de Dev-pagina.
+
+Tests: `RunTalkStatusHud` (zonder AI-server: verborgen in de lobby, *Getting ready* bovenaan in het midden bij de
+patiënt, blijft daar na 70 graden draaien, het bord zonder status; screenshot `talk-status-getting-ready`) en
+`RunPrototype1` (met de AI-server: *Speaking* tijdens de openingszin, daarna *Listening* of *Microphone off* zonder
+microfoon, *Thinking* na een verstuurde zin, zichtbaar in de patient view naast de emotie-HUD, verborgen bij de dokter).
 
 ## 21. Nabespreking bij de hoofddokter (Liam, `Assets/Hospital/Scripts/Debrief`)
 

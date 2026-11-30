@@ -231,7 +231,6 @@ namespace ProCommVR.Editor
             serializedFlow.FindProperty("_doctorBubble").objectReferenceValue = doctorBubble;
             serializedFlow.FindProperty("_briefingSign").objectReferenceValue = briefing;
             serializedFlow.FindProperty("_talkHint").objectReferenceValue = talkHint;
-            serializedFlow.FindProperty("_voice").objectReferenceValue = voice;
             // Critical error or escalated: a black screen with what happened, then the doctor.
             var endingCard = new GameObject("Ending Card").AddComponent<EndingCard>();
             endingCard.transform.SetParent(prototype, false);
@@ -240,6 +239,8 @@ namespace ProCommVR.Editor
             serializedFlow.FindProperty("_endingCard").objectReferenceValue = endingCard;
             serializedFlow.FindProperty("_waitForShiftStart").boolValue = true; // nothing runs before the shift starts
             serializedFlow.ApplyModifiedPropertiesWithoutUndo();
+            // Whose turn it is, at the top of the view during the conversation (nurse and patient view).
+            TalkStatusHudSetup.AddToScene(prototype, flow, npc, voice, origin.Camera);
 
             // ---- The shift: one task (data in the inspector of AiShift), started at the reception desk ----
             var doorTask = CreateSign(signs, "Door Task Sign",

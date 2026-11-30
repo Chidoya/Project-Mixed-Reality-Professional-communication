@@ -88,8 +88,6 @@ namespace ProCommVR.AiTalk
         [TextArea, SerializeField] private string _talkHintText =
             "Just talk to the patient.  Y: patient view.  Hold B: finish the conversation.";
         [TextArea, SerializeField] private string _finishingHintText = "Finishing the conversation...";
-        [Tooltip("Optional: the hint also shows what the microphone does (listening, hearing you, thinking).")]
-        [SerializeField] private VoiceActivityTalk _voice;
 
         private InputAction _finishAction;
         private float _finishHeld;
@@ -182,8 +180,8 @@ namespace ProCommVR.AiTalk
                             && (_pov == null || _pov.Mode == PovMode.Nurse);
             _finishHeld = pressed && canFinish ? _finishHeld + Time.deltaTime : 0f;
             if (_talkHint != null)
-                _talkHint.text = _finishHeld > 0f ? _finishingHintText
-                    : _voice != null ? $"{_talkHintText}\n<b>{_voice.StatusText}</b>" : _talkHintText;
+                // Only the tips: whose turn it is (listening, thinking, speaking) is on the TalkStatusHud.
+                _talkHint.text = _finishHeld > 0f ? _finishingHintText : _talkHintText;
             if (_finishHeld < _finishHoldSeconds)
                 return;
             _finishHeld = 0f;
