@@ -134,7 +134,11 @@ namespace ProCommVR.Hospital.AiTalk
         public int[] scores;
         public bool uncertain;
         public string evidence_quote;
+        /// <summary>Beurt van het citaat (0 = geen).</summary>
+        public int evidence_turn;
         public string feedback;
+        /// <summary>De feedback in het Engels (voor de dokter in de nabespreking); leeg bij een oudere server.</summary>
+        public string feedback_en;
         public string better_phrase;
     }
 
@@ -163,6 +167,9 @@ namespace ProCommVR.Hospital.AiTalk
         public string quote;
         public string title;
         public string feedback;
+        /// <summary>Titel en uitleg in het Engels (voor de dokter); leeg bij een oudere server.</summary>
+        public string title_en;
+        public string feedback_en;
 
         public bool Present => !string.IsNullOrEmpty(label);
     }
@@ -182,6 +189,10 @@ namespace ProCommVR.Hospital.AiTalk
         public AiDebriefTimings timings_ms;
         public string tension_name_nl;
         public AiCritical critical;
+        // v2: the end state (trust and mood are part of the score) and the feeling of the whole conversation
+        public int final_trust;
+        public int final_tension;
+        public AiFeltEmotion felt_emotion;
 
         // Alleen in Unity
         [NonSerialized] public string error;
@@ -206,5 +217,14 @@ namespace ProCommVR.Hospital.AiTalk
     internal class AiStartRequest
     {
         public string scenario_id;
+        public string nurse_name;
+    }
+
+    /// <summary>v2: what the patient felt most over the whole conversation (Joy, Anger, Fear, Sadness or empty).</summary>
+    [Serializable]
+    public class AiFeltEmotion
+    {
+        public string emotion;
+        public float share;
     }
 }

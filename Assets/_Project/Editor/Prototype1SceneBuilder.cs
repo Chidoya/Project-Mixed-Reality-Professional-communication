@@ -287,6 +287,8 @@ namespace ProCommVR.Editor
             serializedButton.FindProperty("_label").objectReferenceValue = buttonLabel;
             serializedButton.ApplyModifiedPropertiesWithoutUndo();
 
+            ProCommVR.Hospital.Prototype1.Editor.LiamPrototype1Setup.AddToScene(prototype); // Liam: patient X with the infected leg, patient POV plus, doctor-led debrief
+
             // Saved under a new path, last in the Build Settings: a headset build still starts with the shift.
             ScenarioTestSceneBuilder.SaveSceneInBuild(scene, ScenePath);
             Debug.Log($"{LogPrefix}built. Start {start.position}, conversation spot {patientSpotPoint}, doctor spot {doctorSpot.position}.");

@@ -237,11 +237,25 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   geslaagd. Niet getest op de Quest 3 of via Quest Link; werkt enkel in de editor of via Quest Link (AI-server op de
   laptop). PR #25 naar `jalil` staat open en bevat ook Liam's AI-branch. Gewerkt in een aparte worktree
   `Project_prototype1`. Volgende stap: Jalils playtest, daarna de volledige gameloop voor de playtest van de lector.
+- 2026-11-22: Liam, `feature/liam/patient-pov-plus` (vanaf `origin/jalil`, lokaal, niet gepusht): Patient POV plus
+  (`ARCHITECTURE.md` sectie 22). Liam's gezichten overgezet; in Scenario 1 vervangt `Patient_Male_Old` (met verband) de
+  capsule; één `EmotionHolder` stuurt nu ook het gezicht en de blik, de verpleegkundige zoals de patiënt haar ziet, kaart,
+  foto, ballon en klok van de kleindochter, hartslag met haptics, dof geluid en een innerlijke stem (Piper). In Jalils
+  builders enkel de capsule vervangen en één regel `PatientPovSetup.AddToScene`. Getest met batchmode en Play mode smoke
+  tests (zie het eindrapport); niet op de Quest 3 getest.
+- 2026-11-23: Liam, `feature/liam/full-loop-v2` (vanaf `full-loop-infectedLegSchene`, worktree `Project_v2`, lokaal):
+  v2 van Scenario 1 met de verbeterpunten uit de playtest (`docs/v2_playtest_fixes.md`): vertrouwen en stemming tellen
+  mee in de score (max 18), de vraag "wat voelde hij?" kijkt naar het hele gesprek, "ik mag je niet laten gaan, enkel de
+  dokter" is geen vals ontslag meer, Whisper krijgt woorden en naam als hint, de patiënt noemt de student nooit X, de
+  verjaardagskaart staat dicht tot de student iets positiefs voorstelt. Getest: Python-tests (ook live met Ollama),
+  EditMode 11/11, smoke tests (RunMemoryReplay faalt op de gekende instabiele GC-check). Niet op de Quest 3 getest.
 - 2026-11-30: OpenSpec 2.2.0 opgezet op `jalil` (Jalil). `openspec/config.yaml` met de projectcontext en regels per
-  artifact; zes specs van hoe Prototype1 op `jalil` vandaag werkt: `hospital-ward` (één afdeling), `ai-conversation`,
-  `patient-view`, `task-clipboard`, `shift-loop`, `doctor-debrief`. `openspec validate --all --strict`: 6/6 geldig.
-  Nog niet in de specs: Liam's dokter-nabespreking met het herbekijken van momenten (`full-loop-infectedLegSchene(-v2)`,
-  niet gemerged in `jalil`). `instructie.md` verwijderd, zonder vervanging.
+  artifact; zes specs van hoe Prototype1 op `jalil` werkte vóór de merge van Liam's v2: `hospital-ward` (één afdeling),
+  `ai-conversation`, `patient-view`, `task-clipboard`, `shift-loop`, `doctor-debrief`. `openspec validate --all --strict`:
+  6/6 geldig. Roadmap in `openspec/ROADMAP.md`, ook als taken in Notion. `instructie.md` verwijderd, zonder vervanging.
+- 2026-11-30: Roadmap punt 1: Liam's `full-loop-infectedLegSchene-v2` (Scenario 1 v2: de man met het geïnfecteerde
+  been, Patient POV plus, nabespreking bij de hoofddokter met momenten herbekijken) gemerged in `jalil`. De specs moeten
+  nog bijgewerkt worden voor wat v2 toevoegt.
 
 ## Beslissingen
 

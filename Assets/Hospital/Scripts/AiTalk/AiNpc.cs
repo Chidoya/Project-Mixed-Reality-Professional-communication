@@ -35,6 +35,9 @@ namespace ProCommVR.Hospital.AiTalk
         [SerializeField] private Animator _animator;
         [Tooltip("Leeg = een 3D AudioSource op het Head-bot.")]
         [SerializeField] private AudioSource _voice;
+        [Tooltip("Aan: gezicht en blik volgen de emoties (EmotionFaceDriver op de EmotionHolder), niet elke AI-beurt apart. " +
+                 "De mond (praten) blijft van dit personage.")]
+        [SerializeField] private bool _faceFollowsEmotions;
 
         [Header("Wachten")]
         [Tooltip("Korte geluidjes ('hmm') terwijl de server rekent. Optioneel.")]
@@ -61,6 +64,10 @@ namespace ProCommVR.Hospital.AiTalk
         public event Action<AiTurn> TurnApplied;
         /// <summary>Korte status voor het debugpaneel: Listening, Thinking, Speaking, Ended...</summary>
         public event Action<string> StatusChanged;
+        /// <summary>De opname van de student (wav, 16 kHz mono) net voor ze naar de server gaat (voor de nabespreking).</summary>
+        public event Action<byte[]> StudentAudioSent;
+        /// <summary>Een nieuw gesprek start (de eerste keer en na Restart), voor de openingszin.</summary>
+        public event Action ConversationStarting;
 
         private AiTalkClient _client;
         private readonly float[] _samples = new float[256];
@@ -89,6 +96,17 @@ namespace ProCommVR.Hospital.AiTalk
         public float ConversationSeconds => _conversationStart > 0f ? Time.time - _conversationStart : 0f;
         /// <summary>Tijdslimiet van het scenario in seconden (0 = geen).</summary>
         public float TimeLimit => _timeLimit;
+        /// <summary>Gezicht, kijkrichting en stem van het personage (voor de herinnering in de nabespreking).</summary>
+        public FaceController Face => _face;
+        public FaceFromAnimator FaceFromAnimator => _faceFromAnimator;
+        public HeadLookAt HeadLook => _headLook;
+        public AudioSource VoiceSource => _voice;
+        /// <summary>Gezicht en blik volgen de emoties (EmotionFaceDriver), niet de AI-beurten.</summary>
+        public bool FaceFollowsEmotions
+        {
+            get => _faceFollowsEmotions;
+            set => _faceFollowsEmotions = value;
+        }
 
         private void Awake()
         {
@@ -174,6 +192,7 @@ namespace ProCommVR.Hospital.AiTalk
         public async Awaitable StartConversation()
         {
             Busy = true;
+            ConversationStarting?.Invoke();
             SetStatus("Connecting...");
             var opening = await _client.StartSession();
             if (this == null)
@@ -237,6 +256,20 @@ namespace ProCommVR.Hospital.AiTalk
                 _headLook.Mode = HeadLookAt.LookMode.LookAtPlayer;
         }
 
+        /// <summary>
+        /// Speelt een eigen clip op de stem van het personage (de mond beweegt mee), bv. een herinnering in de nabespreking.
+        /// Alleen na het gesprek: de clip wordt niet opgeruimd door het personage. Null stopt de stem.
+        /// </summary>
+        public void PlayReplay(AudioClip clip)
+        {
+            if (clip == null)
+            {
+                _voice.Stop();
+                return;
+            }
+            PlayClip(clip);
+        }
+
         /// <summary>Beoordeling van dit gesprek door de server (rubric). Duurt 20 tot 40 s.</summary>
         public Awaitable<AiDebrief> RequestDebrief() => _client.RequestDebrief();
 
@@ -246,6 +279,7 @@ namespace ProCommVR.Hospital.AiTalk
             if (Busy || HasEnded)
                 return null;
             Busy = true;
+            StudentAudioSent?.Invoke(wav);
             ShowListening();
             var turn = await _client.SendAudio(wav);
             if (this == null)
@@ -289,12 +323,12 @@ namespace ProCommVR.Hospital.AiTalk
         private void ShowListening()
         {
             SetStatus("Thinking...");
-            if (_face != null)
+            if (_face != null && !_faceFollowsEmotions)
             {
                 var expression = Band is "HIGH" or "VERY_HIGH" ? FaceExpression.Angry : FaceExpression.Worried;
                 _face.SetExpression(expression, 0.5f, 0.25f);
             }
-            if (_headLook != null)
+            if (_headLook != null && !_faceFollowsEmotions)
                 _headLook.Mode = HeadLookAt.LookMode.LookAtPlayer;
             if (_listeningClips.Length > 0 && UnityEngine.Random.value < _listeningClipChance && !IsSpeaking)
             {
@@ -325,14 +359,14 @@ namespace ProCommVR.Hospital.AiTalk
             if (changed)
                 OnMoodChanged.Invoke(Anger, Trust);
 
-            if (Enum.TryParse(turn.emotion, true, out FaceExpression expression) && _face != null)
+            if (!_faceFollowsEmotions && Enum.TryParse(turn.emotion, true, out FaceExpression expression) && _face != null)
             {
                 _face.SetExpression(expression, Mathf.Max(0.4f, Anger / 100f), 0.3f);
                 if (_faceFromAnimator != null)
                     _faceFromAnimator.RestExpression = expression; // blijft na de 5 s van SetExpression
             }
             PlayState(turn.animation);
-            if (_headLook != null)
+            if (_headLook != null && !_faceFollowsEmotions)
             {
                 if (turn.pose is "TurnsAway" or "Withdrawn")
                     _headLook.Mode = HeadLookAt.LookMode.AvoidGaze;
