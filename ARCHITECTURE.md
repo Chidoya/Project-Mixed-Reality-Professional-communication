@@ -1585,3 +1585,71 @@ Jalils testbestanden zijn niet veranderd):
   de delta in een eigen ScriptableObject.
 - Jalils placeholder-geluid voor Fear heeft zelf al een zachte hartslag; met `HeartbeatFeedback` erbij kan dat te veel zijn.
 - Niet getest op de Quest 3: fps, leesbaarheid van de kaart in de headset, haptics op echte controllers.
+
+## 23. Scenario 1 v2 en de nabespreking v2 (Liam, branch `debrief_v2`)
+
+Bouwt verder op sectie 20 tot 22, na de playtest van 2026-11-23. Scene: `Assets/_Project/Scenes/Prototype1.unity`.
+Overzicht per playtestpunt: `docs/v2_playtest_fixes.md`. Hieronder wat er technisch veranderde.
+
+### 23.1 Volledige loop
+
+1. **Balie:** klembord met de taken van vandaag, de plattegrond toont kamer 1A, een groene lijn op de muur leidt door de gang,
+   naast de deur hangt het dossier van meneer X (geïnfecteerd been, mist de verjaardag van zijn kleindochter).
+2. **Gesprek in kamer 1A:** gewoon praten (open microfoon, `VoiceActivityTalk`), **Y** voor de patient view, **B** 1,2 s
+   ingedrukt houden om af te ronden. De AI-server rondt ook zelf af (opgelost of een kritieke fout).
+3. **"Conversation ended"**, de pieper en de fade naar de briefingruimte.
+4. **Nabespreking bij de hoofddokter** (sectie 21): wat voelde hij, de emotielijn met paaltjes, feedback met plakbriefjes,
+   de herinnering in grijs, het gevolg-kaartje, de score als stempel en daarna *Try again* of *Finish shift*.
+5. **"Shift finished"** met de totale score (max 18).
+
+### 23.2 Score en nabespreking
+
+- Twee nieuwe rubric-items in `Tools/AiServer/scenarios/disappointed_patient.json`: 8 *Built his trust*
+  (`trust_final`: vertrouwen eindigt op 55 of meer = 2, minstens 10 gestegen = 1) en 9 *Lifted his mood*
+  (`tension_final`: spanning eindigt op 46 of lager = 2, minstens 8 gedaald = 1). Maximum **18** (was 14). De grenzen
+  staan in de JSON, niet in code. De dokter heeft voor beide items eigen stemlijnen en plakbriefjes.
+- **Wat voelde hij?** Het juiste antwoord is de emotie die hij **het meest** voelde over het hele gesprek (`felt_emotion`
+  van de server; zonder dat veld geteld over de opgenomen beurten), niet enkel de emotie na de laatste beurt.
+  `Surprised` telt niet meer als `Fear`: de patiënt houdt dan zijn vorige emotie. De reactie op een kritieke fout is `Sad`.
+- EditMode-test `FeltEmotion_IsWhatHeFeltMost_NotOnlyTheLastTurn`.
+
+### 23.3 Labels en spraakherkenning (AI-server)
+
+- Ontkenning wordt herkend ("can't / not allowed / may not ... let you go") en "only the doctor ..." geeft het nieuwe
+  label `deferred_to_doctor` (telt mee voor *Stays within the nursing role*). "I can't promise ..." is geen valse belofte.
+- Een kritieke fout wordt voor het einde nog eens met een ja/nee-vraag aan het model gecontroleerd.
+- Whisper krijgt de woordenlijst van het scenario (`stt_vocabulary`) en de naam van de student als hint. Een onzekere
+  transcriptie (onder `stt_min_confidence`, standaard -1.0) laat de patiënt om herhaling vragen, zonder dat vertrouwen of
+  spanning veranderen.
+- De patiënt spreekt de student aan met zijn naam en nooit met "X" of een andere naam; een antwoord dat dat toch doet,
+  wordt afgekeurd en opnieuw gevraagd.
+- Tests: `Tools/AiServer/tests/test_v2_fixes.py` (zonder Ollama) en `test_engine_rules.py`.
+
+### 23.4 Instellingen (`Assets/Hospital/Data/AiTalkSettings.asset`)
+
+| Veld | Waarde | Wat |
+| --- | --- | --- |
+| `nurseName` | `Liam` | De naam van de student. Unity stuurt hem mee bij de start; leeg = de naam uit "I'm ..." in het gesprek. |
+| `debriefTimeoutSeconds` | 180 | Timeout voor de aanvraag van de nabespreking. |
+| `autoStartServerInEditor` | aan | Enkel in de editor: start Ollama en `Tools/AiServer/server.py` bij Play als ze nog niet draaien (`AiServerLauncher`). |
+| `serverStartWaitSeconds` | 120 | Enkel in de editor: hoe lang de eerste sessie wacht tot de server opgewarmd is. |
+| `editorTargetFrameRate` | 72 | Enkel in de editor: fps-limiet in Play mode, zodat de AI-server op dezelfde GPU niet trager wordt. |
+
+Zet `nurseName` op je eigen naam voor je test; anders spreekt de patiënt je aan als Liam.
+
+### 23.5 Verhaal-objecten
+
+De verjaardagskaart (`BirthdayCard`) staat dicht op het nachtkastje. Ze gaat open zodra de student een videogesprek of een
+kleine stap voorstelt, of als het gesprek goed eindigt. *Try again* sluit ze weer, zodat het gevolg-kaartje ("de kaart is
+nog dicht") klopt met wat de student in de kamer zag.
+
+### 23.6 Getest en open punten
+
+- Getest: Python-tests (ook live met Ollama), EditMode 11/11, Play mode smoke tests (`RunMemoryReplay` faalt soms op de
+  gekende instabiele GC-meting in de editor), plus een volledige playthrough in de editor op 2026-11-30 (26 beurten,
+  vertrouwen 25 naar 97, score 11 / 18).
+- Bij de eerste Y na het starten van Play kan de patient view even egaal blauw zijn terwijl Unity de shaders van de
+  kamer nog compileert ("Compiling shader" onderaan de editor); daarna toont hij de grijze kamer met regen. Gezien in
+  opnames uit de editor; in een build nog niet gecontroleerd.
+- Nog niet getest op de Quest 3 zelf: de AI-server draait op de laptop, spelen gaat via Quest Link.
+- De teksten en grenzen van item 8 en 9 moeten nog nagelezen worden door de inhoudsexpert.

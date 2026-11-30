@@ -17,5 +17,10 @@ MonoBehaviour:
   maxRecordSeconds: 15
   minRecordSeconds: 0.4
   requestTimeoutSeconds: 60
+  debriefTimeoutSeconds: 180
+  nurseName: Liam
   fallbackReply: Sorry, what did you say?
   showDebugPanel: 1
+  editorTargetFrameRate: 72
+  autoStartServerInEditor: 1
+  serverStartWaitSeconds: 120
