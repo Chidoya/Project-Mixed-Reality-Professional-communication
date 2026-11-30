@@ -5,6 +5,10 @@ Wat we nog willen toevoegen en verbeteren, in volgorde. Niet alles in één sess
 Werkwijze per punt: `/openspec-propose` (of eerst `/openspec-explore` bij een vaag punt), plan nakijken,
 `/openspec-apply-change`, testen en committen, `/openspec-archive-change`. Vraag `/openspec` waar we staan.
 
+**Geen dubbel werk:** elk punt staat ook in Notion (Project Tasks, "Roadmap N: ..."). Wie een punt oppakt, zet daar
+eerst zijn naam bij Assignee en de status op In progress, en kijkt of niemand anders het al deed. Na de merge: Done.
+Er is geen vaste verdeling: Jalil of Liam kan elk punt doen.
+
 Status: `todo`, `verkennen`, `voorgesteld` (change bestaat), `bezig` (change wordt gebouwd), `klaar` (gearchiveerd
 of gedaan), `wacht` (wacht op input). Houd de kolommen Status en Change bij bij elke propose en archive.
 

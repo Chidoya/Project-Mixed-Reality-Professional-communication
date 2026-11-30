@@ -19,7 +19,9 @@ context: |
   Write OpenSpec artifacts in English (the language of the code). The team talks in Dutch.
   The roadmap is openspec/ROADMAP.md (in Dutch). When asked where things stand, compare it with the active and
   archived changes and name the next roadmap item. When a change is proposed, started or archived, update its
-  Status and Change columns in the roadmap.
+  Status and Change columns in the roadmap. Each roadmap item is also a task "Roadmap N: ..." in the Notion
+  database Project Tasks: before starting an item, check that nobody else has it In progress there, and remind the
+  developer to set Assignee and In progress.
 
 rules:
   proposal:
