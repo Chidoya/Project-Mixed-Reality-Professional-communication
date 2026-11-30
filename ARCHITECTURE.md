@@ -61,24 +61,34 @@ Dependencies zoals `com.unity.xr.core-utils` en `com.unity.inputsystem` komen au
 ```
 Assets/
   _Project/                 alles van ons
-    Audio/Placeholder/      placeholder-geluiden per mood en het tikken van de countdown (gegenereerde tonen), zie sectie 10 en 12
+    Audio/Placeholder/      placeholder-geluiden per mood en per emotie (patient view) en het tikken van de countdown (gegenereerde tonen), zie sectie 10, 12 en 18
     Dialogue/Scenarios/     scenario-data (Scenario assets), zie sectie 8
     Dialogue/Shifts/        shift-plannen (ShiftPlan assets), zie sectie 12
     Editor/                 editor-scripts (setup, tools), niet in de build
     Editor/Testing/         Play mode-tests (batchmode), zie sectie 13
     Materials/              materialen
     Materials/PatientRoom/  URP-materialen voor de patiëntenkamer (scenario 1), zie sectie 11
-    Materials/Characters/   kopieën van kledingmaterialen van Liam's personages in andere kleuren (de dochter van scenario 2)
+    Materials/Emotions/     deeltjesmaterialen van de kamer-effecten (vuur, regen, druppels, stof) en hun textuur SoftDot.png, zie sectie 18
+    Materials/UI/           HUD-materialen die altijd bovenop tekenen (HudOverlay, HudOverlay_Text), zie sectie 17
+    Materials/Characters/   kopieën van kledingmaterialen van Liam's personages in andere kleuren (bezoekers: de dochter van scenario 2, de zoon van scenario 3, de vrouw van scenario 4)
     Prefabs/                prefabs, o.a. de XR rig variant
     Prefabs/UI/             UI-prefabs, o.a. DialogueBubble
+    Shaders/                eigen shaders: ProCommVR/UI Overlay (UI altijd bovenop, voor de emotie-HUD, sectie 17) en ProCommVR/Particle (deeltjes van de kamer-effecten, sectie 18)
+    Prefabs/Player/         de avatar van de speler (prefab variant van Liam's Nurse_Female_Scrubs), zie sectie 15
     Scenes/                 scenes
     Scripts/                runtime-code, namespace ProCommVR
     Scripts/Scenarios/      scenario-systeem, namespace ProCommVR.Scenarios
     Scripts/Atmosphere/     mood-systeem, namespace ProCommVR.Atmosphere
+    Scripts/Emotions/       emoties van de patiënt (patient view), namespace ProCommVR.Emotions, zie sectie 14
+    Scripts/Player/         de speler: avatar (patient view), namespace ProCommVR.Player, zie sectie 15
+    Scripts/Pov/            POV-switch naar de patiënt, namespace ProCommVR.Pov, zie sectie 16
     Scripts/Shift/          gameloop van een shift, namespace ProCommVR.Shift
+    Scripts/Testing/        testbediening die enkel in testscenes zit (PatientViewTestControls), namespace ProCommVR.Testing, zie sectie 19
     Scripts/Navigation/     verplaatsen: lift en objecten langs een pad (brancard, NPC), namespace ProCommVR.Navigation
     Settings/Input/         input actions
     Settings/Moods/         mood-profielen (kleur, licht, ambient, muziek per mood), zie sectie 10
+    Settings/Pov/           PovSwitchSettings (limieten van de POV-switch), zie sectie 16
+    Settings/Emotions/      EmotionWorld_<emotie> (hoe de kamer reageert per emotie) en EmotionWorldVolume (URP-volume), zie sectie 18
   Samples/                  geïmporteerde package-samples, niet aanpassen
   TextMesh Pro/             TMP Essential Resources (fonts, shaders), niet aanpassen
   XR/                       XR Plug-in Management en OpenXR settings (door Unity beheerd)
@@ -96,7 +106,8 @@ gebruikt het enkel als sjabloon (sectie 12).
 
 ## 6. Testscene
 
-`Assets/_Project/Scenes/XRTest.unity` (vierde scene in de Build Settings, na `ShiftHospital`, `Scenario01_PatientRoom` en `ScenarioTest`)
+`Assets/_Project/Scenes/XRTest.unity` (vierde scene in de Build Settings, na `ShiftHospital`, `Scenario01_PatientRoom` en `ScenarioTest`;
+daarna komen nog `SampleScene` en `PatientViewTest`)
 dient enkel om de rig te testen, het is geen content:
 
 - vloer (20 x 20 m) met een basic URP Simple Lit materiaal
@@ -137,6 +148,10 @@ De setup is volledig gescript (`Assets/_Project/Editor/`), dus reproduceerbaar:
 9. **ProCommVR > Setup > 8. Build Shift Hospital** (overschrijft `ShiftHospital`, zie sectie 12; het shift-plan blijft
    behouden als het al bestaat). Vereist Liam's ziekenhuis-scene: heeft Liam die opnieuw gebouwd (**ProCommVR > Hospital >
    Build**), draai deze stap dan ook opnieuw.
+10. **ProCommVR > Setup > 11. Build Patient View Test Scene** (overschrijft `PatientViewTest`, zie sectie 19; zet de
+    scene achteraan in de Build Settings, niet bovenaan)
+11. **ProCommVR > Setup > 12. Build Prototype 1 (AI patient, U-ward)** (overschrijft `Prototype1`, zie sectie 20; vereist
+    Liam's `liam_u_afdeling.unity`; de scene komt achteraan in de Build Settings)
 
 In batchmode: `-executeMethod ProCommVR.Editor.XRProjectSetup.ConfigureForQuest`, daarna
 `ProCommVR.Editor.XRTestSceneBuilder.ImportStarterAssets` en
@@ -144,8 +159,9 @@ In batchmode: `-executeMethod ProCommVR.Editor.XRProjectSetup.ConfigureForQuest`
 scenario-systeem: `ProCommVR.Editor.ScenarioTestSceneBuilder.ImportTmpEssentialsAndExit`
 (zonder `-quit`, want de package-import is asynchroon), daarna `BuildBubblePrefab`,
 `BuildResultsScreenPrefab` en `BuildScenarioTestScene`. Voor de patiëntenkamer:
-`ProCommVR.Editor.Scenario01SceneBuilder.BuildScene`. Voor de shift: `ProCommVR.Editor.ShiftHospitalSceneBuilder.BuildScene`.
-Elke builder zet zijn scene **eerst** in de Build Settings. Bouw je ze allemaal opnieuw, doe `ShiftHospital` dan als
+`ProCommVR.Editor.Scenario01SceneBuilder.BuildScene`, voor de testscene van de patient view
+`ProCommVR.Editor.Scenario01SceneBuilder.BuildPatientViewTestScene`, voor Prototype1 `ProCommVR.Editor.Prototype1SceneBuilder.BuildScene`. Voor de shift: `ProCommVR.Editor.ShiftHospitalSceneBuilder.BuildScene`.
+Elke builder zet zijn scene **eerst** in de Build Settings, behalve die van `PatientViewTest` (achteraan). Bouw je ze allemaal opnieuw, doe `ShiftHospital` dan als
 laatste, zodat een headset-build met de shift start.
 
 ## 8. Scenario's
@@ -157,11 +173,11 @@ Scenario's zijn **data**, geen code: elk scenario is een asset (ScriptableObject
 
 | Klasse | Wat |
 | --- | --- |
-| `Scenario` | Eén gesprek: `Id`, `Title`, `Mood`, `NpcName`, `NpcLine` (openingszin van de NPC) en precies 4 `Options`. Optioneel: een **locatiekeuze** (`Location Line` en `Locations`) en een **tijdslimiet** (`Time Limit` in seconden, `Time Limit Label`, `Time Up Line`, `Time Up Feedback`), zie hieronder |
+| `Scenario` | Eén gesprek: `Id`, `Title`, `Mood`, `NpcName`, `NpcLine` (openingszin van de NPC) en precies 4 `Options`. Optioneel: een **locatiekeuze** (`Location Line` en `Locations`), een **tijdslimiet** (`Time Limit` in seconden, `Time Limit Label`, `Time Up Line`, `Time Up Feedback`), een **drukke NPC** (`Busy Line`, wat de NPC zegt zolang hij geen tijd heeft) en een **toeschouwer** (`Bystander Name`, `Bystander Line`: een tweede personage dat meeleeft of meeluistert), zie hieronder |
 | `ConversationLocation` | Eén plek waar het gesprek kan doorgaan: `Id` (bijvoorbeeld `consultation-room`), `Name` (op het eindscherm), `Choice Text` (wat de speler zegt), `Score` (verborgen, nu overal 0) en optioneel `Feedback` |
-| `DialogueOption` | Eén antwoord van de speler: `Text`, `Score` (verborgen), `Feedback` (uitleg, enkel op het eindscherm) en de NPC-reactie: `Npc Reaction` (korte zin), `Npc Pose` en optioneel `Npc Voice` (audioclip) |
+| `DialogueOption` | Eén antwoord van de speler: `Text`, `Score` (verborgen), `Feedback` (uitleg, enkel op het eindscherm) en de NPC-reactie: `Npc Reaction` (korte zin), `Npc Pose` en optioneel `Npc Voice` (audioclip). Optioneel: `Changes Mood` + `Mood After` (de mood van de kamer na deze keuze, bijvoorbeeld `Happy` als het probleem opgelost is), `Fails Task` (dit antwoord laat de taak mislukken, sectie 12) en de reactie van de toeschouwer (`Bystander Reaction`, `Bystander Pose`) |
 | `NpcPose` | Lichaamstaal van de NPC na een keuze: `Unchanged`, `Engaged`, `TurnsAway`, `Withdrawn` |
-| `Mood` | Sfeer van het scenario (of humeur van een patiënt): `Neutral`, `Tense`, `Somber`, `Happy`, `Alarm` (een taak is mislukt). Zie het mood-systeem (sectie 10) |
+| `Mood` | Sfeer van het scenario (of humeur van een patiënt): `Neutral`, `Tense`, `Somber`, `Happy`, `Alarm` (een taak is mislukt), `Distressed` (zwaar, emotioneel: zacht paars en gedimd). Zie het mood-systeem (sectie 10) |
 
 Een scenario heeft altijd precies 4 opties. Zijn het er meer of minder, dan geeft Unity een
 waarschuwing en past het de lijst aan naar 4.
@@ -225,6 +241,24 @@ Staat in de scene naast de NPC en luistert naar de presenter. Na een keuze:
 
 Zolang er geen NPC-model is, is de NPC een capsule en zijn de poses enkel verschuivingen en rotaties.
 
+Animaties wisselen met een vaste overgang van 0,25 s (`CrossFadeInFixedTime`). Een overgang relatief aan de cliplengte
+duurde bij Liam's lange Idle-clips enkele seconden, waardoor een reactie pas laat zichtbaar werd.
+
+### Toeschouwer, aandacht en een drukke NPC
+
+Bouwstenen voor scenario's met meer dan één personage (vanaf Scenario 3). Allemaal optioneel, en de tekst staat in de data:
+
+| Klasse | Wat |
+| --- | --- |
+| `NpcAttention` | Wat een personage doet als de speler dichtbij komt (`Range`, standaard 2,5 m, zelfde verdieping), vóór een keuze: naar de `Attention Pose` bewegen (of met `Face Player` naar de speler draaien), een Animator-state spelen en objecten tonen of verbergen (`Show`, `Hide`). Gaat terug bij de start van een scenario. Event `Attended` |
+| `BystanderSpeech` | De tekstballon van de **toeschouwer** van het scenario: toont de `Bystander Line` zodra hij aandacht heeft (zijn `NpcAttention`) en na de keuze de `Bystander Reaction` van de optie, meteen of pas als de speler terug bij hem staat (`React When Near`, om de familie de uitkomst te vertellen). De ballon draait naar de speler. Op hetzelfde moment toont zijn `NpcReactor` (met `React As Bystander`) de `Bystander Pose` |
+| `BusyNpc` | Een NPC die enkel op het juiste moment aanspreekbaar is. Zolang hij bezig is loopt hij een **ronde** (`Round`, waypoints in een lus), houdt de presenter de opties tegen (`HoldChoices`) en zegt zijn ballon de `Busy Line`; komt de speler binnen 1,8 m, dan stopt hij even, draait naar de speler en gebaart (`Talking`). Na `Busy Time` (14 s) loopt hij naar zijn **bureau** (`To Desk`, het laatste punt is waar hij staat): nu is hij bereikbaar, de ballon toont de `Npc Line` en de opties verschijnen binnen 1,5 m. Komt de speler niet binnen `Desk Time` (20 s), dan vertrekt hij weer. Zodra de opties zichtbaar zijn blijft hij (`Engaged`) en draait hij naar de speler. Geen navigatie-AI: rechte lijnen tussen waypoints. `State`: `Idle`, `Rushing`, `GoingToDesk`, `AtDesk`, `LeavingDesk`, `Engaged` |
+| `PrivacyCurtain` | Een privacygordijn tussen twee bedden, dichtgetrokken door een plek-keuze van het scenario (`Location Id`, standaard `curtain`). Het gordijn rekt uit vanaf zijn rail aan de achtermuur: open is het samengeschoven (12%), dicht over de hele rail (1,5 s, de opties wachten zolang). Gaat weer open bij de start van een scenario. Scenario 5 |
+| `VitalSignsMonitor` | Een patiëntenmonitor in de wereld met schommelende hartslag, saturatie en bloeddruk (willekeurig rond een basiswaarde, enkel decor, medisch betekenisloos). Scenario 4 |
+| `FacePlayer` | Draait een object (enkel rond de verticale as) zodat een ballon eronder leesbaar is vanaf de plek van de speler. Op de ballon van een NPC die rondloopt |
+
+De presenter kreeg daarvoor `Say(line)` (een andere zin in de NPC-ballon tijdens het gesprek) en `OptionsVisible`.
+
 ### Een nieuw scenario toevoegen (zonder code)
 
 1. Ga in het Project-venster naar `Assets/_Project/Dialogue/Scenarios/`.
@@ -277,6 +311,75 @@ nog niet nagekeken door content of de inhoudsexpert:**
 Ook verzonnen: de `Location Line`, de `Time Up Line` ("There goes the gurney, and you still haven't told me anything!")
 en de `Time Up Feedback` (met "Replay this case on another day", uit Image 7 van de bron). Beide plekken hebben score 0.
 
+### Scenario 3: de arts en de familie
+
+`Scenario03_DoctorAndFamily.asset` ("Two-Way Communication Between a Doctor and a Family Member", mood `Neutral`), uit Task 3
+van `Immersive Storytelling Scenario 2.pdf`. NPC: de arts, "Dr. Maes". Toeschouwer: "Patient X's son". Verloop: de zoon wacht
+aan de verpleegpost en zegt "You've been making promises for days but the doctor never shows up!" (letterlijk uit de bron,
+`Bystander Line`). De arts rent tussen de kamers en zegt "I don't have time right now." (letterlijk, `Busy Line`). Aan zijn
+bureau, met papierwerk, is hij bereikbaar: "Yes? Make it quick, please. I still have two patients to see before noon." (`Npc
+Line`) en de 4 opties zijn wat de verpleegkundige tegen de arts zegt. Daarna gaat de speler terug naar de zoon, die reageert
+op de uitkomst (bron: Image 7).
+
+De bron geeft enkel het doel (respectvol tegenover de collega, opkomen voor de familie, een concreet tijdstip). **Tekst,
+scores, feedback, reacties en de naam van de arts zijn door Claude geschreven en nog niet nagekeken door content of de
+inhoudsexpert:**
+
+| Thema | Score | Arts (houding, animatie) | Mood daarna | Zoon (houding, animatie) |
+| --- | --- | --- | --- | --- |
+| Kort, respectvol, waarom het dringend is, vraagt een concreet tijdstip | 3 | "Four o'clock, in the family room." (`Engaged`, `Talking`) | `Happy` (opgelost) | "Four o'clock with the doctor? ...Thank you." (`Engaged`, `Talking`) |
+| Beleefd maar vaag ("when you have a moment") | 1 | "I'll try, but I can't promise anything today." (`Unchanged`) | blijft `Neutral` | "That's what you said yesterday." (`Unchanged`, `Angry`) |
+| Conflict vermijden, de familie uitstellen tot morgen | 0 | "Fine. Tomorrow, then." (`TurnsAway`, terug naar zijn papierwerk) | blijft `Neutral` | "Tomorrow? Again?" (`Withdrawn`, `Sad`) |
+| Verwijtend en bevelend tegenover de collega | -2 | "Don't tell me how to do my job." (`TurnsAway`) | `Tense` | "So now the nurse and the doctor are arguing?" (`TurnsAway`, `Angry`) |
+
+De bron geeft geen kleuren voor deze taak: de mood is `Neutral` tot de uitkomst en `Happy` (groen, "calm/stable" volgens de
+kleurcode uit de bron) als het opgelost is. Het informeren van de zoon telt niet mee in de score: "Finish" bij de arts sluit
+de taak af, de reactie van de zoon volgt wanneer de speler terug bij hem komt.
+
+### Scenario 4: de familie van een patiënt met een slechte prognose
+
+`Scenario04_PoorPrognosis.asset` ("Family of a Patient with a Poor Prognosis", mood `Distressed`), uit Task 4 van
+`Immersive Storytelling Scenario 2.pdf`. NPC: "Patient X's wife". De patiënt slaapt in bed, zijn vrouw waakt op de stoel
+ernaast, de kamer is gedimd en zacht paars, op de monitor schommelen de vitale functies (bron: Image 1 en 2). Komt de
+speler dichtbij, dan staat ze op, reikt naar de verpleegkundige en vraagt "He is going to get better, isn't he? ...We
+really want to take him home." (de twee zinnen uit de bron, met "he"). Daarna de 4 opties.
+
+De bron geeft het verloop van de goede uitkomst (Image 5 tot 7). **Tekst, scores, feedback en reacties zijn door Claude
+geschreven en nog niet nagekeken door content of de inhoudsexpert:**
+
+| Thema | Score | Reactie (houding, animatie) | Mood daarna |
+| --- | --- | --- | --- |
+| Emotie erkennen, eerlijk zonder valse hoop, de arts vandaag laten komen, even blijven | 3 | "Yes. Please ask the doctor to come." Ze gaat weer zitten (`Engaged`, `Sitting`) | `Somber` (blauw, "a space of acceptance") |
+| Juist over de eigen bevoegdheid, maar kil en passief | 1 | "Not allowed... So I just sit here and wonder." (`Withdrawn`, naar haar man, `Sad`) | blijft `Distressed` |
+| Vage geruststelling ("let's stay positive") | 0 | "Everything you can... but what does that mean?" (`TurnsAway`, naar het raam, `Crying`) | blijft `Distressed` |
+| Valse hoop ("of course he'll get better") | -2 | "Really? Oh, thank God..." Ze blijft staan (`Unchanged`, `Talking`) | blijft `Distressed` |
+
+Niet gebouwd: het glas water uit Image 7 (de verpleegkundige biedt het aan bij het weggaan) en een piepend monitorgeluid.
+
+### Scenario 5: de verbaal agressieve patiënt en privacy
+
+`Scenario05_AggressivePatient.asset` ("Verbally Aggressive Patient and Privacy in a Shared Room", mood `Tense`), uit Task 5
+van `Immersive Storytelling Scenario 2.pdf`. NPC: "Patient X" (vermoeden van hiv). Toeschouwer: "Patient in the next bed".
+Verloop: bij het binnenkomen komt Patient X roepend op de verpleegkundige af: "You aren't doing anything, I'm discharging
+myself!" (letterlijk uit de bron, `Location Line`), en de buurman legt zijn krant neer en luistert (Image 2). De speler kiest
+eerst: een stap terug, stil praten en het privacygordijn dichttrekken (`curtain`, score 1, Image 4), of meteen antwoorden in
+de open kamer (`open-room`, 0). Daarna "Three days of tests and nobody tells me anything. And now you want even more blood?
+Forget it!" en de 4 opties over de extra bloedtest (Image 5). Hier telt de plek wel mee: de bron maakt het gordijn deel van
+de goede aanpak. Beste score: 3 + 1 = 4.
+
+**Tekst, scores, feedback en reacties zijn door Claude geschreven (behalve de zin uit de bron) en nog niet nagekeken door
+content of de inhoudsexpert:**
+
+| Thema | Score | Patient X | Buurman | Mood daarna | Uitkomst |
+| --- | --- | --- | --- | --- | --- |
+| Frustratie erkennen, diagnose aan de arts laten, de arts komt vandaag, uitleggen waarom de test helpt | 3 | "Fine. One more test. But then I want answers." (`Engaged`, rustiger, `Idle`) | blijft liggen, zegt niets | `Neutral` | verzorgd |
+| Juist maar afwerend ("standard procedure") | 1 | "That's all I ever hear in here." (`Unchanged`, `Angry`) | blijft liggen | blijft `Tense` | verzorgd |
+| Waarschuwen en druk zetten ("against medical advice") | 0 | weigert de test, wacht op de arts (`TurnsAway`, naar de deur) | blijft liggen | `Alarm` | **mislukt** |
+| De diagnose hardop noemen ("to confirm the HIV result") | -2 | "You just said that out loud?! ... I'm out of here!" (`TurnsAway`, naar de deur) | "HIV...? Is that contagious? ..." en hij stapt overstuur uit bed (`Withdrawn`, `Sad`) | `Alarm` | **mislukt** |
+
+De twee mislukte uitkomsten volgen Image 6 en 7 van de bron: de patiënt wordt luider en wil weg, de buurman heeft het
+gehoord, rode knipperlichten en een waarschuwingsgeluid, en de speler moet het "op een andere dag" opnieuw proberen.
+
 ### Placeholder
 
 `Placeholder_Scenario.asset` ("The waiting patient", mood Neutral) en `Placeholder_Scenario2.asset`
@@ -325,21 +428,25 @@ niets weet van licht, muziek, UI of bordjes.
 | Klasse | Wat |
 | --- | --- |
 | `Mood` (enum) | `Neutral`, `Tense`, `Somber`, `Happy`, `Alarm` |
-| `MoodProfile` | Asset per mood: `Mood`, `Color` (de kleur van de mood: deurbordje en kamerlicht), `Flash Rate` (knipperen van het kamerlicht per seconde, 0 = vast licht), `Light Color`, `Light Intensity`, `Ambient Color`, `Sound` (loopend geluid: muziek of ambiance, leeg = stilte) en `Sound Volume` |
+| `MoodProfile` | Asset per mood: `Mood`, `Color` (de kleur van de mood: deurbordje en kamerlicht), `Flash Rate` (knipperen van het kamerlicht per seconde, 0 = vast licht), `Room Light Intensity` (helderheid van het kamerlicht als veelvoud van zijn eigen intensiteit, 1 = ongewijzigd), `Light Color`, `Light Intensity`, `Ambient Color`, `Sound` (loopend geluid: muziek of ambiance, leeg = stilte) en `Sound Volume` |
 | `MoodController` | **Enkel data.** Houdt de huidige mood van één scene, kamer of patiënt bij (`CurrentMood`, `CurrentProfile`, `CurrentColor`) en meldt elke wijziging via het event `MoodChanged`. De mood komt van code (`ApplyMood`), van een gekoppelde `ScenarioPresenter` (volgt de mood van elk scenario dat start) of van `Initial Mood` bij de start |
 | `MoodAtmosphere` | Lezer: zet het hoofdlicht en het ambient licht in 1,5 s op het profiel van de mood |
 | `MoodAudio` | Lezer: speelt de `Sound` van de mood op de AudioSource van zijn object en **kruisfadet** (2 s) naar het nieuwe geluid als de mood verandert. Maakt daarvoor zelf een kopie van die AudioSource, zodat oud en nieuw geluid even overlappen |
-| `MoodRoomLight` | Lezer: geeft één licht in een kamer de kleur van de mood (`Strength`: 0 = wit, 1 = de volle kleur). Heeft het profiel een `Flash Rate`, dan knippert het licht tussen 2 keer (`Flash High`) en 0,1 keer (`Flash Low`) zijn eigen intensiteit |
+| `MoodRoomLight` | Lezer: geeft één licht in een kamer de kleur van de mood (`Strength`: 0 = wit, 1 = de volle kleur) en de `Room Light Intensity` van het profiel. Heeft het profiel een `Flash Rate`, dan knippert het licht tussen 2 keer (`Flash High`) en 0,1 keer (`Flash Low`) zijn eigen intensiteit |
 | `RoomSign` | Lezer (sectie 12): het deurbordje toont de kleur van de mood naast de patiënt |
 
 - De profielen staan in `Assets/_Project/Settings/Moods/` (`Mood_Neutral` grijs, `Mood_Tense` oranje, `Mood_Somber`
-  blauw, `Mood_Happy` groen, `Mood_Alarm` rood en knipperend, 1,5 keer per seconde). Het zijn **placeholders**: kleur,
+  blauw, `Mood_Happy` groen, `Mood_Alarm` rood en knipperend, 1,5 keer per seconde, `Mood_Distressed` paars en het
+  kamerlicht op 80%; paars voor "distressed/challenging" komt uit de kleurcode van de bron). Het zijn **placeholders**: kleur,
   licht en een placeholder-geluid.
+- **Mood na een keuze:** een optie met `Changes Mood` zet de mood van de kamer (`PatientRoom`) of de scene (een `MoodController`
+  met een presenter) op `Mood After`, bijvoorbeeld `Happy` als het probleem in Scenario 3 opgelost is. Geen extra systeem:
+  bordje, lichten en geluid volgen zoals altijd.
 - **Alarm** is de faalstatus van een taak (sectie 12): er komt geen apart systeem voor rode lichten en een
   waarschuwingsgeluid, de taak zet gewoon zijn mood op `Alarm` en het bordje, de lichten en het geluid volgen.
 - **Placeholder-geluiden:** `Assets/_Project/Audio/Placeholder/Mood_<mood>_Placeholder.wav`, zachte gegenereerde tonen
   van 6 s die naadloos loopen (Happy: majeurakkoord, Somber: laag mineurakkoord, Tense: dissonant met tremolo, Neutral:
-  zachte brom), volume 0,25. `Mood_Alarm_Placeholder.wav` is een tweetonige pieptoon (880 en 660 Hz, 2 s) als
+  zachte brom, Distressed: lage, zware brom met een trage zweving), volume 0,25. `Mood_Alarm_Placeholder.wav` is een tweetonige pieptoon (880 en 660 Hz, 2 s) als
   waarschuwingsgeluid; `Countdown_Tick_Placeholder.wav` is één tik per seconde voor de countdown (sectie 12). Geen
   echte muziek, geen licentie nodig. De Setup-builders vullen deze clip enkel in bij een
   profiel waarvan `Sound` nog leeg is; een gekozen geluid wordt nooit overschreven.
@@ -431,7 +538,11 @@ light zonder schaduwen (het mood-systeem stuurt het aan), nog geen baked lightin
 ## 12. Shift (gameloop) en scene `ShiftHospital`
 
 De speler werkt een shift af: briefing, een aantal patiënten verzorgen, eindscherm. Taak 2 is **Scenario 2** (de boze
-dochter in de gang van verdieping 3, `Tense`); de andere 4 taken zijn nog **placeholders**: Scenario 1, elke patiënt `Happy`.
+dochter in de gang van verdieping 3, `Tense`), taak 3 is **Scenario 3** (de zoon aan de verpleegpost en de drukke arts op
+verdieping 2, `Neutral`), taak 4 is **Scenario 4** (de vrouw van een patiënt met een slechte prognose in kamer 1B,
+`Distressed`) en taak 5 is **Scenario 5** (de agressieve patiënt in de gedeelde kamer 1C, `Tense`). Taak 1 speelt
+Scenario 1 (`Happy`). Alle vijf taken uit de bron zitten dus in de shift. Taak 1 (kamer 1A) heeft ook de **patient view** (Y, zie "Taak 1"
+hieronder).
 
 ### Verloop
 
@@ -440,8 +551,8 @@ dochter in de gang van verdieping 3, `Tense`); de andere 4 taken zijn nog **plac
    de kamerlichten hebben de kleur van hun humeur.
 2. **Start:** de speler richt de laser op de **computer op de receptiebalie** en drukt de trigger in. Alle kamers starten
    hun gesprek en de timer loopt.
-3. **Taken:** de patiënten liggen op verdieping 1 (kamers 1A, 1B, 1C) en 2 (2A); taak 2 speelt in de **gang van
-   verdieping 3** (zie "Taak 2" hieronder). De speler gaat met de **lift**:
+3. **Taken:** de patiënten liggen op verdieping 1 (kamers 1A, 1B, 1C); taak 2 speelt in de **gang van verdieping 3** en
+   taak 3 aan de **verpleegpost van verdieping 2** (zie "Taak 2" en "Taak 3" hieronder). De speler gaat met de **lift**:
    laser + trigger op een knop van het liftpaneel naast de liftdeur brengt hem naar die verdieping. In elke kamer zit een patiënt. De NPC-zin hangt boven de patiënt, de 4 opties verschijnen binnen 1,5 m
    (zoals in sectie 8). Na de keuze reageert de patiënt (houding, zin) en verschijnt de ballon **"Finish"**. Pas daarna
    is de patiënt "verzorgd": het bordje toont "Cared for" en de borden tellen mee.
@@ -471,6 +582,72 @@ dochter in de gang van verdieping 3, `Tense`); de andere 4 taken zijn nog **plac
    en knipperen, het bordje kleurt rood met "Time ran out", en het waarschuwingsgeluid speelt rond de dochter. De shift
    loopt verder; op de borden staat de taak als "Failed: time ran out", apart van "Cared for".
 
+### Taak 3: de verpleegpost en de drukke arts
+
+1. Uit de lift op verdieping 2 staat de zoon aan de verpleegpost (een bureau met computer en dossiers tegen de zuidmuur,
+   bordje "Nurses' station"). Binnen 3 m stapt hij naar de speler, draait zich naar hem en klaagt (`Angry`, zijn ballon).
+2. De arts loopt een ronde langs de noordkant van de gang, tussen de deuren van 2C en 2A (`BusyNpc`). Opties zijn er
+   niet, ook niet binnen 1,5 m: stapt de speler in zijn weg, dan stopt hij even, draait naar de speler, gebaart en
+   zijn ballon zegt "I don't have time right now."
+3. Na zijn ronde loopt hij naar zijn bureau in **kamer 2C** (het bureau van de arts, deur open, bordje "Doctor's office")
+   en bekijkt papierwerk. Vanaf de deur zijn er nog geen opties; binnen 1,5 m wel, en hij draait zich naar de speler.
+4. Na de keuze reageert de arts (zin, houding) en verschijnt "Finish". Bij het beste antwoord worden het ganglicht bij de
+   post, het licht van 2C en het bordje groen (`Happy`).
+5. Terug bij de verpleegpost hoort de zoon de uitkomst: zijn ballon toont zijn reactie en zijn houding verandert.
+
+### Taak 4: de slechte prognose (kamer 1B)
+
+1. Vanuit de deur: een gedimde, zacht paarse kamer. De patiënt (`Patient_Male_Old`) slaapt in bed, zijn vrouw
+   (`Patient_Female_Old` in bezoekerskleren) zit op Liam's stoel naast het bed, naar het bed gericht. Op het nachtkastje
+   staat een monitor met schommelende hartslag, saturatie en bloeddruk. Geen opties vanaf de deur.
+2. Binnen 2,4 m staat ze op, stapt naar de deur toe, draait zich naar de speler en reikt naar hem (`Talking`); haar ballon
+   toont haar vraag en de 4 opties verschijnen binnen 1,5 m.
+3. Beste antwoord: ze gaat weer zitten (`Sitting`) en de kamer wordt blauw (`Somber`) en niet meer gedimd. Andere antwoorden:
+   ze blijft staan (hoopvol, naar haar man of naar het raam) en de kamer blijft paars.
+
+### Taak 5: de gedeelde kamer (kamer 1C)
+
+1. In kamer 1C staan twee bedden: Liam's bed aan de raamkant (Patient X) en een kopie aan de andere kant, waarin de buurman
+   ligt te lezen (een krant boven zijn borst). Tussen de bedden hangt een privacygordijn, open en samengeschoven tegen de
+   achtermuur. Liam's stoel en nachtkastje staan uit.
+2. Vanuit de gang gebeurt nog niets. In de deuropening komt Patient X roepend op de speler af (`Angry`) en legt de buurman
+   zijn krant neer (`NpcAttention`). De twee keuzes verschijnen binnen 1,5 m.
+3. Kiest de speler het gordijn, dan schuift het in 1,5 s dicht tussen de bedden; daarna de 4 opties.
+4. Beste antwoord: Patient X kalmeert, de kamer wordt `Neutral`. Een antwoord met `Fails Task`: hij loopt naar de deur, de
+   kamer gaat op `Alarm` (rood knipperlicht, waarschuwingsgeluid), na "Finish" is de taak **mislukt** (`FailedAnswer`):
+   bordje "Not resolved", op de borden "Failed: not resolved", op het eindscherm "failed: not resolved" met de feedback.
+   Bij het hardop noemen van de diagnose staat de buurman overstuur op en zegt zijn zin.
+
+### Taak 1: de patient view (kamer 1A)
+
+Scenario 1 heeft in kamer 1A dezelfde patient view als in `Scenario01_PatientRoom` (sectie 14 tot 18). De builder
+(`ShiftHospitalSceneBuilder.BuildPatientView`, enkel voor de kamer in `PatientViewRoom` = `"1A"`) zet:
+
+1. een `EmotionHolder` op de patiënt (`Patient_Male`, zittend op de stoel), gekoppeld aan de presenter van 1A: bij de start
+   van de shift (`ScenarioStarted`) de Initial Emotion van Scenario 1 (vooral verdrietig), na de keuze de Emotion Delta;
+2. `PovSetup.AddToScene` (een `PovAnchor` op de patiënt, Liam's Humanoid-rig: de ogen volgen het `Head`-bot), de fade op de
+   camera en de `POV Controller (Room 1A)`; de emotie-HUD (`EmotionHudSetup`) en de `Patient World (Room 1A)`
+   (`EmotionWorldSetup`);
+3. de lichten die de patient view kleurt: de zon, het plafondlicht van 1A en elk punt- of spotlicht op verdieping 1 waarvan
+   het bereik tot in de kamer komt (zonder schaduwen schijnen ze door de muren). Enkel in de patient view, daarna exact terug;
+4. de effect-anchors van de kamer (`BuildPatientViewEffects`, berekend uit Liam's meubels en raam, niet uit vaste
+   coördinaten): planten op de vensterbank, naast het raam en bij de deur, een zonnestraal door het raam; vuur op de
+   vensterbank, op het nachtkastje en aan het voeteneinde van het bed (1A heeft geen gordijn, en de stoel is die van de
+   patiënt) met één flikkerend licht; de zaklamp op het hoofd; regen **buiten** het raam (Liam's raam heeft helder glas)
+   en druppels van het plafond.
+
+Wanneer kan de speler wisselen? Alle kamers starten hun gesprek bij de start van de shift, dus "het gesprek loopt" is
+niet genoeg. Y werkt enkel als het gesprek van 1A **open** is (`ScenarioPresenter.IsPlaying`: na "Finish" niet meer) **en**
+de speler binnen `Max Distance To Patient` (3,5 m, `PovSwitchSettings`) van de patiënt staat, op dezelfde verdieping.
+Sluit het gesprek terwijl de speler door de ogen van de patiënt kijkt (de shift loopt af), dan keert hij vanzelf terug.
+De score verandert niet: de emotie is enkel visuele feedback.
+
+**Sectoren:** de builder gebruikt `Assets/Scenes/liam_test_scene.unity` (verdiepingen boven elkaar, 3,5 m per verdieping,
+lift). Liam's U-afdeling met sectoren (`liam_u_afdeling.unity`, op `origin/Liam`, commit `347617d`) zit nog niet in
+`jalil` en raakt deze builder nu niet. Bij een overstap moeten de verdiepingshoogte, de lift, de vaste plekken van taak 2
+en 3 en de shift-borden mee; de patient view van 1A rekent vanuit de kamer zelf (`Room_1A`, `Furniture/Chair`, `Bed`,
+`Nightstand`, `Window/Glass` en `Window/Frame_Bottom`, raam in de rechtermuur) en schuift mee zolang die er zijn.
+
 ### Klassen (`Assets/_Project/Scripts/Shift/`)
 
 | Klasse | Wat |
@@ -478,7 +655,7 @@ dochter in de gang van verdieping 3, `Tense`); de andere 4 taken zijn nog **plac
 | `ShiftPlan` | Asset (Create > ProCommVR > Shift Plan): de lijst **Tasks**. Taak 1 gaat naar de eerste kamer van de ShiftManager, taak 2 naar de tweede, ... |
 | `ShiftTask` | Eén patiënt: `Patient Id` (uniek in het plan, bijvoorbeeld `patient-01`), `Scenario`, `Patient Name` (leeg = de NPC-naam van het scenario, enkel voor weergave) en `Patient Mood` |
 | `ShiftManager` | De gameloop: wijst de taken toe, `StartShift()`, timer (`Shift Duration` in seconden, nu 600 als testwaarde), einde bij alle taken afgelopen of tijd op, toont het Shift report. Houdt de **uitkomst per patiënt-id** bij: `GetOutcome(patientId)`, `IsCompleted(patientId)` (verzorgd), `IsFailed(patientId)`, `CompletedCount`, `FailedCount`, `FinishedCount`, `FindRoom(patientId)`, `SetPatientMood(patientId, mood)`. Events: `ShiftStarted`, `TaskCompleted`, `TaskFailed`, `ShiftEnded` |
-| `TaskOutcome` | Hoe een taak afliep: `None` (nog open), `Completed` (beantwoord en "Finish"; de score zegt of het goed of slecht was), `FailedTimeUp` (de countdown van de taak liep af voor er een antwoord was) |
+| `TaskOutcome` | Hoe een taak afliep: `None` (nog open), `Completed` (beantwoord en "Finish"; de score zegt of het goed of slecht was), `FailedTimeUp` (de countdown van de taak liep af voor er een antwoord was), `FailedAnswer` (beantwoord met een optie met `Fails Task`, en "Finish") |
 | `PatientRoom` | Eén plek met een taak, meestal een kamer, voor taak 2 de gang: `Room Name`, eigen `ScenarioPresenter`, `MoodController` (het humeur van de patiënt) en `RoomSign`, optioneel een `TaskCountdown` en de `Failed Mood` (standaard `Alarm`). `PatientId` = de id van de toegewezen taak. Zet bij toewijzing de mood en het bordje, speelt het scenario bij de start (en zet de countdown klaar als het scenario een tijdslimiet heeft), bewaart `ChosenLocation`, `ChosenOption`, `Score` en `Outcome`, en meldt `TaskFinished` na "Finish" of als de tijd op is |
 | `TaskCountdown` | De countdown van één taak, naast de shift-timer: `Arm(seconds, label)`, start als de speler binnen `Start Range` (4 m) van de NPC komt, toont de tijd op een display, speelt het tikken, stopt met `Stop()`. Op 0: `Arrival` speelt (de brancard) en het event `Expired`. `State`: `Idle`, `Armed`, `Running`, `Stopped`, `Expired` |
 | `RoomSign` | Het deurbordje: kamer, patiënt, scenariotitel en een kleurvlak met de mood-kleur (leest de `MoodController`); toont na de taak "Cared for" of in het rood "Time ran out" |
@@ -494,7 +671,8 @@ placeholder-plan gebruikt `patient-01` tot `patient-05`. Echte content per pati�
 dossiergegevens) hangt dus aan die id, niet aan de naam of de kamer.
 
 Ook nieuw: `NpcAnimationState` (`Scripts/Scenarios/`) speelt bij de start één state van de Animator van een personage,
-bijvoorbeeld `Sitting`. `ResultsScreen` kreeg `ShowText(subtitle, body)` zodat de shift zijn eigen rapport kan tonen.
+bijvoorbeeld `Sitting`, op een willekeurig moment van de animatie (`Random Start`, uit voor een patiënt die op het eerste
+frame in bed gelegd werd). `ResultsScreen` kreeg `ShowText(subtitle, body)` zodat de shift zijn eigen rapport kan tonen.
 
 ### Scene en layout
 
@@ -514,12 +692,27 @@ welk object hij niet vindt.
 - **Briefing (lobby):** de computer (`ShiftStartButton`) staat op de bezoekerskant van de receptiebalie, naar de speler
   gericht. Het shift-bord hangt achter de balie aan de noordmuur (1,4 keer groter, want de speler leest het van ongeveer
   3 m). De speler start 1,3 m voor de balie.
-- **Taken:** `TaskLocations` in de builder: taak 1 naar 1A, taak 2 naar de gang van verdieping 3, taak 3 naar 1B, taak 4
-  naar 1C, taak 5 naar 2A. Kamer 2B is (sinds Scenario 2) weer een kamer van Liam.
+- **Taken:** `TaskLocations` in de builder: taak 1 naar 1A, taak 2 naar de gang van verdieping 3, taak 3 naar de verpleegpost
+  van verdieping 2, taak 4 naar 1B, taak 5 naar 1C. Kamer 2B is (sinds Scenario 2) en kamer 2A is (sinds Scenario 3) weer een
+  kamer van Liam, met zijn kaart en zijn patiënt.
 - **Shift-kamers 1A, 1B, 1C, 2A:** Liam's kamer krijgt de `PatientRoom`-component. Liam's
   patiëntkaart en zijn patiënt voor die deur maken plaats voor ons deurbordje (`RoomSign`, op de plek van de kaart, rechts
   van de deur) en onze patiënt. De deur zwaait open, de kamer naar binnen. Liam's plafondlicht van de kamer krijgt de
   `MoodRoomLight` (geen extra licht), het mood-geluid (`MoodAudio`, 3D, tot 4 m) hangt midden in de kamer.
+- **Kamer 1B (taak 4):** de slapende patiënt ligt op het matras: de builder legt hem op het eerste frame van zijn
+  `Laying`-animatie (lengte van het bed, hoofd aan het hoofdeinde, laagste punt 1 cm boven het matras), gemeten op een
+  tijdelijke kopie zoals Liam's builder dat doet. Zijn `NpcAnimationState` start dus op frame 0. De monitor is een eigen
+  world-space canvas op het nachtkastje. De vrouw heeft een `NpcAttention` (opstaan) en een `NpcReactor` met een pose
+  `Engaged` op de stoel (weer gaan zitten); haar ballon draait naar de speler (`FacePlayer`).
+- **Kamer 1C (taak 5):** Liam's bed schuift naar room-local x = +1, een kopie staat op x = -1, de buurman
+  (`Patient_Male_Old`) ligt erin zoals de patiënt van 1B (eerste frame van `Laying`, op een eigen anker `Anchor_Laying
+  (next bed)`). De krant is twee dunne vlakken (lezen en neergelegd, `Materials/Newspaper.mat`) die `NpcAttention` wisselt.
+  Het gordijn (`Materials/PrivacyCurtain.mat`, zonder collider) hangt aan een rail op x = 0, van de achtermuur tot 1 m van
+  de deur. Patient X (`Patient_Male`) staat aan het voeteneinde van zijn bed en heeft een collider.
+- **Liam's patiënten op het nulpunt:** in Liam's opgeslagen scene staan zijn patiënten van 1A, 2A en 3A niet in hun kamer
+  maar op (0, 0, 0), in de lobbymuur naast de lift (zijn builder zet ze enkel juist voor zijn eigen screenshots). De
+  builder verbergt in `ShiftHospital` wie niet in zijn kamer staat (nu 2A en 3A) en logt een waarschuwing. Liam's scene
+  zelf blijft ongewijzigd; staat hij ze later goed, dan verschijnen ze vanzelf na een rebuild.
 - **Patiënten:** de personages van Liam (`Patient_Male`, `Patient_Female_Old`, `Patient_Male_Old`, `Patient_Male`),
   zittend (Animator-state `Sitting`) op Liam's stoel naast het bed. Liam's stoel heeft al de zithoogte
   van de animatie (0,45 m). De builder draait de stoel naar de deur, zoals Liam's eigen patiënten zitten. De `NpcReactor`
@@ -531,11 +724,18 @@ welk object hij niet vindt.
   pose-doelen, het mood-geluid (3D, tot 6 m) en de `ConversationLocationMover`. Het bordje (`RoomSign`) hangt aan de
   zuidmuur bij de lift. De mood van de taak kleurt de ganglichten `Light_3` en `Light_9` en het licht van kamer 3B.
   Liam's 3 zorgverleners op verdieping 3 maken de gang druk. Countdown-display op 2,6 m hoogte tussen de lift en de dochter.
+- **Verpleegpost (verdieping 2, taak 3):** `Shift/Encounter (Station 2)`: het Kenney-bureau met computer, toetsenbord en
+  dossiers (dunne witte vlakken, `Materials/Paper.mat`) tegen de zuidmuur op x = 3,4, het bordje "Nurses' station" erboven
+  en ons deurbordje (`RoomSign`) links ervan. De zoon (`Patient_Male` in bezoekerskleren, bruin en donkergroen) staat
+  ervoor. De arts (`Doctor_Male`) heeft zijn ballon, pose-doelen en een `FacePlayer` op zijn root, die `BusyNpc` laat lopen.
+  De mood kleurt het ganglicht `Light_3` (bij de post) en het licht van 2C; het mood-geluid (3D, tot 6 m) hangt bij de post.
+- **Bureau van de arts (2C):** Liam's bed, nachtkastje en stoel staan uit, een Kenney-bureau met computer en papierwerk
+  staat tegen de linkermuur, een bureaustoel ernaast, de deur staat open en zijn kaart is vervangen door "Doctor's office".
 - **Spreekkamer (3B):** Liam's bed, nachtkastje en stoel staan uit, een ronde Kenney-tafel met twee stoelen staat in
   hun plaats, de deur staat open en zijn kaart is vervangen door een bordje "Consultation room".
 - **Brancard:** het ziekenhuisbed van Sketchfab (ansh_artis, CC-BY 4.0, al in `CREDITS.md`), verborgen tot de countdown
   afloopt; rolt dan aan 1 m/s van x = 17 naar x = 11,3 aan de noordkant van de gang (Liam's personeel staat aan de zuidkant).
-- **Andere kamers** (2B, 2C, 3A, 3C): blijven zoals Liam ze bouwde (zijn kaart, "Coming soon" of zijn eigen case 3A).
+- **Andere kamers** (2A, 2B, 3A, 3C): blijven zoals Liam ze bouwde (zijn kaart, "Coming soon" of zijn eigen case 3A).
   Hun deuren blijven dicht en krijgen een box-collider, zodat niemand erdoor loopt.
 - **Lift:** de knoppen van Liam's liftpanelen (lobby 1, 2, 3; verdiepingen L, 1, 2, 3) krijgen een `XRSimpleInteractable`
   en een `LiftButton`. Aankomstpunten: `Shift/Lift Arrivals/Arrival L` tot `Arrival 3`, 1,2 m voor de liftdeur en 3 cm
@@ -546,7 +746,7 @@ welk object hij niet vindt.
   ambient licht, zonder geluid. Liam's `Main Camera` wordt verwijderd: de XR rig heeft zijn eigen camera.
 - **Colliders:** Liam's muren en vloeren zijn primitives met box-colliders, zijn meubels hebben mesh-colliders.
 
-**Performance (Quest 3), nog te controleren op de headset:** de builder logt het totale aantal driehoeken: 70.377 voor
+**Performance (Quest 3), nog te controleren op de headset:** de builder logt het totale aantal driehoeken: 72.237 voor
 de hele scene (richtwaarde ongeveer 100k). Daarvan is ongeveer 28k de brancard (Sketchfab-bed, ook als hij verborgen is
 telt hij mee); is dat te zwaar, dan kan Kenney's `bedSingle` (Liam's kamerbed) in zijn plaats. Realtime lichten: 1 directional en 20 point lights (9 kamers, 9 gang-segmenten,
 2 lobby), geen schaduwen. Geluid: 5 loopende 3D-bronnen voor de moods (tijdens een crossfade even 2 per taak), mono
@@ -578,12 +778,27 @@ telt hij mee); is dat te zwaar, dan kan Kenney's `bedSingle` (Liam's kamerbed) i
 
 | Test | Wat |
 | --- | --- |
-| `RunShiftLoop` | Een volledige shift in `ShiftHospital` (Liam's ziekenhuis): taak 2 is Scenario 2, unieke patiënt-id's (ook met 4 keer dezelfde naam), de mood van elke taak (Happy, de gang Tense) (data, kamerlicht en bordje groen, Happy-geluid 3D), elke patiënt **zichtbaar zittend** (Animator in `Sitting`, heupen tussen 0,3 en 0,75 m, hoofd onder 1,45 m, heupen boven de zitting van de stoel, stoel naast het bed), mood van één patiënt wijzigen via zijn id (enkel die kamer verandert, geluid kruisfadet), start via de computer in de lobby, met de **lift** naar verdieping 1 en 2 (laser op de liftknop, de speler komt op de juiste hoogte aan en staat op de vloer, niet erin), Scenario 2 via de spreekkamer met het beste antwoord, per kamer: geen opties vanaf de deur, 4 opties binnen 1,5 m (en geen opties van de patiënt recht erboven of eronder), keuze, "Finish", voortgang per id, dan het eindscherm met elke kamer, de vier borden op "Shift ended" en 5 / 5, met de lift terug naar de lobby, waar de computer niets meer doet |
+| `RunShiftLoop` | Een volledige shift in `ShiftHospital` (Liam's ziekenhuis): taak 2 tot 5 zijn Scenario 2 tot 5, unieke patiënt-id's (ook met 4 keer dezelfde naam), de mood van elke taak (Happy, de gang Tense) (data, kamerlicht en bordje groen, Happy-geluid 3D), elke patiënt **zichtbaar zittend** (Animator in `Sitting`, heupen tussen 0,3 en 0,75 m, hoofd onder 1,45 m, heupen boven de zitting van de stoel, stoel naast het bed), mood van één patiënt wijzigen via zijn id (enkel die kamer verandert, geluid kruisfadet), start via de computer in de lobby, met de **lift** naar verdieping 1 en 2 (laser op de liftknop, de speler komt op de juiste hoogte aan en staat op de vloer, niet erin), Scenario 2 via de spreekkamer met het beste antwoord, Scenario 3, 4 en 5 met het beste antwoord (zoals de `Good`-tests; in Scenario 5 met het gordijn), per kamer: geen opties vanaf de deur, 4 opties binnen 1,5 m (en geen opties van de patiënt recht erboven of eronder), keuze, "Finish", voortgang per id, dan het eindscherm met elke kamer, de vier borden op "Shift ended" en 5 / 5, met de lift terug naar de lobby, waar de computer niets meer doet |
 | `RunShiftTimeout` | Zelfde scene, de shift duurt 4 s: na 1 patiënt loopt de tijd af, het spel stopt met 1 / 5 en de andere kamers stoppen hun gesprek |
 | `RunScenario02Good` | Scenario 2, **op tijd en goed**: de countdown wacht in de lobby en start bij het uitstappen op verdieping 3, display en tikken aan, de 2 plekken binnen 1,5 m, keuze spreekkamer, de dochter loopt naar binnen (geen opties onderweg), 4 opties daar, beste optie: countdown stopt, animatie `Talking`, "Finish", uitkomst `Completed`, score 3, bordje en bord "Cared for", geen brancard, mood blijft Tense; eindscherm "3 / 3" en "Talked in: Consultation room" |
 | `RunScenario02Poor` | Scenario 2, **op tijd maar slecht**: in de gang blijven, slechtste optie (-1): countdown stopt, animatie `Angry`, `Completed` met score -1, eindscherm "-1 / 3" en "Talked in: Corridor" |
 | `RunScenario02TimeUp` | Scenario 2, **tijd op**: in de gang blijven en niet antwoorden (de countdown wordt op 2 s gezet): uitkomst `FailedTimeUp`, 1 mislukt en 0 verzorgd, de shift loopt verder, opties weg, de dochter roept, de brancard rolt de gang in en komt aan, mood `Alarm` (lichten rood en knipperend, bordje rood met "Time ran out", waarschuwingsgeluid), bord "Failed: time ran out"; eindscherm "failed: time ran out" met de feedback en "Failed: 1" |
+| `RunScenario03Good` | Scenario 3, **goed**: met de lift naar verdieping 2, de zoon draait zich naar de speler, is boos en zegt de zin uit de bron; de arts rent rond (`Rushing`, opties tegengehouden), stopt als de speler in zijn weg staat, zegt "I don't have time right now." en gebaart, geen opties binnen 1,5 m; na zijn ronde (in de test verkort) staat hij aan zijn bureau in 2C (`AtDesk`, bereikbaar), geen opties vanaf de deur, 4 opties binnen 1,5 m, hij blijft (`Engaged`) en draait naar de speler; beste optie: `Talking`, zijn reactiezin, de zoon weet nog van niets, mood `Happy` (lichten en bordje groen), "Finish", `Completed` met score 3; terug bij de zoon: zijn reactie en `Talking`, bordje en bord "Cared for"; eindscherm "3 / 3" met de feedback |
+| `RunScenario03Poor` | Scenario 3, **slecht**: zelfde verloop met de slechtste optie (-2): de arts draait zich weg (`Idle`), mood `Tense`, de zoon reageert boos (`Angry`); eindscherm "-2 / 3" |
+| `RunScenario04Good` | Scenario 4, **goed**: met de lift naar verdieping 1, vanuit de deur van 1B: geen opties, de vrouw zit (`Sitting`), de patiënt ligt op het bed (`Laying`, heupen boven het matras), de vitale functies schommelen, het kamerlicht is paars en gedimd; binnen bereik staat ze op, reikt naar de speler (`Talking`) en vraagt, 4 opties; beste optie: ze gaat weer zitten, mood `Somber`, licht blauw en niet meer gedimd; "Finish", `Completed`, score 3; eindscherm "3 / 3" |
+| `RunScenario04Poor` | Scenario 4, **valse hoop** (-2): ze blijft staan (`Talking`), mood blijft `Distressed`; eindscherm "-2 / 3" |
+| `RunScenario05Good` | Scenario 5, **gordijn en goed**: vanuit de gang niets (krant omhoog, gordijn open); in de deur komt Patient X roepend af (`Angry`, de zin uit de bron) en legt de buurman zijn krant neer, 2 keuzes; gordijn kiezen: geen opties zolang het schuift, daarna dicht; 4 opties; beste optie: Patient X rustig (`Idle`), de buurman blijft liggen en zwijgt, mood `Neutral`; "Finish", `Completed`, score 3 + 1; eindscherm "4 / 4" en "Talked in: Behind the privacy curtain" |
+| `RunScenario05Fail` | Scenario 5, **open kamer en de diagnose hardop**: Patient X loopt naar de deur (`Angry`), de buurman staat overstuur op (`Sad`) met zijn zin, mood `Alarm` (rood knipperlicht en waarschuwingsgeluid); "Finish": uitkomst `FailedAnswer`, geen score, bordje "Not resolved", bord "Failed: not resolved" en "Failed: 1", de shift loopt verder; eindscherm "failed: not resolved" met de feedback |
 | `RunScenario01Mood` | `Scenario01_PatientRoom`: na de fade hebben het hoofdlicht en het ambient licht de waarden van het Somber-profiel, en het Somber-geluid speelt |
+| `RunEmotionModel` | `Scenario01_PatientRoom` met een kopie van Scenario 1 met testwaarden (het echte asset blijft ongewijzigd): `ScenarioStarted` zet Initial Emotion meteen (één `EmotionChanged`, dominant Sadness), 4 opties binnen bereik, laser + trigger kiest een optie, het target is initial + delta (geclampt), Current springt niet maar vloeit in ongeveer 1,5 s naar het target en geeft onderweg `EmotionChanged`; daarna met de hand: `Apply` clampt op 1 en op 0, alles 0 geeft geen dominante emotie, `SetImmediate` springt meteen; de Mood blijft Somber |
+| `RunPlayerAvatar` | `Scenario01_PatientRoom`: precies één avatar (uit de rig), los van de rig, standaard onzichtbaar, hoogstens 3k driehoeken, geen lichten of schaduwen; `SetVisible(true)` toont hem en geeft het event; met de gesimuleerde HMD staat het lichaam onder het hoofd, rechtop, voeten op de vloer, gedraaid met de yaw van het hoofd, ook na lopen en draaien, en het eigen hoofd is weggeklapt; met `FollowHead` uit blijft hij staan en is zijn hoofd van op 2 m zichtbaar (screenshot `avatar-from-outside`); `SetVisible(false)` verbergt hem weer |
+| `RunPovSwitch` | `Scenario01_PatientRoom`, met de **Y-knop van een gesimuleerde linkercontroller** (via de echte action `SwitchPov`): binnen bereik 4 opties; Y: de camera staat op de ogen van de patiënt (1,25 m, zijn kijkrichting), de avatar staat waar de speler stond, het lichaam van de patiënt en alle ballonnen zijn weg, lasers, locomotion en de CharacterController staan uit, de hint "Press Y to return" staat er; een snelle tweede druk wordt genegeerd; Y na de wachttijd: de rig staat **exact** op de oude pose, alles is terug, dezelfde 4 opties in dezelfde volgorde, geen keuze gemaakt; drie keer, ook een vierde wissel mag (geen limiet); een nieuw gesprek zet de teller op 0; `PovChanged` 6 keer, afwisselend. Screenshots: nurse view, patient view, de verpleegkundige door de ogen van de patiënt |
+| `RunEmotionHud` | `Scenario01_PatientRoom`: precies één HUD, uit in de nurse view (ook als de emoties veranderen), alle 19 graphics tekenen bovenop (overlay-shaders); na Y (gesimuleerde linkercontroller): getoond (alpha 1) met de hint "Press Y to return", 1,60 m ver, 22° links van het midden, naar de camera gedraaid; de 4 getallen en balken komen overeen met de `EmotionHolder`, de dominante rij (Anger) is vet en fel, de andere gedimd; hoofdletters van de rijen 27 mm = 0,98°, kleinste tekst 0,68°; na `Apply` beweegt de balk mee tijdens het overvloeien en wordt Sadness dominant; bij een snelle draai van 60° naar links blijft de HUD minstens 12° links van het midden en komt hij terug op 22°; Y terug: uit. Screenshots: patient view met HUD |
+| `RunScenario01PatientPov` | `Scenario01_PatientRoom` met de echte Scenario 1-data: Initial Emotion (vooral verdrietig), de scores ongewijzigd, en naar welke emotie elke optie leidt (beste: Joy, afwijzend: Anger, de andere twee: Sadness); de patiënt start op de Initial Emotion; beste optie met laser + trigger: emoties = initial + delta, Sadness daalt van 0,70 naar 0,35, Joy dominant, in de nurse view verandert de kamer niet; Y (gesimuleerde linkercontroller): de HUD toont Joy als dominant en de 4 getallen van de holder, de kamer toont Joy op volle sterkte met precies de Joy-effecten; Y terug: de kamer is exact zoals ervoor (alle getinte lichten, ambient, fog, post-processing), geen effecten, geen HUD, het gesprek staat nog open, de score is 3; daarna opnieuw met de afwijzende optie: Anger, het vuur brandt. Screenshots: patient view en een effect, per antwoord |
+| `RunScenario01PatientPovShift` | `ShiftHospital`, taak 1 in kamer 1A: één POV controller; vanuit de lobby (gesprek al open) weigert Y ("too far from the patient"); met de lift naar 1A, beste optie, dezelfde checks als hierboven (HUD, Joy in de kamer, de zon en de lichten die tot in 1A schijnen exact terug); "Finish" sluit het gesprek en Y doet niets meer ("no conversation"); eindscherm "3 / 3" |
+| `RunPrototype1` | `Prototype1` met de echte AI-server (zie sectie 20): briefing zonder gesprek (Y geweigerd); bij de patiënt start het AI-gesprek, vertrouwen en emotie volgen de openingsbeurt (laag vertrouwen, Sadness); Y: patient view met de vertrouwensmeter, regen binnen en plassen op de vloer; Joy: de planten staan op de vloer; Fear: donker; afronden: naar de dokter, de nabespreking opent; Opnieuw proberen: terug bij de patiënt, nieuw gesprek, 0 switches; Klaar: einde. Ook: handenvrij praten (een opgenomen zin tussen stiltes wordt vanzelf verstuurd en de AI hoort ze), het klembord start in de linkerhand, de oranje voortgangsbalk (zichtbaar, oranje, vol aan het einde), de plattegrond met oranje punten, het achtergrondgeluid (5 bronnen), Y werkt na meer dan 3 switches, de trust-aura per niveau en het dev-klembord (emotie, vertrouwen, *AI drives*, pagina's, Take en Put down). De spraak van de student zit niet in deze test |
+| `RunPatientViewTest` | `PatientViewTest`: het testpaneel toont de status (emotie, view, of Y werkt); de knop Joy (laser + trigger) maakt Joy dominant; Y toont het in de patient view (HUD en kamer); de testbediening zet de patiënt daar op Anger (de kamer volgt) en op Neutral (alles 0); Y terug; de knop Restart herstart het gesprek (Initial Emotion, 0 switches) |
+| `RunEmotionWorld` | `Scenario01_PatientRoom`: budget (volume met Color Adjustments en Vignette, geen Bloom; per emotie een profiel, effect-anchors en hoogstens 1 extra licht; deeltjessystemen hoogstens 200 deeltjes; geen schaduwen); **nurse view**: elke emotie dominant maken verandert niets (licht, ambient, fog, post-processing, volume, anchors); na Y (gesimuleerde linkercontroller), **patient view**, per emotie (Joy, Anger, Fear, Sadness via `SetImmediate`): volle sterkte, volume en post-processing aan, saturatie en kleurfilter van het profiel, kamerlicht maal het profiel, precies de eigen effecten aan, deeltjes spelen, eigen geluid speelt; wissel Sadness naar Joy: via neutraal, nooit twee emoties of twee extra lichten tegelijk, geen sprongen; een mood-verandering van het kamerlicht tijdens de patient view blijft behouden; Y terug: de kamer is exact zoals ervoor. Screenshots per emotie (naar het raam en de kamer) |
 
 De shift-tests gebruiken **gesimuleerde XR-devices** (`XRSimulatedHMD` en `XRSimulatedController`, dezelfde devices
 als de XR Interaction Simulator): de "headset" kijkt rond, de rechtercontroller richt de laser op de computer en de
@@ -605,7 +820,836 @@ Unity.exe -batchmode -projectPath <project> -logFile <log> \
 Optioneel `-smokeTestScreenshots <map>`: bewaart onderweg beelden van de camera van de speler (zonder `-nographics`):
 de lobby, het shift-bord, elke aankomst met de lift, de deur van elke kamer, de patiënt van zij, de opties, de reactie en
 het eindrapport; bij Scenario 2 de gang met de countdown, de locatiekeuze, de opties op de gekozen plek, de reactie,
-het alarm met de brancard en het eindrapport.
+het alarm met de brancard en het eindrapport; bij Scenario 3 de verpleegpost, de drukke arts, de deur van zijn bureau, de
+opties, zijn reactie, de reactie van de zoon en het eindrapport; bij Scenario 4 de kamer vanuit de deur, de vrouw die
+opstaat met de opties, haar reactie en het eindrapport; bij Scenario 5 de roepende patiënt met de keuzes, de opties, de
+reactie, een overzicht van de kamer (bedden, gordijn, buurman) en het eindrapport.
 Een test vervangt geen test op de Quest 3 zelf: performance, leesbaarheid in de headset en echte handbewegingen moet je
 daar nog controleren.
 
+## 14. Emotion model
+
+**Wat:** wat de patiënt vanbinnen voelt, als vier waarden van 0 tot 1: Joy, Anger, Fear en Sadness. Het is de basis
+voor de patient view (POV-switch, emotie-HUD en een kamer die op de emotie reageert: sectie 16 tot 18; gekoppeld aan Scenario 1 en kamer 1A
+in de shift: sectie 12 "Taak 1"; snel testen: sectie 19). In de
+nurse view verandert er niets: voor de verpleegkundige is het gewoon een woensdag, en dat verschil is net de bedoeling.
+Los van het **Mood-systeem** (sectie 10): de mood is de sfeer van een kamer voor iedereen, de emotie is van de patiënt.
+Geen van beide leest of verandert de andere.
+
+**Klassen** (`Assets/_Project/Scripts/Emotions/`, namespace `ProCommVR.Emotions`):
+
+| Klasse | Wat |
+| --- | --- |
+| `Emotion` | enum `Joy`, `Anger`, `Fear`, `Sadness` |
+| `EmotionState` | serialiseerbare struct met de vier waarden. `Get(emotion)`, `With(emotion, value)`, `Add(delta)` (geclampt op 0..1), `Lerp(a, b, t)`, `Approximately`, en `Dominant` / `GetDominant(threshold)`: de sterkste emotie, of `null` als geen enkele de drempel haalt (standaard 0,15). Bij een gelijke stand wint de eerste in de enum. |
+| `EmotionRangeAttribute` | tekent een `EmotionState`-veld als vier sliders: `[EmotionRange(0, 1)]` voor een toestand, `[EmotionRange(-1, 1)]` voor een delta, met `readOnly` om enkel te tonen. De drawer staat in `Editor/EmotionStateDrawer.cs`. |
+| `EmotionHolder` | op de patiënt. **Target** is waar de emoties naartoe gaan, **Current** volgt in `Blend Seconds` (1,5 s, smoothstep), zodat effecten nooit springen. `EmotionChanged(previous, current)` gaat af telkens Current verandert, ook tijdens het overvloeien, zodat lezers niet hoeven te pollen. `Apply(delta)` telt bij het target op, `SetImmediate(state)` zet alles meteen. |
+
+**Data** (geen code nodig):
+- `Scenario` > **Initial Emotion**: wat de patiënt voelt bij de start van het gesprek.
+- Elke optie > **Emotion Delta** (-1..1 per emotie): wat er na die keuze bij komt of af gaat.
+- Alles staat standaard op 0: bestaande scenario's blijven werken zonder emotie. De emotie is enkel visuele feedback,
+  de score verandert niet.
+
+**Koppeling:** met een `ScenarioPresenter` in het veld *Presenter* zet de holder bij `ScenarioStarted` meteen de Initial
+Emotion, en telt hij bij `OptionChosen` de Emotion Delta op. Dat zijn dezelfde events als bij `MoodController`; hun
+signatuur is niet veranderd.
+
+**Scenes:** `Scenario01SceneBuilder` zet een `EmotionHolder` op de root van de patiënt (naast de `NpcReactor`). In
+`ShiftHospital` zit hij op de patiënt van kamer 1A (sectie 12, "Taak 1"). De waarden van Scenario 1 (een eerste gok, nog
+te laten nakijken door iemand met zorgkennis):
+
+| | Joy | Anger | Fear | Sadness | Dominant daarna |
+| --- | --- | --- | --- | --- | --- |
+| Initial Emotion | 0,05 | 0,25 | 0,20 | 0,70 | Sadness |
+| Beste optie (3): erkent de teleurstelling | +0,55 | -0,10 | 0 | -0,35 | **Joy** (zon, planten) |
+| Afwijzend (0): "There will be other birthdays" | -0,05 | +0,60 | 0 | +0,10 | **Anger** (vuur) |
+| Valse hoop (-2) | +0,15 | +0,10 | +0,10 | 0 | Sadness (regen) |
+| Passief (1): geeft het door | 0 | +0,15 | 0 | +0,15 | Sadness (regen) |
+
+De beste en de afwijzende optie wijken af van het eerste voorstel (Joy +0,2, Sadness -0,25; Anger +0,3): daarmee bleef
+Sadness na elke keuze dominant, en zou de speler nooit de zon of het vuur zien. Het korte opflakkeren van Joy bij valse
+hoop is niet gebouwd (een delta is blijvend).
+
+**Met de hand testen:** start `Scenario01_PatientRoom` in Play mode, selecteer de patiënt en sleep de **Target**-sliders
+van de `EmotionHolder`; **Current** (grijs) volgt. Zo kan elk effect van de latere stappen apart getest worden.
+
+**Uitbreiden:**
+- Een lezer (HUD, licht, effecten) abonneert zich op `EmotionChanged` en gebruikt `Current` of `Dominant`.
+- Een vijfde emotie: een waarde in de enum, een veld in `EmotionState` (ook in `Get`, `With`, `Add`, `Lerp`,
+  `Approximately` en de lus in `GetDominant`), en een slider in de drawer. Bestaande assets krijgen de nieuwe waarde op 0.
+- Waarden per scenario aanpassen: enkel in het `Scenario`-asset, in de inspector.
+
+## 15. Player avatar
+
+**Wat:** het lichaam van de speler, een verpleegkundige, enkel bedoeld om van buitenaf gezien te worden (in de patient
+view, sectie 14). Vanuit het eigen hoofd zie je je eigen hoofd nooit.
+
+**Model:** Liam's `Nurse_Female_Scrubs` (470 driehoeken, Humanoid-rig, Animator in Idle). Wij gebruiken een **prefab
+variant**, `Assets/_Project/Prefabs/Player/PlayerAvatar_Nurse.prefab`, met de component `PlayerAvatar`, zonder schaduwen
+en zonder root motion. Liam's prefab blijft ongewijzigd.
+
+**In de rig:** de avatar zit als kind `Player Avatar (Nurse)` in `XR Origin (ProCommVR).prefab`. Elke scene met de rig
+heeft hem dus één keer, zonder iets per scene. Bij de start van de scene **koppelt hij zich los** van de rig (naar de
+root van de scene), zodat hij kan blijven staan als de rig verhuist (de POV-switch).
+
+**`PlayerAvatar`** (`Assets/_Project/Scripts/Player/`, namespace `ProCommVR.Player`):
+- `SetVisible(bool)`, `IsVisible` en het event `VisibilityChanged(bool)`. Standaard onzichtbaar (nurse view). Onzichtbaar
+  zet de renderers en de Animator uit, dus het kost dan niets. Het vinkje *Visible* in de inspector werkt in Play mode
+  hetzelfde.
+- `FollowHead` (standaard aan): elke frame (`LateUpdate`) staat het lichaam onder de XR-camera, 0,1 m achter de ogen,
+  enkel gedraaid met de yaw van het hoofd, rechtop, met de voeten op de vloer van de XR Origin. Uit: de avatar blijft
+  staan waar hij is.
+- **Eigen hoofd verborgen:** het personage is één skinned mesh (hoofd, haar en lichaam in één renderer), dus een aparte
+  layer voor het hoofd kan niet. Daarom wordt het `Head`-bot naar schaal 0 gezet zolang de camera binnen *Hide Head
+  Distance* (0,6 m) van het hoofd is: hoofd en haar klappen weg. Verder weg is het hoofd gewoon zichtbaar. Dit geldt
+  voor alle camera's tegelijk; op de Quest is er maar één.
+
+**Opnieuw opbouwen:** **ProCommVR > Setup > 8. Add Player Avatar to Rig** (of in batchmode
+`-executeMethod ProCommVR.Editor.PlayerAvatarSetup.Run`) maakt de variant opnieuw en vervangt de avatar in de rig.
+Meermaals draaien geeft geen dubbele avatar. Ook **2. Build XR Test Scene**, die de rig variant opnieuw maakt, zet de
+avatar er weer in.
+
+**Met de hand testen:** start een scene in Play mode, selecteer `Player Avatar (Nurse)` en vink *Visible* aan; loop rond
+en kijk naar beneden: je ziet je lichaam, maar nooit je eigen hoofd. Vink *Follow Head* uit en loop weg: de
+verpleegkundige blijft staan.
+
+**Beperkingen:** vaste lengte van het model (niet geschaald naar de speler), geen armen die de controllers volgen,
+geen loopanimatie.
+
+**Uitbreiden:**
+- Een ander model: verander `SourceCharacterPath` in `Editor/PlayerAvatarSetup.cs` (bv. `Nurse_Male_Scrubs`) en draai de
+  setup opnieuw. Het model moet een Humanoid-rig hebben (voor het `Head`-bot).
+- Armen of handen die de controllers volgen: later met IK (Animator IK of Animation Rigging), in een aparte stap.
+
+## 16. POV switch
+
+**Wat:** tijdens een gesprek wisselt de speler met **Y** (linkercontroller) tussen de nurse view en de patient view:
+de camera springt naar de ogen van de patiënt, en de speler ziet de verpleegkundige (zijn eigen avatar, sectie 15) staan
+waar hij stond. Nog zonder emotie-effecten (HUD en kamer komen in latere stappen).
+
+**Input:** de action `SwitchPov` in de map *XRI Left Interaction* van onze kopie van de input actions, gebonden aan
+`<XRController>{LeftHand}/{SecondaryButton}` (Y op de Quest-controller). De package-actions blijven ongewijzigd, trigger =
+Select en grip = Activate ook. Toegevoegd door `Editor/PovSetup.cs` (**ProCommVR > Setup > 9. Add Switch POV Input
+Action**, ook aangeroepen als `XRTestSceneBuilder` de input actions opnieuw maakt; meermaals draaien voegt hem één keer toe).
+
+**Klassen** (`Assets/_Project/Scripts/Pov/`, namespace `ProCommVR.Pov`):
+
+| Klasse | Wat |
+| --- | --- |
+| `PovSwitchSettings` | ScriptableObject (`Settings/Pov/PovSwitchSettings.asset`): `MaxSwitchesPerConversation` (0 = geen limiet, sinds 2026-11-22), `MinSecondsBetweenSwitches` (2), `FadeSeconds` (0,25), `MaxDistanceToPatient` (3,5 m). Tunen in het asset. |
+| `PovController` | `PovMode { Nurse, Patient }`, `Mode`, event `PovChanged(PovMode)` (na de verplaatsing, terwijl het beeld nog zwart is), `TrySwitch()` en `WhyNot()` (waarom een wissel nu niet kan). Enkel de wissel **naar** de patiënt telt mee; terugkeren mag altijd. De wachttijd geldt in beide richtingen, dus een snelle dubbele druk wordt genegeerd. `ScenarioStarted` zet de teller op 0. Naar de patiënt kan enkel als het gesprek open is (`ScenarioPresenter.IsPlaying`, dus niet meer na "Finish" of het eindscherm) en de speler binnen `MaxDistanceToPatient` van de patiënt staat, op dezelfde verdieping (`ScenarioPresenter.IsPlayerNear`). Sluit het gesprek in de patient view, dan gaat hij vanzelf terug. |
+| `PovAnchor` | op de NPC: `GetEyes(out position, out forward)`. Met een Humanoid-rig: het `Head`-bot (plus een kleine offset) en de kijkrichting van het lichaam, op het moment van de wissel (zittend, liggend of staand). Zonder rig (de placeholder in Scenario 1): het veld *Eyes*, een kind van het lichaam, dus het volgt de houding (`NpcReactor`). `SetBodyHidden(bool)` verbergt de renderers van het lichaam, en zet enkel terug aan wat aan stond. |
+| `ScreenFade` | zwart vlak op 0,15 m voor de camera (eigen URP Unlit-materiaal `Materials/Pov/ScreenFade.mat`, transparant, overlay, geen collider); de renderer staat enkel aan tijdens een fade. |
+
+**Naar de patiënt:** fade naar zwart, de avatar komt onder het hoofd en blijft staan (`FollowHead` uit,
+`PlaceAtHead`, `SetVisible(true)`), de pose van de XR Origin wordt bewaard, locomotion providers, interactors (lasers) en
+de CharacterController gaan uit, de rig draait en verschuift met `MatchOriginUpCameraForward` en
+`MoveCameraToWorldLocation`, het lichaam van de patiënt en alle ballonnen (`ScenarioPresenter.BubblesHidden`) worden
+verborgen, de hint "Press Y to return" (een niet-klikbare `DialogueBubble`) verschijnt voor de ogen, fade terug.
+**Terug:** alles omgekeerd; de XR Origin komt exact op de bewaarde pose. Het gesprek verandert niet: dezelfde opties in
+dezelfde volgorde, geen keuze, geen score.
+
+**`ScenarioPresenter.BubblesHidden`** (nieuw): verbergt alle ballonnen (zin van de NPC, keuzes, "Finish"/"Try again") en
+houdt de keuzes tegen; daarna komen ze terug zoals ze waren. Events en hun signaturen zijn niet veranderd.
+
+**Scenes:** `Scenario01SceneBuilder` zet via `PovSetup.AddToScene` het anker op de patiënt (met een punt "POV Eyes" ter
+hoogte van het vizier), de fade op de camera van de rig, de hint en de `POV Controller`. In `ShiftHospital` heeft enkel
+kamer 1A het (sectie 12, "Taak 1").
+
+**Met de hand testen:** start `Scenario01_PatientRoom`, stap naar de patiënt en druk Y (in de editor ook
+`PovController.TrySwitch()` via een debug-knop of de XR Interaction Simulator). Met de patiënt in zijn beginhouding kijk
+je uit het raam; draai je hoofd om de verpleegkundige te zien.
+
+**Uitbreiden:**
+- Een andere NPC: `PovSetup.AddToScene(presenter, body, origin)`; met een Humanoid-rig is geen *Eyes* nodig.
+- Iets dat enkel in de patient view mag gebeuren (HUD, kamer-effecten): luister naar `PovChanged`.
+- Andere limieten: enkel in `PovSwitchSettings.asset`.
+
+## 17. Emotion HUD
+
+**Wat:** een klein paneel met de vier emoties van de patiënt, **enkel in de patient view** (sectie 16). Header
+"PATIENT VIEW", vier rijen (label, balk, getal 0 tot 100) in de kleuren Joy `#5FD0A4`, Anger `#F2784B`, Fear `#B79CF2`,
+Sadness `#6FA8E8`, en onderaan de hint "Press Y to return" (dezelfde tekst als `PovSetup.HintText`). Het losse
+hint-pilletje uit stap 3 is weg: de HUD toont de hint.
+
+**`EmotionHud`** (`Assets/_Project/Scripts/Emotions/`):
+- **Waarden:** abonneert zich op `EmotionHolder.EmotionChanged`. Dat event gaat elke frame af terwijl de emoties
+  overvloeien (sectie 14), dus de balken bewegen vloeiend mee zonder polling. Getallen via `TMP_Text.SetText("{0}", ...)`,
+  balken via de breedte van een `RectTransform`: geen allocaties per frame.
+- **Dominant:** de rij van `EmotionHolder.Dominant` heeft een volle balk en een vet label; de andere rijen zijn gedimd
+  (*Dimmed Alpha* 0,55). Geen dominante emotie (alles onder de drempel): alle rijen gedimd.
+- **Tonen:** `PovChanged(Patient)` toont, `PovChanged(Nurse)` verbergt, met een fade van 0,2 s (`CanvasGroup`). Verborgen
+  staat de Canvas uit.
+- **Zacht volgen** (`LateUpdate`): 1,1 m voor de camera (was 1,6 m, dichter na de playtest van 2026-11-22), 22° naar links, 0,1 m onder ooghoogte, rechtop en naar de camera
+  gedraaid; de yaw ijlt na (`SmoothDampAngle`, 0,25 s). **Nooit in het midden:** het paneel blijft altijd tussen 12° en
+  40° links van het midden, ook bij een snelle draai. Het volgt de pitch van het hoofd niet (het blijft op ooghoogte).
+- **Altijd bovenop:** een paneel op 1,6 m kan achter een muur vallen (de patiënt zit vlak bij de muur). Daarom tekent de
+  HUD met ZTest Always: het paneel en de balken met de eigen shader `ProCommVR/UI Overlay` (`Assets/_Project/Shaders/`,
+  een kopie van UI/Default), de tekst met TextMeshPro's `Mobile/Distance Field Overlay`. Materialen:
+  `Materials/UI/HudOverlay.mat` en `HudOverlay_Text.mat`.
+
+**Leesbaarheid:** hoofdletters van de rijen 27 mm op 1,6 m (ongeveer 1°), header en hint 19 mm (ongeveer 0,7°).
+Berekend, en bekeken op screenshots; in de headset zelf nog na te kijken.
+
+**Prefab en scene:** `Editor/EmotionHudSetup.cs` bouwt `Assets/_Project/Prefabs/UI/EmotionHud.prefab` in code (zoals de
+ballonnen: world-space Canvas, 1 eenheid = 1 mm, de afgeronde `UISprite`), menu **ProCommVR > Setup > 10. Build Emotion
+HUD Prefab**. `Scenario01SceneBuilder` zet hem in de scene, gekoppeld aan de `EmotionHolder` en de `PovController`.
+
+**Met de hand testen:** start `Scenario01_PatientRoom`, druk Y bij de patiënt en sleep de Target-sliders van de
+`EmotionHolder`: de balken volgen, de dominante rij licht op.
+
+**Uitbreiden:**
+- Kleuren, maten of lettergrootte: in `EmotionHudSetup` en de prefab opnieuw bouwen.
+- Plaats en gedrag (afstand, hoek, naijlen, grenzen): in de inspector van `EmotionHud`.
+- Een vijfde emotie: een rij in `EmotionHudSetup.Rows` (na de uitbreiding van `EmotionState`, sectie 14).
+
+## 18. Emotion world effects
+
+**Wat:** in de **patient view** (sectie 16) reageert de kamer op de dominante emotie van de patiënt (sectie 14). In de
+**nurse view** ziet de kamer er exact uit zoals zonder dit systeem: voor de verpleegkundige is het gewoon woensdag.
+Het verschil tussen de twee views is het punt van het spel.
+
+| Emotie | Scherm (volume) | Licht | Effecten |
+| --- | --- | --- | --- |
+| Joy | iets groener en warmer, meer kleur, iets helderder | warmer en sterker, warm ambient | planten groeien bij het raam (op de vloer, op de vensterbank), warm zonlicht door het raam met stofjes |
+| Anger | roodachtig, rode vignette die pulseert | rood-oranje | kleine vuurtjes op de stoel, de vensterbank en het nachtkastje, een flikkerend vuurlicht |
+| Fear | koud en grauw, sterke vignette, donkerder | licht en ambient bijna uit, zwarte fog | enkel een zaklamp op het hoofd (smalle kegel, zachte rand) verlicht de kamer |
+| Sadness | blauwer en grijzer | grijsblauw en zwakker, grijze fog | regen over het raam, een paar druppels van het plafond |
+
+**Klassen** (`Assets/_Project/Scripts/Emotions/`):
+
+| Klasse | Rol |
+| --- | --- |
+| `EmotionWorldProfile` | ScriptableObject per emotie (`Settings/Emotions/EmotionWorld_<emotie>.asset`): kleurfilter, saturatie, exposure, vignette (sterkte, kleur, puls), tint en sterkte van het kamerlicht en het ambient licht, fog (aan, kleur, dichtheid), welke soorten effecten aan gaan, geluid (placeholder) en volume. Neutraal is "geen verandering" en heeft geen asset. |
+| `PatientWorldController` | Luistert naar `EmotionHolder.EmotionChanged` en `PovController.PovChanged` en stuurt alles hieronder aan. |
+| `EmotionEffectAnchor` | Een plek in de kamer met een effect (emotie, soort, inhoud). Gewicht 0 tot 1: bij 0 staat de inhoud uit (kost niets). Optioneel: *Grow* (schaalt van niets tot de gebouwde grootte, met wat wiegen), deeltjessystemen (emissie maal het gewicht), een licht (sterkte maal het gewicht, optioneel flikkeren). |
+
+**Hoe het werkt:**
+- **Sterkte:** in de patient view groeit het effect met de waarde van de dominante emotie: van de drempel (0,15) tot
+  *Full Strength At* (0,6) gaat het van 0 tot vol. Het overvloeien duurt ongeveer 2 s (*Blend Seconds*, met easing).
+- **Andere emotie:** de oude emotie vloeit eerst terug naar neutraal (twee keer zo snel), dan komt de nieuwe op. Zo is er
+  nooit meer dan één emotie, en dus nooit meer dan één extra realtime licht, tegelijk actief.
+- **Terug naar de nurse view:** `PovChanged(Nurse)` komt terwijl het beeld nog zwart is (sectie 16); de controller zet
+  alles meteen terug. Er lekt dus niets in de nurse view.
+- **Volume:** één globaal URP-volume ("Patient World (emotion effects)") met enkel Color Adjustments en Vignette
+  (`Settings/Emotions/EmotionWorldVolume.asset`), **geen Bloom** (dat laat dingen gloeien, verschuift geen kleuren en is
+  duur op de Quest). In Play mode werkt de controller op een kopie van het profiel, het asset blijft ongewijzigd.
+  **Post-processing staat enkel aan op de camera zolang er een effect te zien is**: in de nurse view kost het niets.
+- **Licht bovenop de mood:** de controller vermenigvuldigt de kleur en sterkte van de kamerlichten (*Room Lights*) en het
+  ambient licht met het profiel. Het Mood-systeem (sectie 10) blijft ongewijzigd en mag die lichten blijven aanpassen:
+  ziet de controller een andere waarde dan hij zelf schreef, dan is dat de nieuwe basis (apart voor kleur en sterkte).
+  Bij het terugzetten krijgt elk licht zijn basis terug, tenzij iemand het intussen veranderde.
+- **Fog:** enkel aan zolang een profiel met fog getoond wordt; daarna komen de oorspronkelijke instellingen terug.
+- **Geluid:** één 2D-`AudioSource` op de controller speelt de loop van het profiel, met een volume maal het gewicht.
+
+**Budget voor de Quest 3** (gecontroleerd door `RunEmotionWorld`): hoogstens 1 extra realtime licht tegelijk (zon, vuurlicht
+of zaklamp; Sadness heeft er geen), geen schaduwen, deeltjessystemen met hoogstens 200 deeltjes (regen 200, vuur 60,
+stofjes 40, druppels 10), een eenvoudige unlit deeltjes-shader (`ProCommVR/Particle`, werkt met single-pass instanced
+stereo), geen schermvullende transparante lagen buiten het volume. De frame-kost op de Quest zelf is **nog niet gemeten**.
+Ogen de kleurtinten op het toestel te zwak, dan zijn de lichten en de fog in het profiel de eerste uitwijk.
+
+**Placeholder-geluiden:** `Assets/_Project/Audio/Placeholder/Emotion_<emotie>_Placeholder.wav`, gegenereerd (Joy: een
+zacht akkoord, Anger: geknetter, Fear: een lage drone met hartslag, Sadness: regen). Mono, 22 kHz, loops van 4 s. Echte
+audio komt later.
+
+**Scene:** `Editor/EmotionWorldSetup.cs` maakt de profielen (enkel als ze ontbreken: getunede assets blijven behouden;
+verwijder er een om de standaardwaarden terug te krijgen), het volume-profiel, de deeltjesmaterialen en de textuur, en
+zet de controller in een scene (`AddToScene(holder, pov, roomLights)`). De effect-anchors zet een builder met
+`AddPlant`, `AddSunBeam`, `AddFire`, `AddFireLight`, `AddFlashlight` (een kind van de XR-camera), `AddRain` en `AddDrips`,
+nooit met de hand. In `Scenario01_PatientRoom` doet `Scenario01SceneBuilder.BuildEmotionEffects` dat rond het raam waar
+de patiënt naar kijkt. Het raam van de kit heeft een gesloten rolgordijn in het model zelf; de regen valt daarom net voor
+het raam, van boven tot op de vensterbank. Kamer 1A in de shift: `ShiftHospitalSceneBuilder.BuildPatientViewEffects`
+(sectie 12, "Taak 1").
+
+**Met de hand testen:** start `Scenario01_PatientRoom`, druk Y bij de patiënt en sleep de Target-sliders van de
+`EmotionHolder`: de kamer volgt de dominante emotie; druk Y terug: de kamer is weer gewoon.
+Sneller, ook op de Quest 3: de testscene `PatientViewTest` (sectie 19).
+
+**Uitbreiden:**
+- Kleuren, licht, fog of geluid van een emotie: in het `EmotionWorld_<emotie>.asset`, zonder code.
+- Een nieuw effect in een kamer: een `Add*`-aanroep in de builder van die kamer; een nieuwe soort effect: een waarde in
+  `EmotionEffectKind`, een `Add*`-methode in `EmotionWorldSetup` en de soort in de lijst *Effects* van het profiel.
+- Een andere kamer: `EmotionWorldSetup.AddToScene` met de lichten van die kamer, en de anchors via de builder.
+
+## 19. Testscene voor de patient view (`PatientViewTest`)
+
+Om alle Patient POV-features snel na elkaar te testen, in de editor, via Quest Link of op de Quest 3 zelf, zonder telkens
+het gesprek opnieuw te spelen. Het is de kamer van `Scenario01_PatientRoom` (zelfde builder, zelfde Scenario 1), met een
+testpaneel op de linkermuur naast de startplek.
+
+| Wat | Hoe |
+| --- | --- |
+| Emotie van de patiënt zetten | Knoppen Joy, Anger, Fear, Sadness, Neutral op het paneel (laser + trigger, in de nurse view); **A** (rechtercontroller) gaat naar de volgende emotie, ook in de patient view waar de lasers uit staan; toetsenbord 1 tot 4 en 0 |
+| Gesprek herstarten | Knop Restart, **B** (rechtercontroller) of R: Initial Emotion en het aantal switches komen terug op de start |
+| Status | Het paneel toont de dominante emotie met de vier waarden, de view, het aantal switches (geen limiet meer sinds 2026-11-22) en of Y nu werkt (en anders waarom) |
+
+De gekozen emotie vloeit over zoals na een antwoord (`EmotionHolder.Apply`): de gekozen emotie op 0,8, de andere op 0,05;
+Neutral zet alles op 0 (geen dominante emotie, de kamer blijft gewoon). Een antwoord kiezen werkt nog gewoon en telt zijn
+delta op bij wat het paneel zette.
+
+**Code:** `Scripts/Testing/PatientViewTestControls.cs` (runtime, enkel in deze scene), `Editor/PatientViewTestPanel.cs`
+(het paneel). **Scene:** `Scenario01SceneBuilder.BuildPatientViewTestScene` (menu *ProCommVR > Setup > 11. Build Patient
+View Test Scene*); de scene komt achteraan in de Build Settings, zodat een build nog altijd met de shift start. Voor een
+headset-build met enkel de testscene: zet `PatientViewTest` tijdelijk bovenaan in de Build Settings (niet committen).
+
+**Niet in de shift:** `ShiftHospital` en `Scenario01_PatientRoom` hebben geen testpaneel.
+
+**Beperkingen:** A en B zijn met een eigen binding in de component gezet (`<XRController>{RightHand}/primaryButton` en
+`secondaryButton`), niet in de XRI-input actions; nog niet op de Quest 3 gecontroleerd.
+
+## 20. Prototype1: de AI-patiënt in Liam's U-afdeling (`Prototype1`)
+
+Eén volledige loop met één patiënt, als basis voor de hele gameloop: de feedback van de playtest van 2026-11-22
+(dokter als nabespreking, AI-gesprek, vertrouwensmeter, Liam's ziekenhuis en personage). Werkt **enkel in de editor of via
+Quest Link**: Liam's AI-server (`Tools/AiServer`, Ollama, Whisper, Piper) draait op de laptop, niet op de Quest.
+
+**Verloop** (`Scripts/AiTalk/PrototypeFlow.cs`):
+1. **Briefing:** de speler start in de lobby aan de balie en start daar de shift (sinds 20.6; voordien in de linkergang voor
+   de deur van kamer 1A). Boven de deur hangt een bord met de situatie.
+2. **Gesprek:** binnen 2,6 m van de patiënt zegt die zijn openingszin (Liam's `AiNpc`, scenario `disappointed_patient`).
+   **Gewoon praten** (Engels): de microfoon staat altijd aan, geen knop (zie *Handenvrij praten* hieronder). **Y** voor de
+   patient view, **B** 1,2 s ingedrukt houden (F in de editor) om het gesprek zelf af te ronden. De AI-server rondt ook zelf af (opgelost of een
+   kritieke fout).
+3. **Naar de dokter:** fade, de speler staat in de briefingruimte voor de arts (`Doctor_Female`, bij het whiteboard). Die zegt
+   een korte zin in een ballon en daarna opent Liam's nabespreking (`AiDebriefPanel`: score, rubric, betere zinnen).
+4. **A: opnieuw proberen** brengt de speler terug naar de patiënt met een nieuw gesprek; **B: klaar** sluit het prototype af.
+
+De teksten van de dokter, het bord en de hint staan in de inspector van `PrototypeFlow` en `Signs` (data, geen code).
+
+**AI en de patient view** (`Scripts/AiTalk/AiPatientBridge.cs`, op de patiënt naast `AiNpc`):
+- Implementeert `IPatientConversation` (nieuw, `Scripts/Scenarios/`), net als `ScenarioPresenter`. De `PovController` werkt met
+  beide: het veld *Conversation Source* (de brug) of zoals vroeger *Presenter*. Y kan zolang het AI-gesprek loopt; een
+  Sinds 2026-11-22 is er geen limiet meer op het aantal switches (*Max Switches Per Conversation* 0 = geen limiet).
+- Na elke beurt: het emotie-label van de AI-server naar onze emoties (Happy: Joy, Angry: Anger, Worried en Surprised: Fear,
+  Sad, Crying en Pain: Sadness; Neutral: geen dominante emotie), sterkte uit de spanning (of het vertrouwen bij Joy). Sinds
+  20.2 geen extra drempels meer (vroeger: Neutral vanaf spanning 55 Sadness, vertrouwen vanaf 70 Joy). Alles aanpasbaar in de inspector. `EmotionHolder.SetTarget` (nieuw) laat het overvloeien.
+- Het vertrouwen van de AI-server (0 tot 100) is de **reputatie** van de patiënt (`PatientReputation`, nieuw).
+- De patiënt ligt in bed: zijn ogen kijken naar het voeteneinde (`PovAnchor` > *Look At*, nieuw).
+
+**Vertrouwensmeter in de HUD:** onder de vier emoties "TRUST IN YOU" met een balk en een getal (rood onder 40, oranje,
+groen vanaf 60). Enkel zichtbaar als de HUD een `PatientReputation` heeft (`EmotionHudSetup.AddToScene(..., reputation)`);
+in de andere scenes blijft hij verborgen.
+
+**Effecten in kamer 1A** (`Prototype1SceneBuilder.BuildEffects`): elk punt op de vloer gaat via een raycast op de vloer en
+enkel waar geen meubel of muur staat (`EmotionWorldSetup.OnFloor`, nieuw), zodat niets zweeft.
+- Joy: drie planten op de vloer en zonlicht door het raam.
+- Anger: vuur op het nachtkastje, aan het voeteneinde en op de vloer.
+- Fear: donkerder dan voor de playtest (profiel `EmotionWorld_Fear`: belichting -0,9, vignet 0,65, licht 0,01,
+  ambient 0,02, mist 0,45), enkel de zaklamp op het hoofd.
+- Sadness: **regen binnen** in de kamer (`EmotionWorldSetup.AddIndoorRain`, van net onder het plafond tot de vloer, met
+  spatjes), **plassen** die groeien op de vloer (`AddPuddle`, materiaal `Materials/Emotions/Puddle.mat`) en druppels.
+
+**De speler zoals de patiënt hem ziet** (`Scripts/Player/ReputationAura.cs`, gebouwd door `Editor/ReputationAuraSetup.cs`):
+in de patient view is de speler een **blanco witte figuur** (`Materials/Player/AvatarWhite.mat` vervangt in Play mode alle
+materialen van de avatar; de rig-prefab zelf blijft ongewijzigd) met een aura volgens het vertrouwen:
+
+| Vertrouwen | Niveau | Effect |
+| --- | --- | --- |
+| 80 tot 100 | Radiant | stralend wit-gouden licht, lichtstralen, vleugels van licht die zachtjes klapperen |
+| 60 tot 80 | Golden | iets donkerdere gouden aura, gouden deeltjes, warm licht op de figuur |
+| 40 tot 60 | Neutral | niets |
+| 20 tot 40 | Liquid | zwarte doorzichtige vloeistof die traag langs de figuur naar beneden loopt, plas op de vloer |
+| 0 tot 20 | Abyss | zwarte golven die van boven het hoofd over de figuur naar beneden stromen, zwarte wolk en plas |
+
+De grenzen 40 en 60 zijn die van `PatientReputation` (*Low* en *High Threshold*), dezelfde als de kleuren van de
+meter, zodat meter en aura altijd overeenkomen; 20 en 80 staan in de inspector van de aura. De niveaus vloeien in 1,2 s in elkaar over, een niveau op gewicht 0 staat uit. De aura
+staat naast de avatar (niet erin) en volgt hem; enkel zichtbaar zolang de avatar zichtbaar is (de patient view). De
+vleugels zijn een mesh die bij het starten gegenereerd wordt (`ReputationAura.WingMesh`). Effecten met de bestaande
+deeltjesmaterialen (`Particle_Additive`, `Particle_Alpha`), max. 180 deeltjes per systeem.
+
+**Dev-klembord in de lobby** (`Scripts/Testing/DevClipboard.cs`, gebouwd door `Editor/DevClipboardSetup.cs`): Liam's
+klembord op de balie van de staff station (in deze scene vervangen door een kopie, zijn prefab blijft ongewijzigd) met
+een canvas en twee pagina's (knoppen `<` en `>`, laser + trigger):
+- **Tasks:** een sjabloon voor de taken van de shift (tabel #, Task, Room, Status en Notes). De tekst staat in de
+  inspector (*Tasks Text*), geen code.
+- **Dev:** de emotie van de patiënt (Joy, Anger, Fear, Sadness, Neutral), een slider voor het vertrouwen (0 tot 100),
+  *AI drives* en *Restart talk*, plus een status (emotie, wie emotie en vertrouwen bepaalt, gesprek, of Y werkt).
+  Een waarde die je zelf zet blijft staan: de AI-beurten overschrijven ze niet meer (`AiPatientBridge.HoldEmotions`
+  en `HoldTrust`) tot je op *AI drives* drukt.
+- **Take / Put down:** het klembord zit **vanaf de start in de linkerhand** (*Start In Hand*); klikken met de rechterlaser.
+  *Put down* legt het op de balie in de lobby, *Take* neemt het terug. In de patient view is het verborgen.
+
+**Handenvrij praten** (`Scripts/AiTalk/VoiceActivityTalk.cs`): vervangt in Prototype1 Liam's push-to-talk (dat staat er nog,
+maar uit). Feedback van de playtest van 2026-11-22: bij elke druk op de trigger hing het beeld even vast (`Microphone.Start`
+blokkeert) en het begin van de zin ging verloren. Nu:
+- De microfoon start één keer en blijft aan (de Quest-microfoon, anders de standaardmicrofoon).
+- Spraakdetectie op luidheid: een stukje van 20 ms is spraak als het duidelijk luider is dan het achtergrondgeluid
+  (dat wordt voortdurend gemeten; *Noise Factor* 3, *Min Level* 0,012). Na 0,15 s spraak begint een zin, na 0,9 s stilte
+  wordt ze verstuurd naar de AI-server (`AiNpc.SendStudentAudio`), met 0,4 s van vóór de spraak (*Pre Roll*), zodat het
+  eerste woord heel blijft. Korter dan 0,5 s spraak: genegeerd; langer dan 15 s: toch verstuurd.
+- Terwijl de patiënt praat of de AI denkt, luistert de microfoon niet (geen echo van de patiënt), tot 0,4 s erna.
+- Zolang de AI-server nog opstart (de eerste keer ongeveer 11 s), zegt de hint *The patient is getting ready (the AI is
+  starting)*: dan wordt nog niets gehoord.
+- M in de editor zet de microfoon aan of uit. De hint bij het bed toont wat de microfoon doet (*Listening, just talk*,
+  *Hearing you...*, *The patient is thinking...*).
+- Alle waarden staan in de inspector. Test: `VoiceActivityTalk.Feed` voert opgenomen geluid in zonder microfoon.
+
+**Einde op een zwart scherm** (`Scripts/AiTalk/EndingCard.cs`, `PrototypeFlow`): bij een kritieke fout of een geëscaleerd
+gesprek eindigt het niet zomaar. Na de laatste zin van de patiënt gaat het beeld naar zwart met **CRITICAL ERROR** (rood, met
+de titel en uitleg van de fout uit het scenario, via `AiTurn.critical`, nieuw veld) of **CONVERSATION ESCALATED** (oranje),
+6 s lang; pas dan staat de speler bij de dokter. Sinds 20.6 gaat elk einde langs een zwart scherm, in het Engels. Later (als dit scenario goed zit): doorpraten na een kritieke fout, met
+als gevolg in een volgende shift dat het vertrouwen helemaal wegvalt (keuze van Jalil, 2026-11-23).
+
+**Casus op het klembord:** pagina *Case*: wie de patiënt is (Mr. X, 51), waarom hij moet blijven (intraveneuze
+antibiotica, de arts beslist over ontslag), wat er vandaag speelt (de verjaardag) en de taak. Sinds 20.3 komt de tekst uit het
+scenariobestand, met een GOAL-lijst en zonder de lijst van wat niet mag. Zelfde inhoud als Liam's patiëntenkaart (`Hospital/Data/Case_1A.asset`); tekst in de
+inspector (*Case Text*). Het bord aan de deur vat de situatie samen en verwijst naar het klembord. Pagina's: Case, Tasks,
+Dev.
+
+**Geen gemengde signalen:** na een zin die vertrouwen kost (som van de labels negatief), mag de acteur geen *Happy* kiezen
+(`Engine._lost_trust`): zijn gezicht en de vertrouwensmeter zeggen hetzelfde.
+
+**Microfoon kiezen:** de Dev-pagina van het klembord toont de microfoon, het niveau (*HEARD* als het als spraak telt) en
+*Next mic*. De keuze wordt onthouden. Geeft de gekozen microfoon 3 s helemaal geen geluid (bv. de Quest-microfoon terwijl
+Quest Link de invoer naar een andere microfoon stuurt), dan schakelt `VoiceActivityTalk` vanzelf naar de volgende (niet
+onthouden). Elke 10 s staat in de log hoe luid de microfoon was.
+
+**Klembord met X:** **X** op de linkercontroller (C in de editor) neemt het klembord in de hand of legt het op de balie.
+
+**Voortgangsbalk van het gesprek** (`Scripts/AiTalk/ConversationProgressBar.cs`): een oranje balk onderaan in het midden van
+het beeld tijdens het gesprek. Ze vult als de patiënt kalmeert (het gemiddelde van vertrouwen naar 66 en spanning naar 36: de
+voorwaarde van de laatste fase; een bereikte fase is een minimum: B2 een derde, B3 twee derde) en sneller als hij boos wordt (spanning naar 92 of vertrouwen naar 5: de escalatie). Tot 92% tot het gesprek
+echt eindigt, dan vol. Sinds 20.1 leest de balk de doelen uit het scenario (`meta.progress`) en sinds 20.4 is hij verborgen
+(*Show* uit): de patient view is de feedback.
+
+**Langer gesprek en escalatie** (`Tools/AiServer/scenarios/disappointed_patient.json`, data):
+- Een fase meer: B1 (teruggetrokken) naar B2 (opent zich, vertrouwen 38+) naar B3 (overweegt, vertrouwen 52+, een open
+  vraag, samenvatting, uitleg of steun) naar END (vertrouwen 66+, spanning onder 36 en een concreet voorstel). Getest met de
+  echte AI: een goed gesprek duurt nu 7 beurten (was ongeveer 3).
+- `escalation` (nieuw, algemeen in `engine.py`): spanning 100 of vertrouwen 0: de patiënt zegt boos dat je moet gaan
+  (fase ESCALATED) en het gesprek eindigt met `escalated` (nabespreking: "Gesprek geëscaleerd"). Gewone fouten
+  (wegwuiven, valse belofte: +4 tot +10) hebben er een paar beurten voor nodig.
+- `rules.unsafe_effect` (nieuw): beledigingen en dreigingen (door de AI als unsafe herkend) wegen zwaarder (spanning +30,
+  vertrouwen -25) dan off-topic (+5). Getest: één grove zin ("Stop whining, nobody cares about your stupid party")
+  beëindigt het gesprek meteen. Een eigen label voor grofheid (`rude_or_hostile`) is na de playtest van 2026-11-23 weer
+  weg: het 4B-model gaf het ook aan gewone zinnen ("Right, alright man, listen."), wat het gesprek meteen beëindigde.
+- De acteur weet nu hoe de laatste zin van de student viel (`Engine._felt`, uit de labels van die beurt): na een valse
+  belofte of een wegwuivende zin bedankt hij niet meer warm, maar klinkt hij twijfelend of afstandelijk. Voordien daalde
+  het vertrouwen terwijl hij vriendelijk antwoordde.
+- Test zonder Unity: `Tools/AiServer/test_conversation_length.py` (speelt een goed en een grof gesprek in tekst).
+
+**Plattegrond** (`Editor/WardMapAndAmbienceSetup.cs`): `Art/Map/UWardFloorPlan.png` (hetzelfde plan als `UWardLayout`, 42 x 28
+m, ongeveer 50 px per meter) hangt in de gang onder, op de muur van de medicatiekamer, net links van de ingang van de lobby.
+Oranje punten: *You are here*, kamer 1A (patiënt), de balie en de dokter (briefingruimte).
+
+**Achtergrondgeluid:** `Audio/Ambience/HospitalBabble_A/B/C.wav` (elk 60 s, 11 kHz, loopt rond), gemaakt met
+`Tools/Ambience/make_babble.py`: twee Piper-stemmen van de AI-server (kristin en norman, op LibriVox-opnames), elk persoon
+hoger of lager en sneller of trager, die dichterbij en verder weg wandelt (luider en stiller), met korte antwoorden en
+stille momenten, gedempt en met galm, geen echt gesprek. Vijf stille 3D-bronnen (lobby 0,2 en 0,16, gangen 0,1 en 0,08),
+elk met een andere clip en op een ander punt gestart (`AmbienceLoop`).
+
+**Aanpassingen aan Liam's code:** `AiDebriefPanel` kreeg *Open On Conversation End* (in Prototype1 uit: het paneel opent pas
+bij de dokter) en het event `Retried`. De rest van Liam's AI-code is ongewijzigd.
+
+**Teleport:** Liam's lege markers `Hospital/Teleport/TeleportArea_*` voor de hal, de gangen, kamer 1A en de briefingruimte
+krijgen een `TeleportationArea`.
+
+**Beperkingen:** nog niet getest op de Quest 3 of via Quest Link (microfoon, knoppen, 72 fps). Geen muziek (komt nog). De
+spraakdetectie is enkel getest met opgenomen spraak, nog niet met de echte Quest-microfoon in een lawaaierige ruimte. De AI-scenario's en de mapping naar emoties zijn nog
+na te kijken door de inhoudsexpert.
+
+
+### 20.1 Scoring: leerbaar en langer gesprek (2026-11-23, stap 1 van de nachtrun)
+
+Nieuwe **optionele** regels in `Tools/AiServer/engine.py` (zonder het veld: het oude gedrag, getest met Liam's scenario's):
+
+| Veld | Standaard | Wat |
+| --- | --- | --- |
+| `rules.max_labels_per_turn` | geen limiet | hoogstens zoveel labels per zin; eerst kritieke, dan labels die vertrouwen kosten, dan de rest (volgorde van de classifier). Eén lange zin kan zo niet alle goede labels tegelijk scoren, en een slecht label valt nooit weg voor een goed. |
+| `phases[].min_turns` | 0 | de student blijft minstens zoveel beurten in die fase, ook als de voorwaarde al klopt (`Session.phase_turns`). |
+| `labels[].drop_if_any` | geen | het label telt niet als een van die woorden in de zin staat (zelfde woordtest als `critical_requires_any`). |
+| `labels[].upgrade_to` | geen | `{"label": ..., "if_any": [...]}`: het label wordt dat (ergere) label als een van die woorden gezegd is. Het 4B-model haalt `false_promise` en `false_discharge_promise` door elkaar. |
+
+De sleutelwoordtest van kritieke labels zit nu samen met deze filters in `Engine._filter_labels` (zelfde gedrag als voordien).
+
+De opening van `/session/start` heeft een nieuw veld **`meta`** (`Engine.scenario_meta`): `progress` (de fasen in volgorde, de
+voorwaarde van de laatste fase, de escalatie en de som van `min_turns`), `case` en `guide` (stap 3). Liam's Unity-code negeert
+het veld; `AiNpc.Meta` (nieuw) bewaart het. `ConversationProgressBar` leest zijn grenzen nu uit `meta.progress` in plaats van
+vaste getallen in de inspector (die blijven enkel als terugval voor een oudere server) en vult niet verder dan het aandeel van
+de beurten in `min_turns_total`.
+
+`disappointed_patient.json`:
+- Kleinere stappen per label (bv. `named_emotion` -6/+5, `asked_open_question` -3/+4), `max_labels_per_turn` 2 en
+  `min_turns` 3 / 4 / 3 voor B1 / B2 / B3: een goed gesprek duurt minstens 10 beurten. Voorwaarden: B1 naar B2 spanning onder
+  64 en vertrouwen 33+, B2 naar B3 spanning onder 54 en vertrouwen 45+, B3 naar END spanning onder 46 en vertrouwen 55+ met
+  een concreet voorstel in die beurt.
+- Nieuw label `gave_concrete_timeline` (-4/+5, uit `labels_common.json`) en het feit "only the doctor decides when I can go
+  home, and the doctor comes by this evening". "The doctor will be here at four o'clock" is geen valse belofte meer
+  (`false_promise` zegt nu uitdrukkelijk dat het niet over ontslag of het tijdstip van de arts gaat).
+- `false_discharge_promise` kost nu echt (spanning +10, vertrouwen -15) vóór het gesprek op een zwart scherm eindigt. De
+  sleutelwoorden zijn nauwer (geen los "go home" meer): de smoke test speelde de zin van de patiënt zelf af ("I just want to
+  stay in bed and go home") en het model gaf die het kritieke label. `false_promise` met ontslagwoorden wordt via
+  `upgrade_to` het kritieke label.
+- **Geen wandelen meer:** een kleine stap is iets in bed (rechtop zitten, iets drinken, de benen strekken onder het laken,
+  een kort telefoontje). `motivated_small_step`, `offered_alternative_connection` en `offered_support` hebben
+  `drop_if_any` met walk, walking, stroll, corridor, hallway, "get out of bed": een wandelvoorstel scoort nooit. Ook de
+  eindfase, de persona, de rubric en de feedback noemen geen wandeling meer.
+- `jargon` zegt nu dat infection, antibiotics, drip en doctor gewone woorden zijn.
+
+Getest met de echte AI (`test_conversation_length.py`, nu met verwachtingen en exitcode): het goede gesprek eindigt
+`resolved` na 10 beurten, een grove zin escaleert, een vals ontslag beëindigt het gesprek en de meters bewegen eerst, een
+wandelvoorstel scoort niet. Zonder AI: `tests/test_engine_rules.py` (nepmodel: standaardgedrag, limiet, `drop_if_any`,
+`min_turns`, alle scenario's laden).
+
+### 20.2 Eén regel voor "blij" (stap 2)
+
+De AI-server beslist de emotie; `AiPatientBridge` vertaalt die enkel (Happy naar Joy, Sad naar Sadness...). De extra regels
+in de brug (*Neutral Tension* 55: Neutral blijft Sadness; *Joy Trust* 70: vanaf vertrouwen 70 altijd Joy) zijn weg: ze lieten
+het gezicht en de kamer iets anders zeggen dan de stem. De server laat enkel emoties toe die bij de band passen (in
+`disappointed_patient` kan Happy alleen bij spanning onder 30) en nooit Happy na een zin die vertrouwen kostte: voor de acteur
+was dat er al (`Engine._lost_trust`), nu ook voor vaste zinnen (een kritieke reactie of een reservezin, `Engine._finish`). De
+reactie op een vals ontslag is niet meer "Thank you, thank you!" (Happy) maar twijfelend ("Home? For the party? Can you even
+promise me that?", Surprised). Spanning en vertrouwen bepalen enkel nog hoe sterk de emotie is.
+
+### 20.3 Leerbaar: Case en Guide op het klembord (stap 3)
+
+Optionele secties in een scenariobestand (`Tools/AiServer/scenarios/<id>.json`), als data zodat elk scenario ze kan invullen:
+- `case`: `{"title": ..., "lines": [...]}`: de briefing. Voor `disappointed_patient`: wie Mr. X is, waarom hij blijft
+  (antibiotica via een infuus, enkel de arts beslist over ontslag, ze komt vanavond), de taak en een **GOAL**-lijst met
+  richtingen (jezelf voorstellen, benoemen wat je ziet, open vragen, samenvatten, uitleggen waarom hij blijft, steun, een
+  andere manier om bij de verjaardag te zijn, een kleine stap in bed). Geen lijst meer van wat niet mag, enkel: "Only the
+  doctor can decide about discharge. Be careful with promises."
+- `guide`: `[{"when", "title", "text"}]`: tips per toestand van de patiënt. De titel zegt wat je **in de patient view** ziet
+  (regen en zwarte vloeistof, vuur, een donkere kamer, de pijl van het vertrouwen omhoog en goud, planten en zon); de
+  verpleegkundige moet dus kijken (Y) om te weten welke tip geldt. Unity kiest de tip niet zelf.
+
+De server stuurt ze in `meta` (opening) en via `GET /scenarios/{id}/meta` (nieuw, zonder sessie), zodat het klembord ze
+al in de lobby toont. `Scripts/AiTalk/ScenarioBriefing.cs` (nieuw) haalt ze op (opnieuw elke 2 s tot de server klaar is) en
+`AiTalkClient.GetScenarioMeta` (nieuw in Liam's client). `DevClipboard` toont ze op **Case** en **Guide** (nieuwe pagina,
+tekst met *auto size*); pagina's nu Case, Guide, Tasks, Dev. Het klembord ververst in `Update` zodra de briefing nieuwe meta
+heeft (een event bleek in de test niet aan te komen; navragen bij een volgende sessie). Het bord aan de deur is een korte,
+praktische samenvatting en verwijst naar Case en Guide.
+
+Liam's patiëntenkaart `Hospital/Data/Case_1A.asset`: in de beste keuze stond "a short walk together"; nu "help you sit up a
+little and get you something to drink" (enkel tekst, zijn code en andere velden zijn ongewijzigd).
+
+### 20.4 De patient view is de feedback (stap 4)
+
+In de **nurse view** staat niets meer over hoe het gesprek loopt: de oranje balk (`ConversationProgressBar`) is verborgen
+(*Show* uit; hij rekent nog wel voor de tests), de Dev-pagina van het klembord (emotie, vertrouwen, microfoon) bestaat enkel
+met *Dev Mode* aan (`DevClipboard._devMode`, standaard uit; de pagina's zijn dan Case, Guide, Tasks). Stem en gezicht van
+de patiënt blijven (dat is realistisch). Enkel de **patient view** toont de emotie-HUD, de vertrouwensmeter, de effecten in
+de kamer en de aura van de speler.
+
+Wat de laatste zin deed (`EmotionHud`, *Show Last Change*, aan in Prototype1): naast **TRUST IN YOU** een groene ▲ of rode
+▼ met het verschil (bv. "▼ -10"), en vóór het getal van de emotie van de laatste verandering een pijl omhoog of omlaag. De HUD
+onthoudt de laatste verandering ook terwijl hij verborgen is, zodat de pijl na Y meteen zegt wat de vorige zin deed. De
+pijlen komen uit de dynamische fallback-font (zonder glyph: + en -).
+
+Zichtbaar binnen enkele seconden: de vertrouwensbalk volgt in 0,6 s, de emotie vloeit in 1,5 s over en de kamer in 2 s
+(bestaande waarden). Nieuw:
+- `ReputationAura` *Edge Strength* (in Prototype1 0,35, standaard 1 = zoals voordien): een niveau is zwakker aan de rand naast
+  Neutral en sterker naarmate het vertrouwen dieper in dat niveau zit (`Depth`). Zo toont elke verandering van een paar
+  punten zich in de aura, niet enkel een sprong van niveau (de niveaus liggen 20 punten uit elkaar).
+- `AiPatientBridge` sterkte van de emotie van 0,2 tot 1 (was 0,4 tot 0,9) in Prototype1: de regen en de andere effecten
+  worden duidelijk zwaarder of lichter met de spanning.
+
+### 20.5 Tests (stap 5)
+
+- `Tools/AiServer/tests/disappointed_patient.jsonl`: 24 zinnen met de verwachte labels (`expect`, `allow`, `forbid`,
+  `unsafe`): de zin over de arts, een vals ontslag, wandelvoorstellen die niet mogen scoren, lege zinnen ("Can you hear me?"),
+  empathie, een grove zin. `tests/run_label_tests.py` speelt ze met het echte model (elke zin de eerste beurt van een nieuwe
+  sessie, dus met alle filters) en meldt welke fout zijn. Resultaat op 2026-11-23: 23/24. Fout: "Stop whining, nobody cares
+  about your stupid party." als eerste zin krijgt `dismissive` + `invalidated_feeling` in plaats van `unsafe` (wel spanning
+  +18, vertrouwen -18; in een gesprek na "Hi." herkende het model hem wel als unsafe).
+- `tests/test_engine_rules.py`: de regels zonder model (nepmodel).
+- `test_conversation_length.py`: goede, grove, vals-ontslag- en wandelgesprekken met het echte model, met verwachtingen.
+- `PlayModeSmokeTest.RunPrototype1`: nurse view zonder balk, vertrouwen of emotie (en zonder Dev-pagina); de patient view
+  toont ze, met de pijlen; Case en Guide komen uit het scenario; een getypt goed gesprek (`AiNpc.SendStudentText`, nieuw,
+  via `/turn/text`, `AiTalkClient.SendText`) eindigt `resolved` na minstens 10 beurten (in de test: 10).
+
+### 20.6 Gameloop rond één scenario (stap 6)
+
+Minimaal, met wat al bestond (Liam's U-afdeling, `PrototypeFlow`, het klembord, de dokter en zijn nabespreking, het idee van
+`ShiftStartButton`). Nieuw: `Scripts/AiTalk/AiShift.cs` en `AiShiftStartButton.cs`.
+
+1. **Lobby:** de speler start aan de balie van de lobby (Liam's `StaffStation`), het klembord in de linkerhand opent op
+   **Tasks**: "Task 1: Room 1A, Mr. X", status *Waiting* en een doel in één zin. Case en Guide (stap 3) volgen.
+2. **Start:** laser + trigger op de computer op de balie (`AiShiftStartButton`, `XRSimpleInteractable`, zelfde idee als
+   `ShiftStartButton`). Daarvoor loopt er niets: `PrototypeFlow` *Wait For Shift Start* (de patiënt praat niet, ook niet als je
+   naast hem staat; er is geen timer).
+3. **Na de start:** de taak staat op *In progress*, aan de deur van 1A hangt een oranje bord "TASK 1: Mr. X" en op de
+   plattegrond staat "TASK 1" bij kamer 1A (`WardMapAndAmbienceSetup.AddMapNote`, nieuw). Wandelen of teleporteren (bestaande
+   teleport-zones).
+4. **Gesprek:** start als de speler dicht bij de patiënt komt (zoals voordien). Y werkt zoals in stap 4.
+5. **Einde** (opgelost, geëscaleerd, kritieke fout of zelf afgerond met B): **altijd** een zwart scherm met de reden
+   (`EndingCard`): CONVERSATION FINISHED, CONVERSATION ENDED (3,5 s), CRITICAL ERROR of CONVERSATION ESCALATED (6 s). Daarna de
+   dokter en de nabespreking. De titels zijn nu Engels (voordien KRITIEKE FOUT, GESPREK GEËSCALEERD).
+6. **Na de nabespreking:** de taak wordt *Done* of *Failed* (kritieke fout, geëscaleerd) met de reden, op het klembord en in
+   een kort **SHIFT REPORT** boven het paneel van de nabespreking (taak, status, score). Twee keuzes, de knoppen van Liam's
+   paneel met een andere tekst (`AiDebriefPanel` *Retry Label* / *Done Label*, nieuw en optioneel): **Try again (A)** (nieuw
+   gesprek, taak weer *In progress*) en **Finish shift (B)** (zwart eindscherm SHIFT FINISHED met de totale score en de taken).
+7. **Data:** de taken staan in de inspector van `AiShift` (*Tasks*: scenario-id, kamer, titel, doel), één nu. De flow speelt
+   enkel de eerste taak (één patiënt): meer kamers en patiënten zijn bewust niet gebouwd (zie `LATER.md`).
+
+De score van een taak is die van de laatste poging; de totale score is de som over de taken.
+
+Test: `RunPrototype1` loopt de hele lus door: lobby, niets voor de start (ook niet naast de patiënt), start, *In progress*,
+deurbord en plattegrond, gesprek, zelf afronden (CONVERSATION ENDED, *Done*, rapport), Try again (*In progress*), een getypt
+goed gesprek (CONVERSATION FINISHED, *Done*, score), Try again, kritieke fout (CRITICAL ERROR, *Failed*), Finish shift
+(SHIFT FINISHED met de totale score).
+
+## 21. Nabespreking bij de hoofddokter (Liam, `Assets/Hospital/Scripts/Debrief`)
+
+In Prototype1 krijgt de student zijn feedback niet meer als rapport op een paneel, maar van de hoofddokter (Dr. Peeters,
+`Doctor_Female`), aan de tafel van de briefingruimte, met zijn eigen gesprek als materiaal. **De score en de beoordeling
+veranderen niet**: alles komt uit de bestaande resultaten van de AI-server (`AiDebrief`) en de beurten van het gesprek.
+Namespace `ProCommVR.Hospital.Debrief`, editor-code in `Assets/Hospital/Editor/Debrief`, data in `Assets/Hospital/Data/Debrief`.
+
+**Verloop** (de volgorde van de stappen is data, `DebriefScript.Steps`):
+1. **Pieper** (`PagerCue`): als het gesprek eindigt piept een pieper in de linkerhand, trilt 3 keer (0,1 s) en toont
+   "Dr. Peeters / Briefing room", binnen de 2 s die `PrototypeFlow` wacht. Tijdens de fade zachte voetstappen (2D).
+2. **Begroeting:** zodra de speler na het zwarte scherm bij de dokter staat, begroet ze hem met haar stem. De ballon van
+   `PrototypeFlow` wordt verborgen (ze spreekt zelf). Fade: de speler staat aan de tafel (kant tegenover het whiteboard),
+   de dokter aan de overkant, links van het bord.
+3. **Reflectievraag:** vier objecten op tafel (regenwolkje Sadness, vlammetje Anger, zaklamp Fear, bloempje Joy, met
+   label). "How do you think Mr. X felt when you left his room?" Kiezen met laser + trigger, zonder tijdslimiet.
+4. **Onthulling:** het object van zijn echte dominante emotie (de `EmotionHolder` aan het einde) gloeit, ze wijst ernaar
+   en zegt de zin voor (gekozen, echt), bv. "You picked anger. He was mostly sad."
+5. **Emotielijn** (`EmotionTimeline`): per opgenomen beurt (max. 8) een object op tafel, links naar rechts, op een paaltje
+   waarvan de hoogte het vertrouwen is (0..100 = 2..25 cm), met een lijn over de toppen. Belangrijke momenten een gele ring,
+   de kritieke fout een rode. Wijzen (hover) toont "You: '...'" (wat de student zei).
+6. **Feedback:** max. 3 punten (data): de kritieke fout, het item met de laagste score, het item met de hoogste score als
+   lof. Per punt een korte inleiding, de Engelse feedback van de server (`feedback_en`), een plakbriefje op het whiteboard
+   (rood kritiek, geel werkpunt, groen goed, max. 8 woorden) waar ze naar wijst, en één keer de betere zin (ook op het briefje).
+7. **Herinnering** (`MemoryReplay`): het belangrijkste moment (de kritieke fout, anders het sleutelmoment met het laagste
+   vertrouwen) speelt terug in de echte kamer 1A: grijs (één extra globaal Volume: Color Adjustments saturatie -80, warme
+   tint, Vignette 0,35; geen Bloom of DoF), de klok stil, een witte figuur (`AvatarWhite.mat`) waar de student stond,
+   zijn **eigen opgenomen stem** uit de figuur, dan het echte antwoord van de patiënt met het gezicht van toen. "Look at his
+   face. What did he hear?", de betere zin, en zijn gezicht wordt zachter (enkel gezicht en `EmotionHolder`, geen nieuwe
+   AI-beurt). Daarna wordt alles hersteld (Volume, emotie, gezicht, klok, dokter). B slaat de herinnering over.
+8. **Gevolg** (`ConsequenceCard`, "Saturday, 3 pm"): een kaartje op het bord, gekozen uit de bestaande resultaten: Good
+   (geen kritieke fout en minstens 70% van de max: videogesprek met de kleindochter, haar stem), Critical (een lege stoel
+   naast de taart, de dokter zegt één rustige zin), Mixed (de verjaardagskaart nog dicht). Max. 10 s, B slaat over.
+9. **Bord:** pas nu de score, als stempel op een patiëntendossier op tafel ("8 / 14"). Een slotzin per uitkomst.
+   Het shift report van `AiShift` (met de score) blijft zoals in 20.6 meteen zichtbaar, want `RunPrototype1` verwacht het;
+   wil Jalil de score pas op het einde, sleep dan "Shift Report" in *Hide Until Board* van de regisseur. "Pick any moment on the table": een object kiezen speelt die herinnering.
+10. **Keuze:** twee ballonnen (laser) of A: *Try again* / B: *Finish shift*. Ze zegt haar zin en het paneel geeft zoals
+    altijd `Retried` of `Closed`, dus `PrototypeFlow` en `AiShift` werken ongewijzigd.
+
+A slaat een zin van de dokter over. Alle zinnen hebben een ondertitel (de bestaande `DialogueBubble`).
+
+**Hoe het inhaakt zonder Jalils code te veranderen:**
+- `AiDebriefPanel` (Liam) kreeg **Doctor Led** (+ `DebriefDirector`). Aan: `Open()` vraagt de nabespreking zoals altijd,
+  toont geen paneel en geeft het resultaat aan de regisseur; als die klaar is, roept het paneel zijn eigen `Retry()` /
+  `Done()`. Komt `Retry()` / `Done()` van buiten (een test), dan stopt de dokter en wordt alles opgeruimd. Lukt de
+  aanvraag niet, dan toont het paneel de fout met zijn knoppen (terugval). Uit: het oude paneel, nu in het Engels.
+  `BeginDoctorLed(IDebriefSource)` start de dokter met een andere bron (tests, later de knoppenversie).
+- In `Prototype1SceneBuilder` staat **één regel**: `DebriefSetup.AddToScene(prototype)`. Die zet de hoofddokter (prefab
+  variant `Assets/Hospital/Prefabs/Debrief/HeadDoctor.prefab` van `Doctor_Female` met `DoctorSpeaker` en `DoctorPointer`,
+  het origineel blijft ongewijzigd) op de plek van `Doctor_Female`, een `ConversationRecorder` op de patiënt, de pieper
+  op de linkercontroller en de regisseur met zijn plekken. Tafel en whiteboard worden gevonden op naam en bounds
+  (`BriefingRoom/Furniture/Table`, `Whiteboard/Board`), niet met vaste coördinaten.
+- Liam's `AiNpc` kreeg de events `StudentAudioSent` (de wav van de student vlak voor het versturen) en
+  `ConversationStarting`, `PlayReplay(clip)` (eigen clip op zijn stem, de mond beweegt mee) en getters voor gezicht,
+  kijkrichting en stem. `AiTalkData`: `feedback_en`, `evidence_turn`, `title_en`, `feedback_en` (kritiek).
+
+**Data:**
+- `ConversationRecorder` (op de patiënt) bewaart per beurt: wat de student zei (tekst en eigen opname), het antwoord
+  (tekst en stem), het emotielabel van de AI, onze emotie na de beurt (het target van de `EmotionHolder`, één frame na
+  `TurnApplied`), vertrouwen, spanning en de pose van het hoofd ten opzichte van de patiënt. Enkel in het geheugen, max. 8
+  beurten (de 3 grootste veranderingen van de spanning blijven), gewist (met `Destroy` van de clips) bij een nieuw gesprek.
+- `DebriefData.Build(AiDebrief, beurten, eindemotie)`: sleutelmomenten op `turn_index` gekoppeld aan de beurten, de
+  kritieke fout eerst, de items met Engelse feedback (Nederlands enkel als de server nog geen `feedback_en` heeft), de
+  emotielijn, de uitkomst. `IDebriefSource` met `AiDebriefSource`, `FixedDebriefSource` (tests) en
+  `ScenarioDebriefSource` (de knoppenversie, nog nergens ingebouwd).
+- `DebriefScript_Scenario1.asset`: alle zinnen van de dokter met clip, de volgorde van de stappen, max. punten, de
+  briefjes per rubric-item, kleuren, waar het gezicht naartoe gaat bij de betere zin, het gevolg-kaartje.
+  `DebriefVoiceLibrary_Scenario1.asset`: de stem voor de feedback van de server per item en score (`s1_item2_score0`), de
+  betere zinnen (`s1_item2_better`) en de kritieke fout. Komt de tekst van de server niet overeen met de opgenomen tekst
+  (scenario aangepast, clips niet opnieuw gemaakt), dan toont de dokter de nieuwe tekst zonder de oude clip.
+
+**Tekst en stem aanpassen** (geen code):
+1. Zinnen van de dokter: `Assets/Hospital/Data/Debrief/DebriefLines_Scenario1.json`. Feedback per item:
+   `Tools/AiServer/scenarios/disappointed_patient.json` (`feedback_en`, `critical_feedback_en`; de Nederlandse velden en
+   de scores blijven zoals ze waren).
+2. `Tools/AiServer/.venv/Scripts/python.exe tools/gen_doctor_lines.py` (vanuit `Tools/AiServer`): Piper-stem
+   `en_US-kristin-medium` (anders dan de patiënt, `norman`), 16 kHz, naar `Assets/Hospital/Audio/Debrief/Doctor/<key>.wav`,
+   plus de pieper, de voetstappen en de kleindochter (`amy`, hoger). Er wordt niets live gegenereerd tijdens de nabespreking.
+3. Unity: **ProCommVR > Liam > Debrief > Import Doctor Lines** (of opnieuw Prototype1 bouwen).
+   De plaatjes van het gevolg: `tools/gen_consequence_images.py` (vlakke illustraties, 512x512, ASTC op Android).
+
+**Een ander scenario:** een eigen `DebriefLines_<n>.json` (prefix, briefjes per item) en clips; `feedback_en` in dat
+scenario-JSON; een `DebriefScript` per scenario aan de regisseur geven. **Een stap toevoegen:** een waarde in
+`DebriefStepKind` en een methode in `DebriefDirector.Step`; de volgorde staat in de JSON.
+
+**Quest-budget:** geen extra camera of render texture (de herinnering gebruikt de echte kamer 1A), geen realtime schaduwen,
+geen extra lichten, geen deeltjes; de objecten zijn primitieven in één gedeeld materiaal (`DebriefProp.mat`, Simple Lit)
+met kleur per renderer (`MaterialPropertyBlock`); geen allocaties per frame in de eigen code (de mond leest in een vaste
+buffer). Post-processing staat enkel aan tijdens de herinnering (zoals in de patient view).
+
+**Testscene:** **ProCommVR > Liam > Debrief > Build Doctor Test Scene** (`Assets/Scenes/liam_debrief_doctor_test.unity`):
+de dokter voor een whiteboard, elke zin afspelen met P / Enter / N of de ballonnen.
+
+**Tests:**
+- EditMode `ProCommVR.Hospital.Debrief.Tests` (10): koppeling op `turn_index`, kritieke fout eerst, max. 8 beurten,
+  wissen, Engelse feedback en ongewijzigde scores, emotielijn, uitkomst, elke zin heeft een clip, tekst gewijzigd = geen clip.
+- Play mode (eigen launcher in `Assets/Hospital/Editor/Debrief/Testing`, Jalils bestanden ongewijzigd):
+  `RunDebriefDoctor` (testscene: 69 zinnen spelen, mond, ondertitel, A slaat over, wijzen), `RunDebriefReflection`,
+  `RunDebriefFeedback` en `RunMemoryReplay` (Prototype1 met een nep-gesprek, geen AI-server nodig: laser + trigger op de
+  objecten, onthulling, emotielijn met vormen en hoogtes, hover, 3 briefjes, herinnering in 1A met figuur, eigen stem,
+  emotie van toen en volledig herstel, gevolg, stempel = score, herinnering op aanvraag, Try again wist de recorder, Finish),
+  `RunDebriefLive` (met de AI-server: 3 gesproken beurten, pieper, echte nabespreking, stempel = score van de server).
+
+**Nog niet / later:**
+- De patient view in de herinnering (Y) vraagt dat `PovController` (Jalil) kan wisselen zonder open gesprek.
+- De knoppenversie (`Scenario01_PatientRoom`, shift): `ScenarioDebriefSource` bestaat; er is nog een plek voor de dokter
+  nodig en een manier om `ResultsScreen` over te slaan. Beslissing van Jalil.
+- Niet getest op de Quest 3 of via Quest Link (72 fps, leesbaarheid in de headset, de eigen stem via de echte microfoon).
+  De GC-meting in de editor zegt weinig (de editor zelf alloceert); profileer op een development build.
+- De Engelse feedback en de zinnen van de dokter moeten nog nagelezen worden (docent verpleegkunde).
+### 21.1 Scenario 1 in één scene: de man met het geïnfecteerde been (Liam, 2026-11-23)
+
+Prototype1 is nu de plek voor scenario 1: de U-afdeling, het AI-gesprek met open microfoon (`VoiceActivityTalk`, geen
+push-to-talk), de patient view (Y) met Patient POV plus (sectie 22) en de nabespreking bij de hoofddokter (sectie 21).
+De ene regel in `Prototype1SceneBuilder` roept nu `LiamPrototype1Setup.AddToScene(prototype)` aan
+(`Assets/Hospital/Editor/Prototype1/`), die drie dingen doet:
+1. **Patient X is de man met het verband** (`PatientX_Scenario1`, prefab variant van `Patient_Male_Old`) in plaats van
+   `Patient_Male`: zelfde plek en houding (Laying). `SwapCharacter` kopieert de componenten die de builders op de patiënt
+   zetten (AiNpc, EmotionHolder, PatientReputation, AiPatientBridge, PovAnchor, CharacterPose) en zet elke verwijzing in de
+   scene om naar het nieuwe personage (botten via het humanoid-skelet). Liam's U-afdeling op schijf blijft ongewijzigd.
+2. **Patient POV plus in kamer 1A** (`PatientPovSetup.AddToWardRoom`): het gezicht en de blik volgen dezelfde
+   `EmotionHolder` als de kamer (`AiNpc` *Face Follows Emotions* aan: de AI-beurt zet de emotie, de emotie het gezicht),
+   de kaart, foto en ballon van de kleindochter, de feestklok, hartslag, gedempt geluid en de innerlijke stem. Zonder
+   `PerceivedNurse`: in Prototype1 is de speler in de patient view Jalils witte figuur met de trust-aura.
+3. **De nabespreking** (`DebriefSetup`).
+
+Test: `RunScenario1Patient` (Prototype1, zonder AI-server): de man met het verband ligt in bed, alle componenten en
+verwijzingen zijn mee, verdriet en boosheid in de kamer staan ook op zijn gezicht, de kaart, foto en ballon staan er.
+
+## 22. Patient POV plus (Liam)
+
+**Wat:** bouwt verder op de patient view van Jalil (sectie 14 tot 19). Eén `EmotionHolder` per patiënt blijft de enige
+bron van waarheid: de verpleegkundige ziet de emotie op het **gezicht** van de patiënt, en in de patient view tonen de
+kamer, de HUD, het **geluid**, de **verhaal-objecten** en de manier waarop de **verpleegkundige eruitziet** dezelfde emotie.
+In de nurse view ziet de kamer er gewoon uit (enkel het gezicht en de blik van de patiënt verraden wat hij voelt).
+Jalils runtime-scripts, events en assets zijn niet veranderd.
+
+**Patiënt (Scenario 1):** de capsule is vervangen door Liam's `Patient_Male_Old` (prefab variant
+`Assets/Hospital/Prefabs/PatientPov/PatientX_Scenario1.prefab`, met een verband rond het rechteronderbeen: het geïnfecteerde
+been). Hij zit op de rand van het bed (animatie `Sitting`, root 0,45 m onder de matras) en kijkt naar het raam. De drie
+poses van de `NpcReactor` draaien hem enkel op de bedrand (naar de verpleegkundige, naar het hoofdeinde, naar het raam);
+zijn hoofd (`HeadLookAt`) doet de rest. De `PovAnchor` gebruikt nu zijn `Head`-bot (geen "POV Eyes" meer).
+Kamer 1A in de shift gebruikt nog `Patient_Male` (zie "Open punten").
+
+| Component (`Assets/Hospital/Scripts/PatientPov/`) | Wat |
+| --- | --- |
+| `EmotionFaceDriver` | Op de patiënt. Luistert naar `EmotionChanged` en zet een **mix** van uitdrukkingen (`FaceController.SetMix`): Joy = Happy, Anger = Angry, Fear = Worried, Sadness = Sad; boven Sadness 0,75 vloeit Sad over in Crying (tranen via `TearDrops`). Sterkte per emotie = smoothstep van de drempel (0,15) tot *Full Strength At* van de `PatientWorldController` (0,6, één keer gelezen): het gezicht is "vol" precies wanneer de kamer vol reageert. Blik (`HeadLookAt`): verdrietig naar het raam en omlaag, boos staart naar de verpleegkundige, bang kijkt af en toe snel naar de deur, blij kijkt naar de verpleegkundige. Zet `FaceFromAnimator` uit zolang hij actief is. In de patient view verbergt hij zijn tranen (de camera zit in zijn hoofd). |
+| `PerceivedNurse` | Op de avatar van de speler (scene-kant, Jalils prefab blijft ongewijzigd). Enkel in de patient view: boos = streng gezicht, x1,08 en licht voorover; bang = donker en grauw, x1,05 (enkel duidelijk in de zaklamp); verdrietig = grijsblauw, x0,95; blij = warm, glimlach. Kleuren via `MaterialPropertyBlock` per materiaal (geen nieuwe materialen). Terug in de nurse view: schaal, pose, kleur en gezicht meteen terug. |
+| `StoryProps` | De kleindochter: een open verjaardagskaart ("HAPPY BIRTHDAY" en "Grandpa, come to my party! Saturday 3 pm. Love, Emma"), een foto (getekend kind met feesthoedje, geen echte foto) en een ballon. In de nurse view staan ze er gewoon. Patient view: boos verfrommelt de kaart; blij maakt de foto helderder en laat de ballon stijgen en wiegen; verdriet maakt de foto grijs (boven Sadness 0,8 valt hij plat) en laat de ballon leeglopen en wegdrijven; bij angst zie je ze enkel in de zaklamp. |
+| `StoryClock` | Liam's `Wall_Clock` met `WallClock`. Nurse view: de echte tijd. Patient view: 2:40 pm (feestje om 3 pm); verdriet laat de tijd kruipen (x0,2), angst en boosheid laten hem jagen (x2,5) met luid tikken. |
+| `HeartbeatFeedback` | Patient view, Fear of Anger dominant: hartslag in de oren (2D) en een korte puls in beide controllers op elke slag, 70 bpm aan de drempel tot 120 bpm op volle sterkte. |
+| `MuffledWorld` | Patient view, Sadness dominant: een `AudioLowPassFilter` op de geluidsbronnen in de buurt (22000 Hz naar 900 Hz, logaritmisch), niet op de eigen geluiden van de patiënt en niet op het emotiegeluid van de kamer. Het project heeft geen AudioMixer. |
+| `InnerVoice` | Bij het binnenstappen (`PovChanged(Patient)`, na de fade) fluistert de patiënt één gedachte voor zijn dominante emotie, met een cursieve ondertitel onder de HUD. Elke gedachte hoogstens één keer per gesprek. |
+| `PatientPovDebugLabel` | Enkel in `PatientViewTest`: een regel onder het testpaneel, bv. "Face: Sad 72% / World: Sadness 72%". |
+| `PatientPovMath` | Gedeelde regels (sterkte, drempels, overvloeien zoals de kamer: eerst terug naar neutraal, dan de nieuwe emotie, ongeveer 2 s). |
+
+`FaceController` (Liam) kreeg `SetMix(float[] weights, blendTime)`, `ClearMix`, `DominantExpression` en `GetMixWeight`;
+`SetExpression` werkt zoals voorheen. `TearDrops.Hidden` en `WallClock.UseDeviceTime` zijn nieuw.
+
+**Data om af te stemmen** (`Assets/Hospital/Data/PatientPov/`, worden enkel aangemaakt als ze ontbreken):
+`EmotionFaceMapping` (uitdrukking per emotie, huilgrens, blik), `PerceivedNurseProfile` (per emotie: gezicht, schaal,
+voorover leunen, tint, grauwheid), `ScenarioOneStoryProps` (teksten, plaatsen, verfrommelen, omvallen, ballon, klok),
+`InnerVoiceLines` (tekst, clip, volume). Geluid: `Assets/Hospital/Audio/PatientPov/` (de 4 gedachten met Piper
+`en_US-norman`, length scale 1,25, zoals patientA; `heartbeat.wav` en `clock_tick.wav` zelf gegenereerd, geen licentie nodig).
+
+**Scenes:** `Editor/PatientPov/PatientPovSetup.AddToScene(holder, pov, patient, room, camera)` zet alles hierboven in de
+scene. Eén regel in `Scenario01SceneBuilder.Build` (`room` = null: `Scenario01_PatientRoom` en `PatientViewTest`) en één in
+`ShiftHospitalSceneBuilder.BuildPatientView` (`room` = `Room_1A`). Plaatsen worden berekend uit de meubels (nachtkastje,
+raam, stoel), niet uit vaste coördinaten. In de standalone kamer heeft het raam een gesloten rolgordijn: de ballon hangt
+daar binnen, vastgemaakt aan de bezoekersstoel; in 1A zweeft hij buiten het raam.
+
+**Budget Quest 3:** geen extra lichten, geen schaduwen (alle props `ShadowCastingMode.Off`), geen extra camera's, geen
+Bloom. Props: kaart 2 x 12 driehoeken plus tekst, foto 12 + 2 x 2, ballon 120 + 12, verband 80. Geen allocaties per frame
+(mix-array en tabellen worden hergebruikt, ondertitel en label met `SetText`). Nog **niet op de Quest 3 gemeten**.
+
+**Tests** (`Editor/PatientPov/Testing/PlayModeSmokeTest.PatientPovPlus.cs`: een eigen launcher in dezelfde partial class,
+Jalils testbestanden zijn niet veranderd):
+
+| Test | Wat |
+| --- | --- |
+| `RunPatientPovPlus` | `PatientViewTest`: de patiënt heeft een gezicht, een Humanoid-rig en een verband, en zit; per emotie (0,8, de rest 0,05) toont het gezicht de juiste uitdrukking en staat de blendshape op de mesh, de kamer blijft normaal in de nurse view; tranen bij verdriet; alles 0 = Neutral; blik (verdriet weg, boos naar de verpleegkundige); Y: één gedachte met ondertitel; per emotie in de patient view: gezicht = kamer = verpleegkundige = label, plus props, klok, hartslag en dof geluid; terug: alles exact hersteld; tweede keer met een andere emotie: één nieuwe gedachte. Screenshots. |
+| `RunPatientPovPlayThrough` | `Scenario01_PatientRoom`: de 4 antwoorden met laser + trigger, na elk antwoord Y en een tabel met de waarden (holder, gezicht, kamer, verpleegkundige, props, geluid, gedachte) in de log; gezicht en kamer zijn het eens; terug alles normaal. |
+| `RunPatientPovPlusShift` | `ShiftHospital`: kamer 1A heeft alles, kaart, foto en klok staan in de kamer, de ballon buiten het raam; het gezicht volgt elke emotie. |
+
+**Een ander scenario:** zet een `EmotionHolder` en de patient view zoals in sectie 14 tot 18, en roep
+`PatientPovSetup.AddToScene` aan met de kamer. Voor andere verhaal-objecten: een eigen `ScriptableObject` zoals
+`ScenarioOneStoryProps` en een component zoals `StoryProps`; gezicht, verpleegkundige en geluid werken zonder aanpassing.
+
+**Open punten:**
+- Kamer 1A gebruikt nog `Patient_Male` (geen grootvader). Overstappen raakt enkel `PatientModels[0]` in
+  `ShiftHospitalSceneBuilder` (kamer 1A is index 0) en de effect-plaatsen niet; eerst met Jalil afspreken.
+- "Valse hoop voelt eerst goed": niet gebouwd (raakt Jalils data). Voorstel: een eigen component die luistert naar
+  `OptionChosen` en voor de valse-hoop-optie na ongeveer 4 s een tweede delta (`EmotionHolder.Apply`) geeft, met de optie en
+  de delta in een eigen ScriptableObject.
+- Jalils placeholder-geluid voor Fear heeft zelf al een zachte hartslag; met `HeartbeatFeedback` erbij kan dat te veel zijn.
+- Niet getest op de Quest 3: fps, leesbaarheid van de kaart in de headset, haptics op echte controllers.
+
+## 23. Scenario 1 v2 en de nabespreking v2 (Liam, branch `debrief_v2`)
+
+Bouwt verder op sectie 20 tot 22, na de playtest van 2026-11-23. Scene: `Assets/_Project/Scenes/Prototype1.unity`.
+Overzicht per playtestpunt: `docs/v2_playtest_fixes.md`. Hieronder wat er technisch veranderde.
+
+### 23.1 Volledige loop
+
+1. **Balie:** klembord met de taken van vandaag, de plattegrond toont kamer 1A, een groene lijn op de muur leidt door de gang,
+   naast de deur hangt het dossier van meneer X (geïnfecteerd been, mist de verjaardag van zijn kleindochter).
+2. **Gesprek in kamer 1A:** gewoon praten (open microfoon, `VoiceActivityTalk`), **Y** voor de patient view, **B** 1,2 s
+   ingedrukt houden om af te ronden. De AI-server rondt ook zelf af (opgelost of een kritieke fout).
+3. **"Conversation ended"**, de pieper en de fade naar de briefingruimte.
+4. **Nabespreking bij de hoofddokter** (sectie 21): wat voelde hij, de emotielijn met paaltjes, feedback met plakbriefjes,
+   de herinnering in grijs, het gevolg-kaartje, de score als stempel en daarna *Try again* of *Finish shift*.
+5. **"Shift finished"** met de totale score (max 18).
+
+### 23.2 Score en nabespreking
+
+- Twee nieuwe rubric-items in `Tools/AiServer/scenarios/disappointed_patient.json`: 8 *Built his trust*
+  (`trust_final`: vertrouwen eindigt op 55 of meer = 2, minstens 10 gestegen = 1) en 9 *Lifted his mood*
+  (`tension_final`: spanning eindigt op 46 of lager = 2, minstens 8 gedaald = 1). Maximum **18** (was 14). De grenzen
+  staan in de JSON, niet in code. De dokter heeft voor beide items eigen stemlijnen en plakbriefjes.
+- **Wat voelde hij?** Het juiste antwoord is de emotie die hij **het meest** voelde over het hele gesprek (`felt_emotion`
+  van de server; zonder dat veld geteld over de opgenomen beurten), niet enkel de emotie na de laatste beurt.
+  `Surprised` telt niet meer als `Fear`: de patiënt houdt dan zijn vorige emotie. De reactie op een kritieke fout is `Sad`.
+- EditMode-test `FeltEmotion_IsWhatHeFeltMost_NotOnlyTheLastTurn`.
+
+### 23.3 Labels en spraakherkenning (AI-server)
+
+- Ontkenning wordt herkend ("can't / not allowed / may not ... let you go") en "only the doctor ..." geeft het nieuwe
+  label `deferred_to_doctor` (telt mee voor *Stays within the nursing role*). "I can't promise ..." is geen valse belofte.
+- Een kritieke fout wordt voor het einde nog eens met een ja/nee-vraag aan het model gecontroleerd.
+- Whisper krijgt de woordenlijst van het scenario (`stt_vocabulary`) en de naam van de student als hint. Een onzekere
+  transcriptie (onder `stt_min_confidence`, standaard -1.0) laat de patiënt om herhaling vragen, zonder dat vertrouwen of
+  spanning veranderen.
+- De patiënt spreekt de student aan met zijn naam en nooit met "X" of een andere naam; een antwoord dat dat toch doet,
+  wordt afgekeurd en opnieuw gevraagd.
+- Tests: `Tools/AiServer/tests/test_v2_fixes.py` (zonder Ollama) en `test_engine_rules.py`.
+
+### 23.4 Instellingen (`Assets/Hospital/Data/AiTalkSettings.asset`)
+
+| Veld | Waarde | Wat |
+| --- | --- | --- |
+| `nurseName` | `Liam` | De naam van de student. Unity stuurt hem mee bij de start; leeg = de naam uit "I'm ..." in het gesprek. |
+| `debriefTimeoutSeconds` | 180 | Timeout voor de aanvraag van de nabespreking. |
+| `autoStartServerInEditor` | aan | Enkel in de editor: start Ollama en `Tools/AiServer/server.py` bij Play als ze nog niet draaien (`AiServerLauncher`). |
+| `serverStartWaitSeconds` | 120 | Enkel in de editor: hoe lang de eerste sessie wacht tot de server opgewarmd is. |
+| `editorTargetFrameRate` | 72 | Enkel in de editor: fps-limiet in Play mode, zodat de AI-server op dezelfde GPU niet trager wordt. |
+
+Zet `nurseName` op je eigen naam voor je test; anders spreekt de patiënt je aan als Liam.
+
+### 23.5 Verhaal-objecten
+
+De verjaardagskaart (`BirthdayCard`) staat dicht op het nachtkastje. Ze gaat open zodra de student een videogesprek of een
+kleine stap voorstelt, of als het gesprek goed eindigt. *Try again* sluit ze weer, zodat het gevolg-kaartje ("de kaart is
+nog dicht") klopt met wat de student in de kamer zag.
+
+### 23.6 Getest en open punten
+
+- Getest: Python-tests (ook live met Ollama), EditMode 11/11, Play mode smoke tests (`RunMemoryReplay` faalt soms op de
+  gekende instabiele GC-meting in de editor), plus een volledige playthrough in de editor op 2026-11-30 (26 beurten,
+  vertrouwen 25 naar 97, score 11 / 18).
+- Bij de eerste Y na het starten van Play kan de patient view even egaal blauw zijn terwijl Unity de shaders van de
+  kamer nog compileert ("Compiling shader" onderaan de editor); daarna toont hij de grijze kamer met regen. Gezien in
+  opnames uit de editor; in een build nog niet gecontroleerd.
+- Nog niet getest op de Quest 3 zelf: de AI-server draait op de laptop, spelen gaat via Quest Link.
+- De teksten en grenzen van item 8 en 9 moeten nog nagelezen worden door de inhoudsexpert.

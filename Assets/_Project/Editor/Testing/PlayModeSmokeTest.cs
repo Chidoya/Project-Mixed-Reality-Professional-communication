@@ -11,14 +11,14 @@ namespace ProCommVR.Editor.Testing
     /// Runs a scripted check in Play mode and exits the editor with 0 (passed) or 1 (failed).
     /// Every error or exception logged while playing fails the run. Batchmode, without -quit:
     ///   -executeMethod ProCommVR.Editor.Testing.PlayModeSmokeTest.RunScenario01Mood
-    /// (the shift tests are in PlayModeSmokeTest.Shift.cs, the Scenario 2 tests in PlayModeSmokeTest.Scenario02.cs).
+    /// (the shift tests are in PlayModeSmokeTest.Shift.cs, the tests per scenario in PlayModeSmokeTest.Scenario0x.cs).
     /// The test survives the domain reload of entering Play mode through SessionState.
     /// </summary>
     [InitializeOnLoad]
     public static partial class PlayModeSmokeTest
     {
         private const string TestKey = "ProCommVR.SmokeTest";
-        private const float TimeoutSeconds = 240f;
+        private const float TimeoutSeconds = 420f;
 
         private static readonly List<string> Errors = new List<string>();
         private static IEnumerator _routine;
@@ -69,11 +69,26 @@ namespace ProCommVR.Editor.Testing
             switch (test)
             {
                 case "mood": return Scenario01Mood();
+                case "emotion": return EmotionModel();
+                case "avatar": return PlayerAvatarTest();
+                case "pov": return PovSwitch();
+                case "hud": return EmotionHudTest();
+                case "world": return EmotionWorldTest();
+                case "s1-pov": return Scenario01PatientPov();
+                case "s1-pov-shift": return Scenario01PatientPovShift();
+                case "pov-test": return PatientViewTest();
+                case "prototype1": return Prototype1Test();
                 case "shift": return ShiftLoop(false);
                 case "shift-timeout": return ShiftLoop(true);
                 case "s2-good": return Scenario02("consultation-room", Answer.Best);
                 case "s2-poor": return Scenario02("corridor", Answer.Poorest);
                 case "s2-timeup": return Scenario02("corridor", Answer.None);
+                case "s3-good": return Scenario03(Answer.Best);
+                case "s3-poor": return Scenario03(Answer.Poorest);
+                case "s4-good": return Scenario04(Answer.Best);
+                case "s4-poor": return Scenario04(Answer.Poorest);
+                case "s5-good": return Scenario05(Answer.Best);
+                case "s5-fail": return Scenario05(Answer.Poorest);
                 default: return Fail($"Unknown test '{test}'.");
             }
         }
@@ -158,15 +173,19 @@ namespace ProCommVR.Editor.Testing
 
         /// <summary>
         /// Scenario 1 is Somber: after the fade, the main light and ambient light match the Somber profile.
-        /// Logs the values right after the start too: the fade happens once, in the first 1.5 s of the scene.
+        /// Logs the values right after the start too: the fade happens once, in the first 1.5 s (game time) of the scene.
         /// </summary>
         private static IEnumerator Scenario01Mood()
         {
             var light = UnityEngine.Object.FindAnyObjectByType<Light>();
             var mood = UnityEngine.Object.FindAnyObjectByType<Atmosphere.MoodController>();
             Log($"frame 1: light {Describe(light)}; ambient {DescribeAmbient()}");
-            yield return 2.5f;
-            Log($"t=2.5s: light {Describe(light)}; ambient {DescribeAmbient()}");
+            // Wait 2.5 s of game time (the fade runs on Time.deltaTime), not of real time: slow first frames (e.g. while
+            // a shader compiles) make game time lag behind, and the fade would not be done yet. At most 30 real seconds.
+            var waitUntil = EditorApplication.timeSinceStartup + 30.0;
+            while (Time.timeSinceLevelLoad < 2.5f && EditorApplication.timeSinceStartup < waitUntil)
+                yield return null;
+            Log($"t={Time.timeSinceLevelLoad:F1}s game time: light {Describe(light)}; ambient {DescribeAmbient()}");
 
             var profile = mood.CurrentProfile;
             Check(mood.CurrentMood == Scenarios.Mood.Somber, $"Scenario 1 sets the mood to Somber (got {mood.CurrentMood})");

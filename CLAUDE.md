@@ -108,8 +108,10 @@ Taak in Notion naast de Git workflow
 - XR: XR Interaction Toolkit 3.6.1 + OpenXR 1.18.0 (XR Plug-in Management 4.7.0),
   Meta Quest feature, profielen Oculus Touch en Meta Quest Touch Plus. Details: `ARCHITECTURE.md`.
 - Interactie: laserpointer op beide controllers, trigger = select, grip = activate, geen gaze-select.
-- Dialoogsysteem: TODO (Yarn Spinner / Ink / eigen JSON of ScriptableObjects)
-- Spraak (optioneel): TODO
+- Dialoogsysteem: twee varianten. Keuzeknoppen (Jalil): eigen ScriptableObjects (`Assets/_Project/Dialogue/Scenarios/`).
+  Vrij gesprek (Liam): lokale AI-server `Tools/AiServer` met scenario's in JSON (`Tools/AiServer/scenarios/`).
+- Spraak: faster-whisper (spraak naar tekst, `small.en`) en Piper (stemmen), beide lokaal in `Tools/AiServer`;
+  in Unity een open microfoon (`VoiceActivityTalk`). Taalmodel: Ollama met `qwen3.5:4b`.
 - Build target: Android, ARM64, IL2CPP, min. API 32, Vulkan, Linear color space
 
 ## Unity en code conventies
@@ -196,6 +198,71 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   Getest: batchmode compile-check en Play mode smoke tests met de XR-simulator
   (`RunShiftLoop`, `RunShiftTimeout`, `RunScenario01Mood`, alle drie geslaagd).
   Nog niet getest op de Quest 3 of via Quest Link, overvloeien van het geluid niet beluisterd.
+- 2026-10-25: PR #15 (Scenario 2, de boze dochter in de gang van verdieping 3) is rechtstreeks in `main` gemerged,
+  niet in `jalil`. `origin/jalil` staat nog op PR #13. Kamer 2B is sinds Scenario 2 weer een kamer van Liam.
+- 2026-10-26: Scenario 3 (de arts en de familie) gebouwd op `feature/jalil/scenario03-doctor-family`, op aanvraag van
+  Jalil gestart vanaf de Scenario 2-commit `b594ba1` (optie B), omdat `jalil` Scenario 2 nog niet bevat. Taak 3 speelt aan
+  de verpleegpost van verdieping 2 met kamer 2C als bureau van de arts; kamer 2A is weer van Liam. Nieuw en herbruikbaar:
+  mood per antwoord, een toeschouwer (`BystanderSpeech`), `NpcAttention`, `BusyNpc` en `FacePlayer`. Getest: batchmode
+  compile-check en Play mode smoke tests met de XR-simulator (alle bestaande plus `RunScenario03Good`/`Poor`). Nog niet
+  getest op de Quest 3 of via Quest Link. Tekst, scores en reacties door Claude geschreven, nog na te kijken.
+- 2026-10-26: Scenario 4 (familie van een patiënt met een slechte prognose) gebouwd op
+  `feature/jalil/scenario04-poor-prognosis` (bovenop Scenario 3), in kamer 1B: nieuwe mood `Distressed` (paars, gedimd),
+  slapende patiënt in bed, de vrouw staat op als de speler nadert, monitor met vitale functies. Ontdekt: in Liam's
+  opgeslagen scene staan zijn patiënten (1A, 2A, 3A) op het nulpunt; de shift-builder verbergt die van 2A en 3A met een
+  waarschuwing. Getest: compile-check en alle smoke tests (ook `RunScenario04Good`/`Poor`). Niet op de Quest 3 getest.
+- 2026-10-26: Scenario 5 (verbaal agressieve patiënt, privacy) gebouwd op `feature/jalil/scenario05-aggressive-patient`
+  (bovenop Scenario 4), in de gedeelde kamer 1C met twee bedden, een privacygordijn (plek-keuze, telt 1 punt) en een
+  meeluisterende buurman. Nieuw: een antwoord kan de taak laten mislukken (`Fails Task`, uitkomst `FailedAnswer`, rood
+  alarm). Alle vijf taken uit de bron zitten nu in de shift. Getest: compile-check en alle 13 smoke tests. Niet op de
+  Quest 3 getest; tekst, scores en reacties door Claude geschreven, nog na te kijken door content en inhoudsexpert.
+- 2026-11-10/11 (Liam): vrij gesprek met AI, als variant naast Jalils keuzeknoppen.
+  - `Tools/AiServer` (Python, buiten `Assets/`): lokale server met FastAPI, Ollama (`qwen3.5:4b`),
+    faster-whisper (spraak naar tekst, GPU) en Piper (stem per personage). Per beurt: labels
+    classificeren, spanning en vertrouwen in Python, antwoord van het personage, checks in Python
+    (geen herhaling, geen verzonnen tijden of namen), stem. Alles loopt lokaal op de laptop.
+  - Alle 5 scenario's van Jalil als JSON in `Tools/AiServer/scenarios/` (1, 3, 4 en 5 zijn concepten
+    die nog nagelezen moeten worden door een docent verpleegkunde). Kritieke fouten (vals ontslag,
+    valse hoop, diagnose hardop) beëindigen het scenario meteen.
+  - Nabespreking: scores in Python uit de labels per beurt, vaste Nederlandse feedback per rubric-item,
+    3 belangrijke momenten, samenvatting uit vaste teksten. Duurt minder dan een seconde.
+  - Unity (`Assets/Hospital/Scripts/AiTalk/`): push-to-talk (spatie, rechtertrigger), `AiNpc` stuurt gezicht,
+    animatie, kijkrichting, mond en stem; nabesprekingspaneel (A/B, R/Enter); testscene
+    `Assets/Scenes/liam_ai_gesprek_test.unity` met scenariokiezer (toetsen 1-5, linker joystick).
+  - Branches `feature/liam/ai-gesprek` en `feature/liam/ai-gesprek-unity` staan als back-up op origin,
+    nog geen PR naar `Liam`. Uitleg: `docs/ai_gesprek.md` en `Tools/AiServer/README.md`.
+  - Nog niet getest: echte microfoon, Quest (knoppen, joystick, headset). De Unity Editor maakt de server
+    ongeveer 2x trager (gedeelde GPU); op een losse Quest speelt dat niet.
+- 2026-11-22: Prototype1 gebouwd op `feature/jalil/prototype1` (vanaf `origin/jalil`, plus een merge van Liam's
+  `feature/liam/ai-gesprek-unity` met zijn U-afdeling), na Jalils playtest van de patient view. Nieuwe scene
+  `Assets/_Project/Scenes/Prototype1.unity` in Liam's U-afdeling: briefing in de gang, AI-gesprek met Liam's patiënt in
+  kamer 1A (rechtertrigger praten, Y patient view, B vasthouden om af te ronden), daarna naar de dokter in de
+  briefingruimte (ballon, dan Liam's nabesprekingspaneel; A opnieuw, B klaar). Het vertrouwen van de AI-server is de
+  reputatie (`PatientReputation`), getoond als trust-meter in de HUD. In de patient view is de speler een witte figuur
+  met een trust-aura (`ReputationAura`: vleugels van licht, gouden aura, niets, zwarte vloeistof, zwarte golven).
+  Playtest-fixes: HUD dichter (1,1 m), Fear donkerder, regen binnen met plassen, planten op de vloer.
+  Getest: compile-check en Play mode smoke tests (`RunPrototype1` met de echte AI-server plus 8 regressietests), alle
+  geslaagd. Niet getest op de Quest 3 of via Quest Link; werkt enkel in de editor of via Quest Link (AI-server op de
+  laptop). PR #25 naar `jalil` staat open en bevat ook Liam's AI-branch. Gewerkt in een aparte worktree
+  `Project_prototype1`. Volgende stap: Jalils playtest, daarna de volledige gameloop voor de playtest van de lector.
+- 2026-11-22: Liam, `feature/liam/patient-pov-plus` (vanaf `origin/jalil`, lokaal, niet gepusht): Patient POV plus
+  (`ARCHITECTURE.md` sectie 22). Liam's gezichten overgezet; in Scenario 1 vervangt `Patient_Male_Old` (met verband) de
+  capsule; één `EmotionHolder` stuurt nu ook het gezicht en de blik, de verpleegkundige zoals de patiënt haar ziet, kaart,
+  foto, ballon en klok van de kleindochter, hartslag met haptics, dof geluid en een innerlijke stem (Piper). In Jalils
+  builders enkel de capsule vervangen en één regel `PatientPovSetup.AddToScene`. Getest met batchmode en Play mode smoke
+  tests (zie het eindrapport); niet op de Quest 3 getest.
+- 2026-11-23: Liam, `feature/liam/full-loop-v2` (vanaf `full-loop-infectedLegSchene`, worktree `Project_v2`, lokaal):
+  v2 van Scenario 1 met de verbeterpunten uit de playtest (`docs/v2_playtest_fixes.md`): vertrouwen en stemming tellen
+  mee in de score (max 18), de vraag "wat voelde hij?" kijkt naar het hele gesprek, "ik mag je niet laten gaan, enkel de
+  dokter" is geen vals ontslag meer, Whisper krijgt woorden en naam als hint, de patiënt noemt de student nooit X, de
+  verjaardagskaart staat dicht tot de student iets positiefs voorstelt. Getest: Python-tests (ook live met Ollama),
+  EditMode 11/11, smoke tests (RunMemoryReplay faalt op de gekende instabiele GC-check). Niet op de Quest 3 getest.
+- 2026-11-30: Liam, branch `debrief_v2` (vanaf `feature/liam/full-loop-v2`, worktree `Project_v2`), gepusht naar origin
+  `debrief_v2`, nog geen PR. Volledige playthrough in de editor opgenomen (26 beurten, vertrouwen 25 naar 97, score 11 / 18).
+  Nieuw: `README.md` (opstarten, knoppen, werking, status) en `ARCHITECTURE.md` sectie 23 (scenario 1 v2 en de
+  nabespreking v2). `AiTalkSettings`: Nurse Name, timeout van de nabespreking, AI-server start vanzelf in de editor,
+  fps-limiet 72 in de editor. Gezien in de opname: de eerste keer Y kan de patient view even egaal blauw zijn terwijl
+  Unity de shaders nog compileert. Niet op de Quest 3 getest (AI-server op de laptop, spelen via Quest Link).
 
 
 ## Beslissingen
@@ -218,18 +285,41 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 | 2026-10-20 | Patiënt in de shift zit op een stoel naast het bed, niet op de bedrand (wijkt af van 2026-10-19) | De zitanimatie verwacht ongeveer 0,45 m zithoogte; de matras ligt op 0,66 m met bedhekken tot 0,83 m |
 | 2026-10-20 | Interne `PatientId` per `ShiftTask`, op het scherm blijft het "Patient X" | Mood, voortgang en latere content per patiënt gescheiden houden zonder namen te tonen |
 | 2026-10-20 | Geluid per mood via een aparte `MoodAudio`, die de mood enkel leest | `MoodController` blijft pure data; een nieuw geluid is enkel een clip in het mood-profiel, zonder code |
+| 2026-10-26 | Scenario 3 tot 5 op gestapelde branches vanaf `b594ba1`, elk met een eigen PR naar `jalil` | `jalil` bevat Scenario 2 niet; zo kan een probleem in een later scenario een eerder niet breken (keuze van Jalil) |
+| 2026-10-26 | Taakindeling: 1A (S1), gang 3 (S2), verpleegpost 2 + bureau 2C (S3), 1B (S4), 1C (S5); 2A terug naar Liam | Scenario 3 heeft een verpleegpost en een werkplek van de arts nodig; elk scenario op een eigen plek |
+| 2026-10-26 | Mood na een keuze als optioneel veld van de optie (`Changes Mood`, `Mood After`), geen nieuw systeem | De bron laat de sfeer veranderen na de keuze (S3 opgelost, S4 paars naar blauw, S5 alarm); bordje, licht en geluid volgen vanzelf |
+| 2026-10-26 | Drukke arts zonder navigatie-AI: een vaste ronde en een bureau (`BusyNpc`) | Volstaat voor de bron ("de arts vinden op een bereikbaar moment"), voorspelbaar en testbaar |
+| 2026-10-26 | Een antwoord kan een taak laten mislukken (`Fails Task`, `FailedAnswer`), naast de bestaande countdown | Task 5 van de bron eindigt bij een fout in rode lichten en "opnieuw op een andere dag", net als een verlopen countdown |
+| 2026-10-26 | In Scenario 5 telt het dichttrekken van het privacygordijn 1 punt (plek-keuze) | De bron maakt het gordijn deel van de goede aanpak (Image 4); bij Scenario 2 telt de plek nog niet mee |
+| 2026-10-26 | Nieuwe mood `Distressed` (paars) en `Room Light Intensity` per mood-profiel | De bron gebruikt paars voor "distressed/challenging" en een gedimde kamer; past in het bestaande mood-systeem |
+| 2026-11-10 | Vrij gesprek via een lokale AI-server (`Tools/AiServer`), niet in de cloud | Gratis, geen patiëntgesprekken naar externe diensten, werkt zonder internet |
+| 2026-11-10 | Ollama met `qwen3.5:4b`, faster-whisper `small.en` (GPU) en Piper | Snel genoeg op de laptop (ongeveer 3 s per beurt), alles lokaal |
+| 2026-11-10 | Ollama via `127.0.0.1`, niet `localhost` | Op Windows kost `localhost` (IPv6 eerst) 2 s per nieuwe verbinding |
+| 2026-11-10 | Alle scenario-inhoud in JSON (`Tools/AiServer/scenarios/`), geen scenario-code in C# | Niet-IT teamleden kunnen scenario's aanpassen; één `AiNpc` voor alle personages |
+| 2026-11-10 | Nabespreking: scores in Python uit de labels, vaste feedbackteksten, samenvatting uit sjabloon (`summary_mode: template`) | Het 4B-model beoordeelde onbetrouwbaar en traag (25-75 s); nu juist en direct |
+| 2026-11-11 | Kritieke labels tellen alleen met een sleutelwoord (`critical_requires_any`) | Een fout label mag een scenario niet onterecht beëindigen |
+| 2026-11-11 | Acteur-checks in Python: geen herhaalde zinnen, tijden en namen alleen uit de feiten of van de student | Het 4B-model herhaalde zinnen en verzon tijden en namen |
+| 2026-11-22 | Prototype1 in Liam's U-afdeling (kamer 1A) met het AI-gesprek, na het gesprek naar de dokter (ballon + Liam's nabespreking) | Feedback van Jalils playtest: NPC's via AI, scene in Liam's hospital, nabespreking bij de dokter |
+| 2026-11-22 | Het vertrouwen van de AI-server is de reputatie, getoond als trust-meter in de HUD; de patient view blijft manueel (Y) | Eén bron voor vertrouwen, meter en AI spreken elkaar niet tegen; Jalil koos zelf voor Y |
+| 2026-11-22 | In de patient view is de speler een witte figuur met een trust-aura (vanaf 80 licht met vleugels, 60 tot 80 goud, 40 tot 60 niets, 20 tot 40 zwarte vloeistof, onder 20 zwarte golven), enkel in Prototype1 | De student ziet door de ogen van de patiënt meteen hoe die over hem denkt (idee van Jalil) |
+| 2026-11-22 | Grenzen van het vertrouwen op 40 en 60, voor de meter en de aura | De aura leest de grenzen van `PatientReputation`, zodat meter en aura altijd overeenkomen |
+| 2026-11-23 | Vertrouwen en stemming tellen mee in de score (rubric-items 8 en 9, max 18), grenzen in de scenario-JSON | Playtest: wat de meters toonden, telde niet mee in de beoordeling |
+| 2026-11-23 | "Wat voelde hij?" = de emotie die hij het meest voelde over het hele gesprek; `Surprised` is geen `Fear` meer | Playtest: na een fout op het einde was hij plots "bang" en werd het foute antwoord goedgekeurd |
+| 2026-11-23 | Naam van de student in `AiTalkSettings` (Nurse Name); de patiënt noemt de student nooit "X" | Playtest: Whisper schreef de naam in kleine letters en de patiënt zei "X" |
+| 2026-11-30 | Scenario 1 v2 en de nabespreking v2 op branch `debrief_v2`, met `README.md` | Gevraagd door Liam: zijn laatste versie op GitHub, met documentatie |
 
 
 ## Open vragen
 
 - Scenario's: `GAME_BRIEF.md` kiest voor de MVP "de ontslagen patiënt" en "de boze dochter".
   Nog te bevestigen door het hele team (inhoudsexpert, content).
-- Hoe "praat" de student: `GAME_BRIEF.md` kiest een keuzemenu (4 opties, laser + trigger).
-  Spraak eventueel later?
 - Persoonlijke branch van Jalil: `Jalil` of `jalil`? Er bestaan er nu twee op GitHub; één
   verwijderen (door een mens), en dan ook `Liam` / `liam` gelijk trekken met `instructie.md`.
 - Git LFS instellen, en voor welke bestandstypes? (De XRI-sample, ongeveer 10 MB, staat nu zonder LFS in Git.)
 - Locomotion uit de Starter Assets (thumbstick, snap turn, teleport) houden, of enkel fysiek rondlopen?
+- Hoe "praat" de student: keuzemenu, spraak naar tekst, of een combinatie? Beide bestaan nu (Jalils knoppen,
+  Liams vrij gesprek); Liam en Jalil spreken af hoe de shift per scenario kiest.
+- Wie leest de AI-scenario's en feedbackteksten na (inhoudsexpert of docent verpleegkunde)?
 - Wie is de vijfde persoon en welke opleiding?
 - Hoe meten we "resilience" en communicatie in de ervaring (feedback, score, debrief)?
 - Echte mood-geluiden: de huidige `Mood_*_Placeholder.wav` zijn gegenereerde tonen, geen muziek.
@@ -238,3 +328,5 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 - De vier placeholder-WAV's (ongeveer 1 MB) staan zonder LFS in Git; meenemen in de LFS-beslissing.
 - Shift-loop en zithouding nog testen op de Quest 3 (72 fps, geluid op de headset).
 - Oude remote branch `feature/jalil/shift-gameloop` mag door een mens verwijderd worden.
+- Liam: in `liam_test_scene.unity` staan Patient_1A, 2A en 3A op (0, 0, 0); zijn builder bewaart de poses niet
+  (AnimationMode zet ze terug). De shift verbergt ze voorlopig.

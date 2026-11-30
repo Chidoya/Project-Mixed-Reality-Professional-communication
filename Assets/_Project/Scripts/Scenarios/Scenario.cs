@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProCommVR.Emotions;
 using UnityEngine;
 
 namespace ProCommVR.Scenarios
 {
     /// <summary>
     /// A conversation scenario stored as data: the NPC's opening line, exactly four player options
-    /// and a mood. Optional: a choice of where to talk first (<see cref="Locations"/>) and a time limit
-    /// (<see cref="TimeLimit"/>). Create one via Create > ProCommVR > Scenario; no code changes needed.
+    /// and a mood. Optional: a choice of where to talk first (<see cref="Locations"/>), a time limit
+    /// (<see cref="TimeLimit"/>), a line for while the NPC is busy (<see cref="BusyLine"/>) and a bystander
+    /// (<see cref="BystanderName"/>). Create one via Create > ProCommVR > Scenario; no code changes needed.
     /// </summary>
     [CreateAssetMenu(fileName = "NewScenario", menuName = "ProCommVR/Scenario")]
     public class Scenario : ScriptableObject
@@ -23,11 +25,28 @@ namespace ProCommVR.Scenarios
 
         [SerializeField] private Mood _mood = Mood.Neutral;
 
+        [Header("Patient emotion (patient view)")]
+        [Tooltip("What the patient feels when the conversation starts (0..1 each). Separate from Mood: only the patient " +
+                 "view shows it. Each option adds its Emotion Delta. All zero = no emotion.")]
+        [SerializeField, EmotionRange(0f, 1f)] private EmotionState _initialEmotion;
+
         [Header("NPC")]
         [SerializeField] private string _npcName;
 
         [Tooltip("What the NPC says to open the conversation.")]
         [SerializeField, TextArea(3, 8)] private string _npcLine;
+
+        [Tooltip("Optional. What the NPC says while it is busy and cannot talk yet, e.g. \"I don't have time right now.\" " +
+                 "The scene decides when the NPC is busy (BusyNpc).")]
+        [SerializeField, TextArea(1, 3)] private string _busyLine;
+
+        [Header("Bystander (optional)")]
+        [Tooltip("A second character in the scene who is part of the conversation without being the one the player answers, " +
+                 "e.g. the family member at the nurse's station. Leave empty for none.")]
+        [SerializeField] private string _bystanderName;
+
+        [Tooltip("What the bystander says when the player comes near (BystanderSpeech).")]
+        [SerializeField, TextArea(2, 6)] private string _bystanderLine;
 
         [Header("Player options (exactly 4, shown in random order)")]
         [SerializeField] private DialogueOption[] _options = NewOptions();
@@ -56,8 +75,13 @@ namespace ProCommVR.Scenarios
         public string Id => _id;
         public string Title => _title;
         public Mood Mood => _mood;
+        public EmotionState InitialEmotion => _initialEmotion;
         public string NpcName => _npcName;
         public string NpcLine => _npcLine;
+        public string BusyLine => _busyLine;
+        public string BystanderName => _bystanderName;
+        public string BystanderLine => _bystanderLine;
+        public bool HasBystander => !string.IsNullOrWhiteSpace(_bystanderName);
         public IReadOnlyList<DialogueOption> Options => _options;
         public string LocationLine => _locationLine;
         public IReadOnlyList<ConversationLocation> Locations => _locations ?? Array.Empty<ConversationLocation>();

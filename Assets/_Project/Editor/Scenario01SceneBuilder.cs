@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProCommVR.Emotions;
 using ProCommVR.Scenarios;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -20,6 +21,7 @@ namespace ProCommVR.Editor
     public static class Scenario01SceneBuilder
     {
         private const string ScenePath = "Assets/_Project/Scenes/Scenario01_PatientRoom.unity";
+        private const string TestScenePath = "Assets/_Project/Scenes/PatientViewTest.unity";
         private const string ScenarioPath = "Assets/_Project/Dialogue/Scenarios/Scenario01_DisappointedPatient.asset";
         private const string MaterialFolder = "Assets/_Project/Materials/PatientRoom";
 
@@ -41,10 +43,31 @@ namespace ProCommVR.Editor
         private static readonly Vector3 PatientSeat = new Vector3(-0.15f, MattressHeight, 3f);
         private const float BedCenterX = -0.6f;
 
+        // The test panel (test scene only): on the west wall, to the left of the player's start.
+        private static readonly Vector3 TestPanelPosition = new Vector3(-1.95f, 1.4f, 0.55f);
+        private static readonly Quaternion TestPanelRotation = Quaternion.Euler(0f, -90f, 0f);
+        private const float WindowSillHeight = 1.3f; // the frame under the (closed) blind of the kit window
+
         private static readonly Dictionary<string, Material> KitMaterials = new Dictionary<string, Material>();
 
         [MenuItem("ProCommVR/Setup/7. Build Scenario 01 Patient Room")]
         public static void BuildScene()
+        {
+            Build(ScenePath, false);
+        }
+
+        /// <summary>
+        /// The same room with test controls for the patient view (PatientViewTestControls): set the patient's emotion
+        /// directly and restart the conversation. Added to the Build Settings, but not first (a build starts with the shift).
+        /// Batchmode: -executeMethod ProCommVR.Editor.Scenario01SceneBuilder.BuildPatientViewTestScene
+        /// </summary>
+        [MenuItem("ProCommVR/Setup/11. Build Patient View Test Scene")]
+        public static void BuildPatientViewTestScene()
+        {
+            Build(TestScenePath, true);
+        }
+
+        private static void Build(string scenePath, bool testControls)
         {
             // Create the scene first: NewScene unloads assets that were loaded before it.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -97,8 +120,66 @@ namespace ProCommVR.Editor
             }
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
+            // The patient's emotions (patient view): follow the scenario's Initial Emotion and each option's delta.
+            var emotions = patient.parent.gameObject.AddComponent<EmotionHolder>();
+            var serializedEmotions = new SerializedObject(emotions);
+            serializedEmotions.FindProperty("_presenter").objectReferenceValue = presenter;
+            serializedEmotions.ApplyModifiedPropertiesWithoutUndo();
+
+            // The patient view: Y switches the camera to the patient's eyes (and back).
+            // Liam's character has a Humanoid rig: the eyes follow its Head bone.
+            var pov = PovSetup.AddToScene(presenter, patient, rig.GetComponent<Unity.XR.CoreUtils.XROrigin>());
+
+            // The patient's emotions, only in the patient view.
+            EmotionHudSetup.AddToScene(emotions, pov);
+
+            // The room reacts to the patient's dominant emotion, only in the patient view.
+            EmotionWorldSetup.AddToScene(emotions, pov, new[] { light });
+            BuildEmotionEffects(wallHeight, rig.GetComponent<Unity.XR.CoreUtils.XROrigin>().Camera.transform);
+            ProCommVR.Hospital.PatientPov.PatientPovSetup.AddToScene(emotions, pov, patient, null, rig.GetComponent<Unity.XR.CoreUtils.XROrigin>().Camera.transform);
+
             Debug.Log($"[ProCommVR] Patient room built, wall height {wallHeight:F2} m.");
-            ScenarioTestSceneBuilder.SaveSceneFirstInBuild(scene, ScenePath);
+            if (!testControls)
+            {
+                ScenarioTestSceneBuilder.SaveSceneFirstInBuild(scene, scenePath);
+                return;
+            }
+            PatientViewTestPanel.AddToScene(emotions, Object.FindAnyObjectByType<ScenarioSequence>(), pov,
+                rig.GetComponent<Unity.XR.CoreUtils.XROrigin>().Camera, TestPanelPosition, TestPanelRotation);
+            ScenarioTestSceneBuilder.SaveSceneInBuild(scene, scenePath);
+        }
+
+        /// <summary>
+        /// The effect anchors of the patient view, around the window the patient looks out of (east wall, x = 2, z 2 to 4).
+        /// </summary>
+        private static void BuildEmotionEffects(float wallHeight, Transform camera)
+        {
+            var effects = new GameObject("Emotion Effects").transform;
+            var half = RoomSize * 0.5f;
+
+            // Joy: plants grow by the window and along the east wall, sunlight falls in through the window.
+            EmotionWorldSetup.AddPlant(effects, "Plant Window", new Vector3(half - 0.3f, 0f, 3.0f), "pottedPlant", 1.0f, 30f);
+            EmotionWorldSetup.AddPlant(effects, "Plant Sill", new Vector3(half - 0.07f, WindowSillHeight, 2.45f), "plantSmall1", 0.3f, 0f);
+            EmotionWorldSetup.AddPlant(effects, "Plant Wall", new Vector3(half - 0.3f, 0f, 1.45f), "plantSmall3", 0.6f, 120f);
+            EmotionWorldSetup.AddSunBeam(effects, new Vector3(half + 0.6f, wallHeight - 0.3f, 3f), new Vector3(0.8f, 0f, 2.9f),
+                new Vector3(half - 0.8f, 1.2f, 3f), new Vector3(1.2f, 1.6f, 1.4f));
+
+            // Anger: small fires on the visitor chair, on the window sill and on the bedside cabinet, with one flickering light.
+            EmotionWorldSetup.AddFire(effects, "Fire Chair", new Vector3(half - 0.45f, 0.48f, 2.3f), 0.3f);
+            EmotionWorldSetup.AddFire(effects, "Fire Window", new Vector3(half - 0.07f, WindowSillHeight, 3.55f), 0.35f);
+            EmotionWorldSetup.AddFire(effects, "Fire Cabinet", new Vector3(0.45f, 0.65f, 3.7f), 0.25f);
+            EmotionWorldSetup.AddFireLight(effects, new Vector3(half - 0.6f, 1.3f, 2.6f));
+
+            // Fear: the room goes dark, only the flashlight on the player's head lights it.
+            EmotionWorldSetup.AddFlashlight(effects, camera);
+
+            // Sadness: rain runs down the window (the kit window has a closed blind, so the rain falls just in front of
+            // it, from the top of the window to the sill) and a few drops fall from the ceiling.
+            var windowTop = wallHeight - 0.25f;
+            EmotionWorldSetup.AddRain(effects, new Vector3(half - 0.03f, WindowSillHeight, 3f),
+                new Vector3(1.5f, windowTop - WindowSillHeight, 0.04f), -90f);
+            EmotionWorldSetup.AddDrips(effects, "Drips Window", new Vector3(half - 0.4f, wallHeight - 0.02f, 3.3f), wallHeight);
+            EmotionWorldSetup.AddDrips(effects, "Drips Chair", new Vector3(half - 0.5f, wallHeight - 0.02f, 2.1f), wallHeight);
         }
 
         /// <summary>
@@ -247,51 +328,55 @@ namespace ProCommVR.Editor
         }
 
         /// <summary>
-        /// Placeholder patient (capsule, no character model yet) sitting slumped on the edge of the bed,
-        /// looking out of the window. A small dark visor shows which way the patient faces.
-        /// Also creates one target per NpcPose for the NpcReactor.
+        /// Patient X: Liam's old man (Patient_Male_Old, variant PatientX_Scenario1 with a bandage on the infected lower
+        /// right leg and a face) sitting on the edge of the bed, legs over the side, looking out of the window.
+        /// Also creates one target per NpcPose for the NpcReactor. His legs hang over the bed's side, so the poses only
+        /// turn him on the edge of the bed (no turning into the mattress); the head (HeadLookAt) does the rest.
         /// </summary>
         private static Transform BuildPatient(out List<KeyValuePair<NpcPose, Transform>> poses)
         {
-            var root = new GameObject("Patient X (placeholder)").transform;
+            var root = new GameObject("Patient X").transform;
 
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Body";
+            var prefab = ProCommVR.Hospital.PatientPov.PatientPovSetup.EnsurePatientPrefab();
+            var body = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            body.name = "Body (Patient X)";
             body.transform.SetParent(root, false);
-            Object.DestroyImmediate(body.GetComponent<Collider>());
-            body.GetComponent<Renderer>().sharedMaterial = ScenarioTestSceneBuilder.GetOrCreatePlaceholderNpcMaterial();
+            var animator = body.GetComponentInChildren<Animator>();
+            animator.applyRootMotion = false;
+            var state = animator.gameObject.AddComponent<NpcAnimationState>();
+            var serializedState = new SerializedObject(state);
+            serializedState.FindProperty("_stateName").stringValue = "Sitting";
+            serializedState.ApplyModifiedPropertiesWithoutUndo();
 
-            var visor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            visor.name = "Face Direction";
-            visor.transform.SetParent(body.transform, false);
-            visor.transform.localPosition = new Vector3(0f, 0.6f, 0.42f);
-            visor.transform.localScale = new Vector3(0.6f, 0.12f, 0.2f);
-            Object.DestroyImmediate(visor.GetComponent<Collider>());
-            visor.GetComponent<Renderer>().sharedMaterial = XRTestSceneBuilder.GetOrCreateMaterial($"{MaterialFolder}/PlaceholderNpcFace.mat", new Color(0.15f, 0.18f, 0.25f));
-
-            // The capsule is 2 m tall at scale 1: 0.45 makes it 0.9 m, the upper body of a seated person.
-            body.transform.localScale = new Vector3(0.4f, 0.45f, 0.4f);
-            var seatCenter = PatientSeat + Vector3.up * 0.42f;
+            // The root goes as far below the mattress as the sitting animation's seat is above the root (measured on the
+            // animation), so he sits on the mattress with his feet hanging just above the floor.
+            var seatHeight = ProCommVR.Hospital.PatientPov.PatientPovSetup.SeatHeight(prefab, "Sitting", SittingSeatHeight);
+            var seat = new Vector3(PatientSeat.x, MattressHeight - seatHeight, PatientSeat.z);
             var toWindow = Vector3.right;
             var toPlayer = PlayerStart - PatientSeat;
             toPlayer.y = 0f;
 
-            // Start pose: slumped forward, looking out of the window (Scenario 1 source document).
-            body.transform.SetPositionAndRotation(seatCenter, Lean(toWindow, 15f));
+            // Start pose: looking out of the window (Scenario 1 source document).
+            body.transform.SetPositionAndRotation(seat, Quaternion.LookRotation(toWindow));
 
             var poseRoot = new GameObject("Poses").transform;
             poseRoot.SetParent(root, false);
             poses = new List<KeyValuePair<NpcPose, Transform>>
             {
-                // Sits up and turns to the nurse.
-                new KeyValuePair<NpcPose, Transform>(NpcPose.Engaged, CreatePose(poseRoot, "Engaged", seatCenter + Vector3.up * 0.04f, Lean(toPlayer, 0f))),
-                // Turns his back to the nurse.
-                new KeyValuePair<NpcPose, Transform>(NpcPose.TurnsAway, CreatePose(poseRoot, "Turns Away", seatCenter, Lean(-toPlayer, 10f))),
-                // Sinks further down, back to the window.
-                new KeyValuePair<NpcPose, Transform>(NpcPose.Withdrawn, CreatePose(poseRoot, "Withdrawn", seatCenter - Vector3.up * 0.04f, Lean(toWindow, 30f))),
+                // Turns toward the nurse (as far as the bed's edge allows; his head turns the rest).
+                new KeyValuePair<NpcPose, Transform>(NpcPose.Engaged, CreatePose(poseRoot, "Engaged", seat,
+                    Quaternion.LookRotation(Vector3.Slerp(toWindow, toPlayer.normalized, 0.55f)))),
+                // Turns his back to the nurse: toward the head of the bed.
+                new KeyValuePair<NpcPose, Transform>(NpcPose.TurnsAway, CreatePose(poseRoot, "Turns Away", seat,
+                    Quaternion.LookRotation(new Vector3(0.7f, 0f, 0.7f)))),
+                // Back to the window, away from everyone.
+                new KeyValuePair<NpcPose, Transform>(NpcPose.Withdrawn, CreatePose(poseRoot, "Withdrawn", seat,
+                    Quaternion.LookRotation(new Vector3(1f, 0f, 0.25f)))),
             };
             return body.transform;
         }
+
+        private const float SittingSeatHeight = 0.45f;
 
         private static Quaternion Lean(Vector3 facing, float forwardTilt)
         {

@@ -15,7 +15,7 @@ namespace ProCommVR.Scenarios
     /// per place; after that choice (<see cref="LocationChosen"/>) the NPC line and the four options follow, again
     /// within Options Range of the NPC, who may have moved to that place (<see cref="ConversationLocationMover"/>).
     /// </summary>
-    public class ScenarioPresenter : MonoBehaviour
+    public class ScenarioPresenter : MonoBehaviour, IPatientConversation
     {
         [SerializeField] private Scenario _scenario;
         [SerializeField] private bool _playOnStart = true;
@@ -70,6 +70,7 @@ namespace ProCommVR.Scenarios
         private DialogueBubble _npcBubble;
         private Stage _stage;
         private bool _optionsVisible;
+        private bool _bubblesHidden;
 
         private enum Stage
         {
@@ -80,6 +81,14 @@ namespace ProCommVR.Scenarios
         }
 
         public event Action<Scenario> ScenarioStarted;
+
+        private event Action _conversationStarted;
+
+        event Action IPatientConversation.ConversationStarted
+        {
+            add => _conversationStarted += value;
+            remove => _conversationStarted -= value;
+        }
 
         /// <summary>
         /// Raised when the player chooses where to continue the conversation, before the options appear.
@@ -96,6 +105,12 @@ namespace ProCommVR.Scenarios
         public Scenario CurrentScenario => _scenario;
 
         /// <summary>
+        /// True from <see cref="Play"/> until the conversation is closed with <see cref="Clear"/> (e.g. the task is
+        /// finished or the results screen appears). <see cref="CurrentScenario"/> keeps the last scenario after that.
+        /// </summary>
+        public bool IsPlaying => _scenario != null && _stage != Stage.None;
+
+        /// <summary>
         /// Where the player chose to talk in the current scenario, or null (no choice yet, or none to make).
         /// </summary>
         public ConversationLocation ChosenLocation { get; private set; }
@@ -104,6 +119,37 @@ namespace ProCommVR.Scenarios
         /// While true, no choices appear, also within range: e.g. while the NPC walks to the chosen place.
         /// </summary>
         public bool HoldChoices { get; set; }
+
+        /// <summary>
+        /// While true, every bubble (the NPC line, the choices, the continue bubble) is hidden and no choices appear,
+        /// e.g. while the player looks through the patient's eyes. The conversation itself does not change: the same
+        /// options in the same order come back when it is set to false again.
+        /// </summary>
+        public bool BubblesHidden
+        {
+            get => _bubblesHidden;
+            set
+            {
+                if (_bubblesHidden == value)
+                    return;
+                _bubblesHidden = value;
+                if (value && _optionsVisible)
+                    HideOptions();
+                foreach (var bubble in _bubbles)
+                {
+                    // The choices come back through UpdateOptionsVisibility, when the player is within range.
+                    if (!_optionBubbles.Contains(bubble))
+                        bubble.gameObject.SetActive(!value);
+                }
+                if (!value && (_stage == Stage.ChoosingLocation || _stage == Stage.ChoosingOption))
+                    UpdateOptionsVisibility();
+            }
+        }
+
+        /// <summary>
+        /// True while the choices (places or options) are shown to the player.
+        /// </summary>
+        public bool OptionsVisible => _optionsVisible;
 
         public string ContinueLabel
         {
@@ -144,6 +190,7 @@ namespace ProCommVR.Scenarios
             SetNpcText(_stage == Stage.ChoosingLocation ? scenario.LocationLine : scenario.NpcLine);
             _optionsVisible = false;
             ScenarioStarted?.Invoke(scenario);
+            _conversationStarted?.Invoke();
             UpdateOptionsVisibility();
         }
 
@@ -171,13 +218,23 @@ namespace ProCommVR.Scenarios
         }
 
         /// <summary>
+        /// Shows another line in the NPC bubble during the conversation, e.g. "I don't have time right now." while the
+        /// NPC is busy (<see cref="BusyNpc"/>). Does nothing when no conversation is shown.
+        /// </summary>
+        public void Say(string npcLine)
+        {
+            if (_npcBubble != null && _scenario != null)
+                SetNpcText(npcLine);
+        }
+
+        /// <summary>
         /// Shows the choices (places or options) when the player walks into range and hides them again when the
         /// player walks away.
         /// </summary>
         private void UpdateOptionsVisibility()
         {
             var range = _optionsVisible ? _optionsRange + _optionsHideMargin : _optionsRange;
-            var inRange = !HoldChoices && PlayerInRange(range);
+            var inRange = !HoldChoices && !_bubblesHidden && PlayerInRange(range);
             if (inRange && !_optionsVisible)
                 ShowOptions();
             else if (!inRange && _optionsVisible)
@@ -294,6 +351,11 @@ namespace ProCommVR.Scenarios
                 Play(_scenario);
         }
 
+        /// <summary>
+        /// True when the player is within this distance of the NPC (horizontally) and on the NPC's floor.
+        /// </summary>
+        public bool IsPlayerNear(float range) => PlayerInRange(range);
+
         private bool PlayerInRange(float range)
         {
             if (_npc == null || Player == null)
@@ -345,6 +407,8 @@ namespace ProCommVR.Scenarios
             bubble.transform.localPosition = localOffset;
             bubble.transform.localRotation = Quaternion.identity;
             bubble.SetClickable(clickable);
+            if (_bubblesHidden)
+                bubble.gameObject.SetActive(false);
             _bubbles.Add(bubble);
             return bubble;
         }
