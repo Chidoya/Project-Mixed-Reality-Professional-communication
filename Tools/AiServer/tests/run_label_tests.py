@@ -27,7 +27,7 @@ def main() -> None:
     cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     wrong = []
     for i, case in enumerate(cases, 1):
-        session, _ = eng.start_session(scenario)
+        session, _ = eng.start_session(scenario, day=case.get("day"))  # "day": optional forced day (mood+body+worry)
         r = eng.run_turn(session, case["text"])
         got = set(r["labels"])
         expect, allow, forbid = set(case.get("expect", [])), set(case.get("allow", [])), set(case.get("forbid", []))

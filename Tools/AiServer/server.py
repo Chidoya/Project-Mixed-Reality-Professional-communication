@@ -73,6 +73,8 @@ async def llm_unavailable(_: Request, exc: LlmUnavailableError):
 class StartRequest(BaseModel):
     scenario_id: str
     nurse_name: str = ""  # v2: the student's own name (Unity setting), so the patient never calls them by another
+    day: str = "random"  # the day from /scenarios/{id}/meta (its day.id), "random" or "none" (scenarios with "days")
+    avoid_worry: str = ""  # the worry of the playthrough before, so Try again never gets the same one
 
 
 class TurnRequest(BaseModel):
@@ -109,14 +111,16 @@ def health():
 @app.post("/session/start")
 def session_start(req: StartRequest):
     try:
-        session, opening = engine.start_session(req.scenario_id, req.nurse_name)
+        session, opening = engine.start_session(req.scenario_id, req.nurse_name, req.day, req.avoid_worry)
     except FileNotFoundError:
         raise HTTPException(404, f"unknown scenario {req.scenario_id}")
+    except ValueError as exc:  # an unknown mood, body or worry in "day"
+        raise HTTPException(400, str(exc))
     opening["audio_wav_base64"], opening["tts_ms"] = speak(opening["reply"], opening["band"], session)
     opening["time_limit_seconds"] = session.scenario.data.get("time_limit_seconds", 0)
     opening["time_up_line"] = session.scenario.data.get("time_up_line", "")
     sessions[session.id] = session
-    log.info("session %s started (%s)", session.id, req.scenario_id)
+    log.info("session %s started (%s, day %s)", session.id, req.scenario_id, (session.day or {}).get("id", "none"))
     return {"session_id": session.id, "opening": opening}
 
 
@@ -200,13 +204,16 @@ def list_scenarios():
 
 
 @app.get("/scenarios/{scenario_id}/meta")
-def scenario_meta(scenario_id: str):
+def scenario_meta(scenario_id: str, day: str = "none", avoid_worry: str = ""):
     """The case, guide and progress limits of a scenario (the same "meta" as in the opening), before any session, so a
-    client can show the briefing in the lobby."""
+    client can show the briefing in the lobby. With day=random (or "mood+body+worry") a day is drawn: the case text
+    gets its night notes and "day" says which day it is; send day.id back to /session/start."""
     try:
-        return engine.scenario_meta(engine.scenario(scenario_id))
+        return engine.meta_for(scenario_id, day, avoid_worry)
     except FileNotFoundError:
         raise HTTPException(404, f"unknown scenario {scenario_id}")
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
 
 
 @app.post("/session/{session_id}/event")

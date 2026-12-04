@@ -5,6 +5,7 @@ scenarios/<id>.json. This file only contains the generic rules.
 """
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import random
@@ -76,6 +77,11 @@ class Scenario:
 
     def __init__(self, data: dict[str, Any], common: Optional[dict[str, dict]] = None):
         common = common or {}
+        self.raw = copy.deepcopy(data)  # as in the file, for a day overlay (with_day)
+        self.common = common
+        persona = data.get("persona", {})
+        if persona.get("mood"):  # the mood lines of the persona (a day can replace them) follow the general lines
+            persona["description"] = list(persona.get("description", [])) + list(persona["mood"])
         self.data = data
         self.id: str = data["id"]
         self.tension_name: str = data.get("tension_name", "anger")
@@ -128,6 +134,108 @@ class Scenario:
     def fallback_line(self) -> str:
         return random.choice(self.data["fallback_lines"])
 
+    # -- days: a varied state of the character per playthrough (optional "days" block)
+
+    @property
+    def days(self) -> dict[str, dict]:
+        return self.raw.get("days") or {}
+
+    def draw_day(self, spec: Optional[str] = "random", avoid_worry: str = "") -> Optional[dict[str, str]]:
+        """The day for one playthrough: {"id", "mood", "body", "worry"}, or None for the plain scenario.
+        spec: "random" (or empty), "none", or "mood+body+worry" where each part may also be "random" or left out.
+        Each part is drawn with the "weight" of its options (default 1); avoid_worry (the worry of the playthrough
+        before) is never drawn again when there is another option. Unknown names raise ValueError."""
+        days = self.days
+        if not days or spec == "none":
+            return None
+        parts = [p.strip() for p in (spec or "random").split("+")] if spec and spec != "random" else []
+        day: dict[str, str] = {}
+        for i, key in enumerate(("mood", "body", "worry")):
+            options = days.get({"mood": "moods", "body": "bodies", "worry": "worries"}[key], {})
+            if not options:
+                continue
+            wanted = parts[i] if i < len(parts) and parts[i] not in ("", "random") else None
+            if wanted is not None:
+                if wanted not in options:
+                    raise ValueError(f"{self.id}: unknown {key} {wanted!r} (known: {', '.join(options)})")
+                day[key] = wanted
+                continue
+            names = [n for n in options if float(options[n].get("weight", 1)) > 0]
+            if key == "worry" and avoid_worry in names and len(names) > 1:
+                names.remove(avoid_worry)
+            if not names:
+                continue
+            day[key] = random.choices(names, weights=[float(options[n].get("weight", 1)) for n in names])[0]
+        day["id"] = "+".join(day.get(k, "") for k in ("mood", "body", "worry"))
+        return day
+
+    def with_day(self, day: Optional[dict[str, str]]) -> "Scenario":
+        """A copy of this scenario with the day's mood, body and worry laid over it (see the "days" block in the
+        scenario JSON and Tools/AiServer/README.md). Without a day: this scenario itself."""
+        if not day:
+            return self
+        data = copy.deepcopy(self.raw)
+        days = data.pop("days", {})
+        parts = [days.get("moods", {}).get(day.get("mood"), {}), days.get("bodies", {}).get(day.get("body"), {}),
+                 days.get("worries", {}).get(day.get("worry"), {})]
+        mood, body, worry = parts
+        persona = data["persona"]
+        if "persona" in mood:
+            persona["mood"] = list(mood["persona"])
+        persona["mood"] = list(persona.get("mood", [])) + list(body.get("persona", []))
+        if worry.get("hint"):
+            persona["mood"].append(
+                "Something worries you more than anything else today. As long as it is not in your list of things you "
+                "may say, you never tell what it is and you never make up details about it; at most you say one vague "
+                "line like \"" + worry["hint"] + "\". Once it IS in your list, you tell it in your own words when the "
+                "nurse asks what bothers you or what matters to you.")
+        data["opening"].update(mood.get("opening", {}))
+        labels = {l["name"]: l for l in data["labels"]}
+        notes, clues, declines = [], [], []
+        for part in parts:
+            data["facts"] += [{"text": t, "tier": "always"} for t in part.get("facts", [])]
+            for name, effect in part.get("label_effects", {}).items():
+                if name in labels:
+                    labels[name].update(effect)
+                    labels[name].pop("anger", None)
+                else:
+                    log.warning("%s day %s: label_effects for unknown label %s ignored", self.id, day["id"], name)
+            for band in data["bands"]:
+                band.update(part.get("bands", {}).get(band["name"], {}))
+            for phase in data["phases"]:
+                if phase["id"] in part.get("phase_goals", {}):
+                    phase["actor_goal"] = part["phase_goals"][phase["id"]]
+            for item in data.get("rubric", []):
+                item.update(part.get("rubric", {}).get(str(item["id"]), {}))
+            data["stt_vocabulary"] = list(data.get("stt_vocabulary", [])) + list(part.get("stt_vocabulary", []))
+            data["known_names"] = list(data.get("known_names", [])) + list(part.get("known_names", []))
+            notes += part.get("night_notes", [])
+            clues += part.get("room_clues", [])
+            declines += part.get("declines", [])
+        if worry.get("fact"):
+            data["facts"].append({"text": worry["fact"], "tier": worry.get("tier", "worry"), "worry": True,
+                                  "told_if_any": worry.get("told_if_any", [])})
+        help_label = days.get("worry_label", "helped_with_worry")
+        if help_label in labels and worry.get("help"):
+            labels[help_label]["description"] = (
+                f"Offers concrete help for what worries him most today: {worry['help']}. Only a concrete offer counts, "
+                "not a question about it.")
+            labels[help_label]["example"] = worry.get("help_example", labels[help_label].get("example", ""))
+        if "final_labels_any" in mood:
+            final = list(mood["final_labels_any"]) + ([help_label] if help_label in labels else [])
+            for phase in data["phases"]:
+                nxt = phase.get("next")
+                if nxt and any(p["id"] == nxt and p.get("terminal") for p in data["phases"]):
+                    phase.setdefault("condition", {})["labels_this_turn_any"] = final
+        if mood.get("case_today"):
+            lines = data.get("case", {}).get("lines", [])
+            data.setdefault("case", {})["lines"] = [mood["case_today"] if l.startswith("<b>Today:</b>") else l
+                                                    for l in lines]
+        data["day"] = {"id": day["id"], "mood": day.get("mood", ""), "body": day.get("body", ""),
+                       "worry": day.get("worry", ""), "night_notes": notes, "room_clues": clues, "declines": declines,
+                       "night_notes_title": days.get("night_notes_title", "<b>Night shift notes:</b>")}
+        return Scenario(data, self.common)
+
 
 # ---------------------------------------------------------------- session
 
@@ -151,6 +259,9 @@ class Session:
     last_labels: list[str] = field(default_factory=list)  # labels of the student's last sentence (for the actor)
     phase_turns: int = 0  # student turns spent in the current phase (for the optional "min_turns" of a phase)
     nurse_name: str = ""  # v2: the student's own name (from Unity or from "I'm Jalil"); the only name for the nurse
+    day: Optional[dict[str, Any]] = None  # the day of this playthrough (mood, body, worry), None = plain scenario
+    worry_discovered: Optional[int] = None  # turn in which the hidden worry was unlocked (the student can hear it)
+    worry_told: Optional[int] = None  # turn in which the character really told it (facts_used)
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -317,8 +428,13 @@ class Engine:
 
     # -- session start
 
-    def start_session(self, scenario_id: str, nurse_name: str = "") -> tuple[Session, dict[str, Any]]:
+    def start_session(self, scenario_id: str, nurse_name: str = "", day: Optional[str] = None,
+                      avoid_worry: str = "") -> tuple[Session, dict[str, Any]]:
+        """day: None or "none" = the plain scenario, "random" = draw one, or "mood+body+worry" (see Scenario.draw_day).
+        Scenarios without "days" ignore it."""
         sc = self.scenario(scenario_id)
+        drawn = sc.draw_day(day, avoid_worry) if day else None
+        sc = sc.with_day(drawn)
         op = sc.data["opening"]
         session = Session(
             id=uuid.uuid4().hex[:12],
@@ -327,6 +443,7 @@ class Engine:
             trust=op["trust"],
             phase=sc.phases[0]["id"],
             nurse_name=re.sub(r"[^A-Za-z' -]", "", nurse_name or "").strip().title()[:30],
+            day=sc.data.get("day"),
         )
         self._unlock_facts(session)
         session.history.append({"speaker": "character", "text": op["reply"]})
@@ -343,8 +460,25 @@ class Engine:
             "rest_animation": op.get("rest_animation", "Idle"),
             "character_name": sc.data["persona"]["name"],
             "meta": self.scenario_meta(sc),
+            "day": self.public_day(sc),
         }
         return session, opening
+
+    def meta_for(self, scenario_id: str, day: Optional[str] = None, avoid_worry: str = "") -> dict[str, Any]:
+        """The meta of a scenario for the briefing, with a day drawn (or forced) the same way as at the start; the client
+        sends day["id"] back to /session/start so the briefing and the conversation have the same day."""
+        sc = self.scenario(scenario_id)
+        sc = sc.with_day(sc.draw_day(day, avoid_worry) if day else None)
+        meta = self.scenario_meta(sc)
+        meta["day"] = self.public_day(sc)
+        return meta
+
+    @staticmethod
+    def public_day(sc: Scenario) -> dict[str, Any]:
+        """What a client gets of the day: the id to send back and the room clues. Never shown as text to the student."""
+        day = sc.data.get("day") or {}
+        return {"id": day.get("id", ""), "mood": day.get("mood", ""), "room_clues": day.get("room_clues", []),
+                "declines": day.get("declines", [])}
 
     @staticmethod
     def stt_hints(session: Session) -> list[str]:
@@ -375,9 +509,14 @@ class Engine:
             "min_turns_total": sum(int(p.get("min_turns", 0)) for p in phases),
         }
         case = sc.data.get("case", {})
+        case_lines = list(case.get("lines", []))
+        night = (sc.data.get("day") or {}).get("night_notes", [])
+        if night:
+            heading = sc.data["day"]["night_notes_title"]
+            case_lines += ["", heading] + [f"- {n}" for n in night]
         return {
             "progress": progress,
-            "case": {"title": case.get("title", ""), "text": "\n".join(case.get("lines", []))},
+            "case": {"title": case.get("title", ""), "text": "\n".join(case_lines)},
             "guide": [{"when": g.get("when", ""), "title": g.get("title", ""), "text": g.get("text", "")}
                       for g in sc.data.get("guide", [])],
         }
@@ -751,13 +890,17 @@ class Engine:
             if fact["text"] in session.unlocked_facts:
                 continue
             tier = sc.data["fact_tiers"][fact["tier"]]
-            unlocked = (
-                tier.get("always", False)
-                or ("trust_min" in tier and session.trust >= tier["trust_min"])
-                or any(l in session.labels_ever for l in tier.get("unlock_when_label_ever", []))
-            )
+            checks = []
+            if "trust_min" in tier:
+                checks.append(session.trust >= tier["trust_min"])
+            if "unlock_when_label_ever" in tier:
+                checks.append(any(l in session.labels_ever for l in tier["unlock_when_label_ever"]))
+            # "all": true = every condition of the tier must hold (default: one is enough)
+            unlocked = tier.get("always", False) or (bool(checks) and (all(checks) if tier.get("all") else any(checks)))
             if unlocked:
                 session.unlocked_facts.append(fact["text"])
+                if fact.get("worry") and session.worry_discovered is None:
+                    session.worry_discovered = len(session.turns) + 1
 
     # -- step 4
 
@@ -937,6 +1080,11 @@ class Engine:
         band = sc.band_for(session.anger)
         if actor is not None:
             result.update(actor.model_dump())
+            worry = next((f for f in sc.data["facts"] if f.get("worry")), None)
+            if worry and session.worry_told is None and worry["text"] in session.unlocked_facts and (
+                    worry["text"] in actor.facts_used
+                    or any(_has_word(actor.reply, w) for w in worry.get("told_if_any", []))):
+                session.worry_told = result["turn"]
         else:
             emotion = emotion or band.get("fallback_emotion", band["allowed_emotions"][0])
             # The same rule as for the actor: a fixed line (a critical reaction, a fallback) after a sentence that cost
@@ -1036,6 +1184,9 @@ class Engine:
             "labels_ever": sorted(session.labels_ever),
             "unlocked_facts": session.unlocked_facts,
             "opening": session.scenario.data["opening"]["reply"],
+            "day": session.day,
+            "worry_discovered": session.worry_discovered,
+            "worry_told": session.worry_told,
             "turns": session.turns,
             "critical": session.critical,
             "debrief": session.debrief,

@@ -133,8 +133,92 @@ def main() -> None:
     check("gave_concrete_timeline" in dp.labels and dp.labels["gave_concrete_timeline"]["trust"] > 0,
           "gave_concrete_timeline is a positive label in disappointed_patient")
 
+    days_checks(eng, llm)
+
     print(f"\n{'ALL PASSED' if not FAILED else f'{len(FAILED)} FAILED'}")
     sys.exit(1 if FAILED else 0)
+
+
+def days_checks(eng: Engine, llm: FakeLlm) -> None:
+    """varied-patient-day: a day per playthrough (mood, body, hidden worry) laid over the scenario."""
+    dp = eng.scenario("disappointed_patient")
+    plain, _ = eng.start_session("disappointed_patient")
+    check(plain.day is None and plain.scenario is dp, "no day asked: the plain scenario, as before")
+
+    # a forced day changes the opening, the final condition, the bands, the labels and the clues
+    s, op = eng.start_session("disappointed_patient", day="angry+nauseous+dog")
+    sc = s.scenario
+    check(s.day["id"] == "angry+nauseous+dog" and op["day"]["id"] == "angry+nauseous+dog", f"forced day kept ({s.day['id']})")
+    check(op["reply"] != dp.data["opening"]["reply"] and op["emotion"] == "Angry",
+          f"angry opening: {op['reply']!r} ({op['emotion']})")
+    last = next(p for p in sc.phases if p.get("next") == "END")
+    check(set(last["condition"]["labels_this_turn_any"]) == {"motivated_small_step", "offered_alternative_connection",
+                                                             "helped_with_worry"},
+          "angry: final condition from the mood + worry help")
+    check("Angry" in sc.band_for(75)["allowed_emotions"], "angry: the HIGH band may show anger")
+    check(op["day"]["room_clues"] == ["tray_pushed_away"] and op["day"]["declines"] == ["give_water"],
+          f"clues and declines of the day ({op['day']})")
+    check("Max" in sc.labels["helped_with_worry"]["description"], "worry help label describes the dog")
+    check(sc.labels["named_emotion"]["tension"] == -8 and dp.labels["named_emotion"]["tension"] == -6,
+          "angry: naming the emotion helps more, the plain scenario is unchanged")
+    check(any("one vague" in l for l in sc.data["persona"]["description"])
+          and not any("Max" in l for l in sc.data["persona"]["description"]),
+          "persona hints at the worry without telling it")
+    check("Max" in eng.stt_hints(s), "the dog's name is a speech hint")
+    check(next(i for i in sc.data["rubric"] if i["id"] == 1)["criterion_nl"] == "Erkent zijn frustratie",
+          "angry: rubric item 1 is about frustration")
+    check(next(i for i in dp.data["rubric"] if i["id"] == 1)["criterion_nl"] == "Erkent zijn verdriet",
+          "the plain rubric is unchanged")
+
+    # the worry stays locked until an open question (or named emotion) AND trust 45
+    worry = next(f["text"] for f in sc.data["facts"] if f.get("worry"))
+    check(worry not in s.unlocked_facts, "worry locked at the start")
+    llm.next_labels = ["asked_open_question"]
+    eng.run_turn(s, "What is on your mind today?")
+    check(worry not in s.unlocked_facts, f"open question with low trust ({s.trust}): still locked")
+    s.trust = 50
+    llm.next_labels = []
+    eng.run_turn(s, "Okay.")
+    check(worry in s.unlocked_facts and s.worry_discovered is not None, "open question earlier + trust 50: unlocked")
+    s2, _ = eng.start_session("disappointed_patient", day="sad+fine+dog")
+    s2.trust = 60
+    llm.next_labels = []
+    eng.run_turn(s2, "Do you want the window open?")
+    check(not any(f.get("worry") and f["text"] in s2.unlocked_facts for f in s2.scenario.data["facts"]),
+          "trust 60 without an open question: still locked")
+
+    # the meta draws a day with night notes, and never names the mood or the worry
+    meta = eng.meta_for("disappointed_patient", "afraid+high_pain+losing_leg")
+    text = meta["case"]["text"]
+    check("Night shift notes" in text and "Pain 7/10" in text and "call bell" in text, "meta: night notes in the case text")
+    check("afraid" not in text.lower() and "brother" not in text.lower() and "Find out what worries him most" in text
+          and "Think of another way to be part of the birthday" not in text,
+          "meta: no mood word, no worry, neutral goal line")
+    check(meta["day"]["id"] == "afraid+high_pain+losing_leg", "meta: day id to send back")
+    check("Night shift notes" not in eng.meta_for("disappointed_patient")["case"]["text"], "meta without a day: no notes")
+
+    # random draws: every option appears, avoid_worry is never drawn again, unknown names fail
+    seen = {"mood": set(), "body": set(), "worry": set()}
+    for _ in range(300):
+        d = dp.draw_day("random")
+        for k in seen:
+            seen[k].add(d[k])
+    check(seen == {"mood": {"sad", "afraid", "angry"}, "body": {"fine", "high_pain", "bad_night", "nauseous"},
+                   "worry": {"birthday", "dog", "wife_dementia", "losing_leg"}}, f"random draws reach every option")
+    check(all(dp.draw_day("random", avoid_worry="dog")["worry"] != "dog" for _ in range(200)),
+          "avoid_worry is never drawn")
+    check(dp.draw_day("afraid")["mood"] == "afraid", "a partial day draws the rest")
+    try:
+        dp.draw_day("happy+fine+dog")
+        check(False, "an unknown mood is refused")
+    except ValueError:
+        check(True, "an unknown mood is refused")
+    check(eng.scenario("aggressive_patient").draw_day("random") is None, "a scenario without days ignores the day")
+
+    # the day and the worry are in the saved transcript
+    tr = eng.transcript(s)
+    check(tr["day"]["id"] == "angry+nauseous+dog" and tr["worry_discovered"] is not None,
+          "transcript has the day and the worry")
 
 
 if __name__ == "__main__":

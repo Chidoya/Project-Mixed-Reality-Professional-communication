@@ -85,13 +85,14 @@ on the GPU, about 1.9 s on the CPU.
 | method | path | body | returns |
 | --- | --- | --- | --- |
 | GET | `/health` | | `{ok, models, sessions}` |
-| POST | `/session/start` | `{scenario_id}` | `{session_id, opening: {reply, emotion, animation, pose, anger, trust, band, phase, audio_wav_base64, tts_ms}}` |
+| POST | `/session/start` | `{scenario_id, nurse_name, day, avoid_worry}` | `{session_id, opening: {reply, emotion, animation, pose, anger, trust, band, phase, day, audio_wav_base64, tts_ms}}`. `day` (default `random`): the `day.id` from the meta, `random`, `none` or `mood+body+worry` |
 | POST | `/turn/text` | `{session_id, text}` | one turn (see below) |
 | POST | `/turn/audio` | multipart: `session_id`, `audio` (wav, 16 kHz mono) | one turn + `transcript` + `audio_wav_base64`, or `{"retry": true}` |
 | POST | `/session/{id}/end` | optional `{reason}` (e.g. `time_up`) | saves `sessions/<id>.json`, returns `{saved, end_reason, turns}`. The session stays in memory for `/debrief` |
 | POST | `/session/{id}/debrief` | (`?force=true` to redo) | rubric scores, key moments, anger/trust curve; also saved in `sessions/<id>.json` |
 | POST | `/session/{id}/event` | `{event}` (e.g. `curtain_closed`) | effect of a non-verbal action from the scenario's `events`, logged like a turn |
 | GET | `/scenarios` | | id, title, number, character model and tension name of every scenario |
+| GET | `/scenarios/{id}/meta` | `?day=random&avoid_worry=dog` (optional) | case, guide and progress limits for the briefing; with `day` also `day: {id, mood, room_clues, declines}` and the night notes in the case text. Send `day.id` back to `/session/start` |
 
 ### Debrief (`debrief.py`)
 
@@ -154,7 +155,23 @@ about a scenario is in that file, no code change is needed for a new one:
   `critical_reaction.reply`, and the debrief shows `critical_title` and `critical_feedback` on top. The label
   only counts if one of `critical_requires_any` is really in the sentence (whole words);
 - `events`: non-verbal actions for `POST /session/{id}/event` (effect and optional label);
-- `rubric` (`scoring`, Dutch `feedback` per score, English `better_phrase`) and `debrief` settings.
+- `rubric` (`scoring`, Dutch `feedback` per score, English `better_phrase`) and `debrief` settings;
+- `persona.mood`: the lines about how the character feels; a day can replace them;
+- `days` (optional): a different **day** per playthrough. `moods`, `bodies` and `worries`, each option with a `weight`
+  (default 1, 0 = never). One of each is drawn (`/scenarios/{id}/meta?day=random`), or forced (`day=angry+nauseous+dog`,
+  a part may be `random`); `avoid_worry` keeps Try again from drawing the same worry twice. What an option may set:
+  - mood: `opening`, `persona` (replaces `persona.mood`), `bands` (per band name: `instruction`, `allowed_emotions`),
+    `phase_goals`, `label_effects` (`{label: {tension, trust}}`), `final_labels_any` (the labels that may end the last
+    phase, plus the worry label), `case_today` (replaces the case line that starts with `<b>Today:</b>`), `rubric`
+    (per item id: `criterion_nl`, `feedback`, `feedback_en`, `better_phrase`...);
+  - body: `persona` lines, `facts` (always known), `declines` (bedside actions he says no to);
+  - worry: `hint` (the one vague line before he tells it), `fact` (unlocked with the `worry` tier of `fact_tiers`:
+    an open question or named emotion AND enough trust), `told_if_any` (words that show he told it), `help` and
+    `help_example` (fill in the description of the worry label, `helped_with_worry`), `known_names`, `stt_vocabulary`,
+    `label_effects`;
+  - every option: `night_notes` (shown on the clipboard under `night_notes_title`, never the mood word or the worry)
+    and `room_clues` (ids of props Unity shows in the room).
+  The session log and the debrief have `day`, `worry_discovered` and `worry_told` (turn numbers).
 
 Checks on every actor reply (in Python, one retry): the character gets its last 3 lines with the rule not to repeat
 them or the nurse's question; a reply (or one of its sentences) that is more than 80 % similar to an earlier line
