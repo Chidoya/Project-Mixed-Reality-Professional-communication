@@ -97,8 +97,8 @@ Met `Force Day` bv. `sad+fine+dog`, `sad+fine+wife_dementia`, `afraid+fine+losin
 
 ## Bekend (niet nodig te melden)
 
-- De U-afdelingsscene zelf (`liam_u_afdeling`) is niet opnieuw gebouwd: daar liggen de patiënten van 1B, 2A en 3A nog
-  schuin. Prototype1 gebruikt de nieuwe ligpositie al. Opnieuw bouwen kan met `ProCommVR > Hospital > Build U-Afdeling`.
+- Open voor het testen het project `Project_openspec` (titelbalk van Unity), niet `Project_v2` of `Project_multidiciplinair`:
+  die staan op andere branches zonder deze changes.
 - In `RunPrototype1` falen soms twee microfoonchecks als de laptopmicrofoon geluid opvangt; `RunMemoryReplay` faalt soms
   op de onstabiele GC-meting in de editor.
 - Teksten van de stemmingen, zorgen, nachtnotities en reacties zijn door Claude geschreven: na te lezen door de

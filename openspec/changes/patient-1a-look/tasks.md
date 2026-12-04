@@ -3,7 +3,7 @@
 ## 1. Lying pose
 
 - [x] 1.1 `LyingPoseFit` (used by `LayOnBed` and by `LiamPrototype1Setup` for 1A): head 9 degrees higher than the hips, nothing below the mattress; verify with a log line per patient (head height above the mattress, tilt in degrees) and a screenshot of room 1A from the foot of the bed
-- [ ] 1.2 Check every lying patient in the U-ward (1A, 1B, 2A, 3A) after a rebuild; verify no head or body vertex is below the mattress (log) and the Play mode smoke tests that use the U-ward still pass
+- [x] 1.2 Check every lying patient in the U-ward after a rebuild (only 1A lies; 2A and 3A sit on a chair, 3C on the bed edge); verify no head or body vertex is below the mattress (log) and the Play mode smoke tests that use the U-ward still pass
 
 ## 2. Bandage
 

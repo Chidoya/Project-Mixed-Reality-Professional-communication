@@ -276,7 +276,7 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 - 2026-12-04: Liam, roadmap 5 verder: changes `bedside-actions` (water geven en rechtop helpen zitten, enkel na een
   aanbod dat de patiënt aanvaardt, reactie met zijn stem, event in het log zonder score; `ARCHITECTURE.md` sectie 25) en
   `patient-1a-look` (Patiënt X ligt recht met het hoofd op het kussen, verband gemeten rond het been met een bloedvlek;
-  sectie 26) gebouwd. De U-afdelingsscene zelf is niet opnieuw gebouwd. Niet op de Quest 3 getest (grijpen van de beker
+  sectie 26) gebouwd. De U-afdeling en Prototype1 zijn opnieuw gebouwd. Niet op de Quest 3 getest (grijpen van de beker
   enkel in de headset te testen).
 
 ## Beslissingen

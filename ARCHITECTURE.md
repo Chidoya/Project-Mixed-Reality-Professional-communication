@@ -1816,9 +1816,9 @@ Grijpen met een echte controller is enkel in de headset te testen.
 
 - `LyingPoseFit` (`Assets/Hospital/Editor/UWard`): de `Laying`-clip ligt schuin (hoofd lager dan de heupen). De fit legt
   het lichaam langs het bed, kantelt het zodat het hoofd 9 graden hoger ligt dan de heupen (op het kussen) en tilt het
-  tot geen enkel punt onder het matras zit. `UWardBuilder.LayOnBed` gebruikt dit bij een volgende rebuild van de
-  U-afdeling; `LiamPrototype1Setup` past het nu al toe op Patiënt X in 1A van Prototype1 (de scene `liam_u_afdeling`
-  zelf is niet opnieuw gebouwd, daar liggen 1B, 2A en 3A nog zoals vroeger).
+  tot geen enkel punt onder het matras zit. `UWardBuilder.LayOnBed` gebruikt dit (de U-afdeling is op 2026-12-04 opnieuw
+  gebouwd; enkel 1A ligt, 2A en 3A zitten op een stoel, 3C op de bedrand), en `LiamPrototype1Setup` past het ook toe op
+  Patiënt X na de wissel van personage.
 - Het verband (`PatientPovSetup.AddBandage`): de dikte van het scheenbeen wordt gemeten op de huid (vertices van het
   onderbeen, 95e percentiel bij de knie en bij de enkel), het verband is een taps buisje 1,18 keer zo breed, aan het
   scheenbeen gehangen, met een kleine donkerrode bloedvlek vooraan. Een oudere `PatientX_Scenario1.prefab` wordt ter

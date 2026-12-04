@@ -573,8 +573,14 @@ namespace ProCommVR.Editor.Testing
                              ("angry", new[] { "tray_pushed_away" }),
                          })
                 {
-                    PatientDayState.Set(npc.ScenarioId, new AiDay { id = $"{mood}+fine+dog", mood = mood, room_clues = ids });
-                    yield return 0.3f;
+                    // the briefing may load its own day from the AI server in the meantime: set ours until it stays
+                    for (var attempt = 0; attempt < 5; attempt++)
+                    {
+                        PatientDayState.Set(npc.ScenarioId, new AiDay { id = $"{mood}+fine+dog", mood = mood, room_clues = ids });
+                        yield return 0.5f;
+                        if (PatientDayState.Get(npc.ScenarioId)?.id == $"{mood}+fine+dog")
+                            break;
+                    }
                     Check(ids.All(Shown) && clues.Clues.Where(c => !ids.Contains(c.Id)).All(c => c.WhenOn == null || !c.WhenOn.activeInHierarchy),
                         $"{mood} day shows {string.Join(", ", ids)} and nothing else");
                     Screenshot($"day-clues-{mood}");
