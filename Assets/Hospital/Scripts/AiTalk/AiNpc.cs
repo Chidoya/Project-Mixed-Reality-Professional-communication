@@ -235,6 +235,7 @@ namespace ProCommVR.Hospital.AiTalk
         {
             if (Busy)
                 return;
+            PatientDayState.StartNew(ScenarioId); // Try again: een nieuwe dag, nooit dezelfde zorg als net
             _voice.Stop();
             _pendingEnd = null;
             _endedRaised = false;

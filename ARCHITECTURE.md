@@ -1721,3 +1721,62 @@ nog dicht") klopt met wat de student in de kamer zag.
   opnames uit de editor; in een build nog niet gecontroleerd.
 - Nog niet getest op de Quest 3 zelf: de AI-server draait op de laptop, spelen gaat via Quest Link.
 - De teksten en grenzen van item 8 en 9 moeten nog nagelezen worden door de inhoudsexpert.
+
+## 24. Een dag per playthrough (Liam, change `varied-patient-day`, roadmap 5)
+
+Patiënt X is niet meer elke keer dezelfde. Bij elke playthrough loot de AI-server een **dag**: een stemming, een lichaam
+en een verborgen zorg. Alles staat als data in het blok `days` van `Tools/AiServer/scenarios/disappointed_patient.json`
+(uitleg per veld: `Tools/AiServer/README.md`, sectie Scenarios).
+
+| Deel | Opties | Wat het verandert |
+| --- | --- | --- |
+| Stemming (`moods`) | `sad`, `afraid`, `angry` | Openingszin, hoe hij praat (`persona`, `bands`, `phase_goals`), welke labels het meest helpen (`label_effects`), welke stap het gesprek afrondt (`final_labels_any`), de zin "Today" en rubric-item 1 (verdriet, angst of frustratie) |
+| Lichaam (`bodies`) | `fine`, `high_pain`, `bad_night`, `nauseous` | Extra feiten en persona-regels; `declines` (misselijk: geen water, voor `bedside-actions`) |
+| Verborgen zorg (`worries`) | `birthday`, `dog`, `wife_dementia`, `losing_leg` | Een feit dat pas vrijkomt na een open vraag of benoemde emotie **en** vertrouwen 45 (tier `worry`); daarvoor enkel één vage `hint`. Het label `helped_with_worry` krijgt per dag de beschrijving van wat helpt |
+
+Elke optie heeft een `weight` (standaard 1, 0 = nooit). Elke optie kan ook `night_notes` (voor het klembord) en
+`room_clues` (ids van objecten in de kamer) hebben. De verjaardag van Emma blijft elke dag deel van het verhaal.
+
+### 24.1 Verloop
+
+1. De briefing op het klembord (`ScenarioBriefing`, Jalil) haalt `GET /scenarios/disappointed_patient/meta?day=random`.
+   De server loot de dag, zet de nachtnotities onder de case en stuurt `day` (id `mood+body+worry`, `room_clues`,
+   `declines`) mee. `AiTalkClient` bewaart de dag in `PatientDayState` (statisch, per scenario).
+2. `PatientDayClues` in kamer 1A hoort `PatientDayState.DayChanged` en toont de aanwijzingen van de dag.
+3. Bij de start van het gesprek stuurt `AiTalkClient` dezelfde `day` naar `/session/start`. De opening heeft de dag en een
+   meta met dezelfde case-tekst.
+4. *Try again* (`AiNpc.Restart`) roept `PatientDayState.StartNew`: de server loot een nieuwe dag met `avoid_worry` (nooit
+   twee keer na elkaar dezelfde zorg). Het klembord volgt via de meta van de nieuwe opening, de kamer via `DayChanged`.
+5. Het sessielog en de nabespreking bevatten `day`, `worry_discovered` (beurt waarin de zorg vrijkwam) en `worry_told`
+   (beurt waarin hij ze vertelde).
+
+Vaste dag voor tests en demo's: `AiTalkSettings.forceDay`, bv. `angry+nauseous+dog` (een deel mag `random` zijn).
+Zonder `day` (of `day=none`) gebruikt de engine het scenario zoals vroeger; scenario's zonder `days` negeren de dag.
+
+### 24.2 Aanwijzingen in kamer 1A (`PatientDayCluesSetup`, vanuit `LiamPrototype1Setup`)
+
+| id | Object (`Patient Day Clues (Room_1A)`) | Stemming |
+| --- | --- | --- |
+| `breakfast_untouched` | bedtafel met een vol ontbijtdienblad over zijn benen | verdrietig |
+| `curtains_closed` | gordijnen voor het raam dicht (anders open aan de zijkanten) | verdrietig |
+| `lamp_on` | leeslamp boven het bed brandt (puntlicht zonder schaduw, anders uit) | bang |
+| `tray_pushed_away` | dienblad op de bezoekersstoel, kopje omver | boos |
+
+Alles wordt gemeten uit de kamer (bed, stoel, `Window_1A_1`), zonder vaste coördinaten. Materialen in
+`Assets/Hospital/Art/PatientDay/`. De scene wordt bewaard zonder aanwijzingen (gordijnen open, lamp uit).
+
+### 24.3 Klembord
+
+De doelregel over de verjaardag is nu neutraal ("Find out what worries him most today and look for a way to help") en
+"Say what you see in him: sad? afraid? frustrated?". De nachtnotities noemen nooit de stemming of de zorg.
+
+### 24.4 Tests
+
+- `Tools/AiServer/tests/test_engine_rules.py` (zonder Ollama): overlay per dag, zorg vergrendeld, loten, `avoid_worry`.
+- `Tools/AiServer/tests/run_label_tests.py`: `reassured` en `helped_with_worry` per zorg (regels met `"day"`).
+- `Tools/AiServer/test_conversation_length.py` (live): een goed gesprek op een bange en een boze dag, gesloten vragen
+  verraden de zorg niet, de boze patiënt vloekt niet.
+- EditMode `ProCommVR.Hospital.AiTalk.Tests.PatientDayTests`; Play mode `RunScenario1Patient` (aanwijzingen per
+  stemming, de kaart gaat open bij `helped_with_worry`) en `RunPatientDayLive` (met de AI-server).
+- De teksten van de stemmingen, zorgen, nachtnotities en feedback zijn door Claude geschreven en moeten nog nagelezen
+  worden door de inhoudsexpert.

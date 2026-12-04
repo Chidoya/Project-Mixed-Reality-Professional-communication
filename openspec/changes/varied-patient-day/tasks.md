@@ -11,16 +11,16 @@
 
 ## 2. Unity: send the day and show the clues
 
-- [ ] 2.1 `AiTalkClient`/`AiNpc`: fetch meta with `day=random` (or `AiTalkSettings.ForceDay`), keep the day, send it at start, draw a new one on Restart; `AiTurn`/`AiScenarioMeta` get `day`; verify in an EditMode test that the start request carries the day
-- [ ] 2.2 `PatientDayClues` + `PatientPovSetup` builds the clue props in room 1A (tray with breakfast, tray pushed away, curtains, lamp), one line in `Prototype1SceneBuilder` after Jalil's OK; verify in Play mode that each forced mood shows its clues
-- [ ] 2.3 `BirthdayCard` also opens on `helped_with_worry`; verify in the existing debrief smoke test
-- [ ] 2.4 Play mode smoke test `RunPrototype1` per forced mood (with the real AI server): clipboard shows the notes, clues match, opening matches the mood
-- [ ] 2.5 Update `ARCHITECTURE.md` (new section: patient day, with the worries) and the `Status` in `CLAUDE.md`
+- [x] 2.1 `AiTalkClient`/`AiNpc`: fetch meta with `day=random` (or `AiTalkSettings.ForceDay`), keep the day, send it at start, draw a new one on Restart; `AiTurn`/`AiScenarioMeta` get `day`; verify in an EditMode test that the start request carries the day
+- [x] 2.2 `PatientDayClues` + `PatientDayCluesSetup` builds the clue props in room 1A (tray with breakfast, tray pushed away, curtains, lamp), called from Liam's `LiamPrototype1Setup` (no change to Jalil's builder); verify in Play mode that each forced mood shows its clues
+- [x] 2.3 `BirthdayCard` also opens on `helped_with_worry`; verify in the existing debrief smoke test
+- [x] 2.4 Play mode smoke test `RunPatientDayLive` (with the real AI server): clipboard shows the notes, clues match, opening matches the mood, Try again draws another worry; `RunPrototype1` forces a sad day
+- [x] 2.5 Update `ARCHITECTURE.md` (new section: patient day, with the worries) and the `Status` in `CLAUDE.md`
 
 ## 3. Checks
 
-- [ ] 3.1 `openspec validate --all --strict` passes
-- [ ] 3.2 Batchmode compile check without errors; say explicitly whether it was tested on the Quest 3 (expected: only Editor and Quest Link, AI server on the laptop)
+- [x] 3.1 `openspec validate --all --strict` passes
+- [x] 3.2 Batchmode compile check without errors; say explicitly whether it was tested on the Quest 3 (expected: only Editor and Quest Link, AI server on the laptop)
 
 ## Workflow follow-up
 

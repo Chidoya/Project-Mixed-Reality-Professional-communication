@@ -56,6 +56,8 @@ namespace ProCommVR.Hospital.AiTalk
         public int tts_ms;
         public string audio_wav_base64;
         // Alleen in de opening (van /session/start)
+        /// <summary>De dag van deze playthrough (stemming, lichaam, zorg); leeg voor scenario's zonder "days".</summary>
+        public AiDay day;
         public float time_limit_seconds;
         public string time_up_line;
         public string rest_animation;
@@ -112,6 +114,33 @@ namespace ProCommVR.Hospital.AiTalk
         public AiProgressMeta progress;
         public AiCaseMeta @case;
         public AiGuideHint[] guide;
+        /// <summary>De geloten dag (enkel bij /scenarios/{id}/meta met ?day=...); leeg zonder "days".</summary>
+        public AiDay day;
+    }
+
+    /// <summary>
+    /// De dag van een playthrough (varied-patient-day): id "mood+body+worry" om terug te sturen naar /session/start,
+    /// de stemming (voor tests), de ids van de aanwijzingen in de kamer en de acties die hij vandaag weigert.
+    /// Nooit als tekst aan de student tonen.
+    /// </summary>
+    [Serializable]
+    public class AiDay
+    {
+        public string id;
+        public string mood;
+        public string[] room_clues;
+        public string[] declines;
+
+        public bool Present => !string.IsNullOrEmpty(id);
+        /// <summary>Het derde deel van het id (de verborgen zorg), leeg als er geen is.</summary>
+        public string Worry
+        {
+            get
+            {
+                var parts = (id ?? "").Split('+');
+                return parts.Length >= 3 ? parts[2] : "";
+            }
+        }
     }
 
     [Serializable]
@@ -218,6 +247,8 @@ namespace ProCommVR.Hospital.AiTalk
     {
         public string scenario_id;
         public string nurse_name;
+        public string day;
+        public string avoid_worry;
     }
 
     /// <summary>v2: what the patient felt most over the whole conversation (Joy, Anger, Fear, Sadness or empty).</summary>

@@ -104,6 +104,8 @@ namespace ProCommVR.Editor.Testing
             yield return 4f;
             Check(!bridge.IsPlaying && flow.Current == PrototypeFlow.Stage.Briefing, "before the shift starts, the patient does not talk");
             flow.Teleport(serializedFlow.FindProperty("_patientSpot").objectReferenceValue as Transform);
+            // varied-patient-day (Liam): the day is drawn at random; this test checks the sad patient (rain, puddles).
+            PatientDayState.Set(npc.ScenarioId, new AiDay { id = "sad+fine+birthday", mood = "sad", room_clues = new[] { "breakfast_untouched", "curtains_closed" } });
             startButton.Press();
             yield return null;
             doorTask = GameObject.Find("Door Task Sign");

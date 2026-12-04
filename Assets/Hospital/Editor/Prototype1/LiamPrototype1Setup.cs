@@ -48,6 +48,8 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             if (room == null)
                 throw new System.InvalidOperationException(LogPrefix + "no Room_1A with Furniture/Nightstand.");
             var povPlus = PatientPovSetup.AddToWardRoom(holder, pov, patient, room);
+            // varied-patient-day: the clues of the day in his room (tray, curtains, reading lamp).
+            PatientDayCluesSetup.AddToRoom(room, npc);
 
             // 3. The debrief at the head doctor.
             DebriefSetup.AddToScene(prototype);

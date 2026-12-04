@@ -264,6 +264,15 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 - 2026-11-30: Roadmap punt 1: Liam's `full-loop-infectedLegSchene-v2` (Scenario 1 v2: de man met het geïnfecteerde
   been, Patient POV plus, nabespreking bij de hoofddokter met momenten herbekijken) gemerged in `jalil`. De specs moeten
   nog bijgewerkt worden voor wat v2 toevoegt.
+- 2026-12-04: Liam, roadmap 5 (`feature/liam/bed-acties`, worktree `Project_openspec`, lokaal): change
+  `varied-patient-day` gebouwd. Elke playthrough loot de AI-server een dag voor Patiënt X: stemming (verdrietig, bang,
+  boos), lichaam (in orde, veel pijn, slecht geslapen, misselijk) en een verborgen zorg (verjaardag, hond, vrouw met
+  dementie, bang zijn been te verliezen) die pas vrijkomt na een open vraag en genoeg vertrouwen. Nachtnotities op het
+  klembord, aanwijzingen in kamer 1A (dienblad, gordijnen, leeslamp), Try again loot een andere zorg
+  (`ARCHITECTURE.md` sectie 24). Getest: Python-tests (ook live met Ollama), EditMode 16/16, Play mode
+  `RunScenario1Patient` en `RunPatientDayLive` geslaagd, debrief- en dev-mode-tests geslaagd; in `RunPrototype1` falen
+  telkens twee microfoonchecks die per run verschillen (echte laptopmicrofoon vangt geluid op), de rest slaagt. Niet op de
+  Quest 3 getest. Teksten van stemmingen en zorgen nog na te lezen door de inhoudsexpert.
 
 ## Beslissingen
 

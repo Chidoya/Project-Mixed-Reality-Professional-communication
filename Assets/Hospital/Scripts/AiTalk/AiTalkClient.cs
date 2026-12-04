@@ -39,14 +39,19 @@ namespace ProCommVR.Hospital.AiTalk
         /// </summary>
         public async Awaitable<AiScenarioMeta> GetScenarioMeta()
         {
-            using var request = UnityWebRequest.Get(Url($"/scenarios/{_scenarioId}/meta"));
+            var dayQuery = $"?day={UnityWebRequest.EscapeURL(PatientDayState.DayToAsk(_scenarioId, _settings.forceDay))}" +
+                           $"&avoid_worry={UnityWebRequest.EscapeURL(PatientDayState.AvoidWorry(_scenarioId))}";
+            using var request = UnityWebRequest.Get(Url($"/scenarios/{_scenarioId}/meta{dayQuery}"));
             request.timeout = Timeout;
             var (ok, _) = await Send(request);
             if (!ok)
                 return null;
             try
             {
-                return JsonUtility.FromJson<AiScenarioMeta>(request.downloadHandler.text);
+                var meta = JsonUtility.FromJson<AiScenarioMeta>(request.downloadHandler.text);
+                if (meta?.day != null && meta.day.Present)
+                    PatientDayState.Set(_scenarioId, meta.day);
+                return meta;
             }
             catch (Exception e)
             {
@@ -55,6 +60,18 @@ namespace ProCommVR.Hospital.AiTalk
             }
         }
 
+        /// <summary>
+        /// Het startverzoek: met de dag die de briefing al lootte (zodat klembord en gesprek dezelfde dag hebben), anders
+        /// Force Day of "random", en de zorg van de vorige playthrough om te vermijden.
+        /// </summary>
+        public string StartRequestJson() => JsonUtility.ToJson(new AiStartRequest
+        {
+            scenario_id = _scenarioId,
+            nurse_name = _settings.nurseName,
+            day = PatientDayState.DayToAsk(_scenarioId, _settings.forceDay),
+            avoid_worry = PatientDayState.AvoidWorry(_scenarioId),
+        });
+
         /// <summary>Start een sessie. Geeft de openingszin terug, of een lokaal antwoord bij een fout.</summary>
         public async Awaitable<AiTurn> StartSession()
         {
@@ -62,7 +79,7 @@ namespace ProCommVR.Hospital.AiTalk
             if (_settings.autoStartServerInEditor)
                 await WaitForServer(_settings.serverStartWaitSeconds);
 #endif
-            var body = JsonUtility.ToJson(new AiStartRequest { scenario_id = _scenarioId, nurse_name = _settings.nurseName });
+            var body = StartRequestJson();
             using var request = new UnityWebRequest(Url("/session/start"), UnityWebRequest.kHttpVerbPOST)
             {
                 uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body)),
@@ -80,6 +97,8 @@ namespace ProCommVR.Hospital.AiTalk
                     return Fallback("onverwacht antwoord op /session/start");
                 SessionId = response.session_id;
                 IsEnded = false;
+                if (response.opening.day != null && response.opening.day.Present)
+                    PatientDayState.Set(_scenarioId, response.opening.day);
                 response.opening.roundTripMs = ms;
                 Debug.Log($"{LogPrefix}Sessie {SessionId} gestart ({_scenarioId}) in {ms} ms.");
                 return response.opening;

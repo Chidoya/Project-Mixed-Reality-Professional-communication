@@ -50,6 +50,9 @@ namespace ProCommVR.Editor.Testing
         [MenuItem("ProCommVR/Tests/Scenario 1: the patient in Prototype1 (face, story, bed)")]
         public static void RunScenario1Patient() => LaunchDebrief("patient", Prototype1SceneBuilder.ScenePath);
 
+        [MenuItem("ProCommVR/Tests/Patient day: briefing, room clues, opening and Try again (Prototype1, needs the AI server)")]
+        public static void RunPatientDayLive() => LaunchDebrief("day", Prototype1SceneBuilder.ScenePath);
+
         [MenuItem("ProCommVR/Tests/Debrief: live with the AI server (Prototype1)")]
         public static void RunDebriefLive() => LaunchDebrief("live", Prototype1SceneBuilder.ScenePath);
 
@@ -96,6 +99,7 @@ namespace ProCommVR.Editor.Testing
                 "memory" => DebriefFlowTest(DebriefPart.Memory),
                 "live" => DebriefLiveTest(),
                 "patient" => Scenario1PatientTest(),
+                "day" => PatientDayLiveTest(),
                 _ => Fail($"Unknown debrief test '{test}'."),
             };
             EditorApplication.update += Tick;
@@ -519,6 +523,39 @@ namespace ProCommVR.Editor.Testing
                 yield return 1.6f;
                 Check(card.IsOpen && card.Amount >= 1f, $"v2: a video call opens the card ({card.Amount:0.00})");
                 card.Close();
+                yield return 1.6f;
+                onTurn.Invoke(card, new object[] { new AiTurn { labels = new[] { "helped_with_worry" } } });
+                yield return 1.6f;
+                Check(card.IsOpen, "varied-patient-day: help for the worry of the day opens the card");
+                card.Close();
+            }
+
+            // varied-patient-day: the clues of the day in his room (as the AI server sends them per mood)
+            var clues = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.PatientDayClues>();
+            Check(clues != null && clues.Clues.Count == 4, $"the room has the 4 clues of the day ({clues?.Clues.Count})");
+            if (clues != null)
+            {
+                bool Shown(string id) => clues.Clues.First(c => c.Id == id).WhenOn.activeInHierarchy;
+                bool OffShown(string id) => clues.Clues.First(c => c.Id == id).WhenOff.activeInHierarchy;
+                Check(!Shown("breakfast_untouched") && !Shown("tray_pushed_away") && OffShown("curtains_closed") && OffShown("lamp_on"),
+                    "before a day: no tray, curtains open, lamp off");
+                var flowSpot = (Transform)new SerializedObject(flow).FindProperty("_patientSpot").objectReferenceValue;
+                flow.Teleport(flowSpot);
+                foreach (var (mood, ids) in new[]
+                         {
+                             ("sad", new[] { "breakfast_untouched", "curtains_closed" }),
+                             ("afraid", new[] { "lamp_on" }),
+                             ("angry", new[] { "tray_pushed_away" }),
+                         })
+                {
+                    PatientDayState.Set(npc.ScenarioId, new AiDay { id = $"{mood}+fine+dog", mood = mood, room_clues = ids });
+                    yield return 0.3f;
+                    Check(ids.All(Shown) && clues.Clues.Where(c => !ids.Contains(c.Id)).All(c => c.WhenOn == null || !c.WhenOn.activeInHierarchy),
+                        $"{mood} day shows {string.Join(", ", ids)} and nothing else");
+                    Screenshot($"day-clues-{mood}");
+                }
+                PatientDayState.Reset();
+                clues.Apply(System.Array.Empty<string>());
             }
             holder.SetImmediate(EmotionState.Zero.With(Emotion.Sadness, 0.7f));
             yield return 1f;
@@ -537,6 +574,76 @@ namespace ProCommVR.Editor.Testing
         }
 
         // ---- Live, with the AI server -----------------------------------------------------------------------------------
+
+        /// <summary>
+        /// varied-patient-day with the real AI server: the briefing on the clipboard draws a day (night notes, room clues),
+        /// the conversation starts with that same day (its opening fits the mood), and Try again draws a new day with
+        /// another worry, a new briefing and new clues.
+        /// </summary>
+        private static IEnumerator PatientDayLiveTest()
+        {
+            var flow = Object.FindAnyObjectByType<PrototypeFlow>();
+            var npc = Object.FindAnyObjectByType<AiNpc>();
+            var briefing = Object.FindAnyObjectByType<ScenarioBriefing>();
+            var clues = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.PatientDayClues>();
+            var start = Object.FindAnyObjectByType<AiShiftStartButton>();
+            Check(flow && npc && briefing && clues && start, "Prototype1 has the flow, the AI patient, the briefing, the room clues");
+            if (Errors.Count > 0)
+                yield break;
+            var openings = new Dictionary<string, string>
+            {
+                ["sad"] = "What's the point",
+                ["afraid"] = "something wrong with my leg",
+                ["angry"] = "Finally someone",
+            };
+            var notes = new Dictionary<string, string>
+            {
+                ["sad"] = "Refused breakfast",
+                ["afraid"] = "call bell",
+                ["angry"] = "Snapped at the night nurse",
+            };
+
+            foreach (var step in WaitFor(() => briefing.IsLoaded, 240f))
+                yield return step;
+            var day = PatientDayState.Get(npc.ScenarioId);
+            Check(briefing.IsLoaded && day != null && day.Present, $"the briefing drew a day ({day?.id})");
+            if (day == null)
+                yield break;
+            Check(briefing.CaseText.Contains("Night shift notes") && briefing.CaseText.Contains(notes[day.mood]),
+                $"the clipboard shows the night notes of a {day.mood} day");
+            var nightNotes = briefing.CaseText.Substring(Mathf.Max(0, briefing.CaseText.IndexOf("Night shift notes", StringComparison.Ordinal)));
+            Check(!nightNotes.Contains(day.mood) && !nightNotes.Contains(day.Worry.Replace("_", " ")),
+                "the night notes name neither the mood nor the worry");
+            Check(day.room_clues.All(clues.Active.Contains) && clues.Active.Count == day.room_clues.Length,
+                $"the room shows the clues of the day ({string.Join(", ", clues.Active)})");
+            Screenshot($"day-briefing-{day.mood}");
+
+            Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular);
+            start.Press();
+            flow.Teleport((Transform)new SerializedObject(flow).FindProperty("_patientSpot").objectReferenceValue);
+            foreach (var step in WaitFor(() => npc.ConversationSeconds > 0f && !npc.Busy && npc.LastTurn != null, 180f))
+                yield return step;
+            var opening = npc.LastTurn;
+            Check(opening != null && opening.day != null && opening.day.id == day.id,
+                $"the conversation has the day of the briefing ({opening?.day?.id} = {day.id})");
+            Check(opening != null && opening.reply.Contains(openings[day.mood]), $"the opening fits the {day.mood} mood: '{opening?.reply}'");
+            Screenshot($"day-room-{day.mood}");
+
+            // Try again: a new day, never the same worry
+            npc.EndNow("stopped");
+            yield return 0.5f;
+            _ = npc.Restart();
+            foreach (var step in WaitFor(() => npc.ConversationSeconds > 0f && !npc.Busy && npc.LastTurn != null && npc.LastTurn.day != null
+                                               && npc.LastTurn.day.id != day.id, 120f))
+                yield return step;
+            var next = PatientDayState.Get(npc.ScenarioId);
+            Check(next != null && next.Worry != day.Worry, $"Try again draws another worry ({day.Worry} -> {next?.Worry})");
+            yield return 0.5f;
+            Check(next != null && briefing.CaseText.Contains(notes[next.mood]), $"the clipboard follows the new {next?.mood} day");
+            Check(next != null && next.room_clues.All(clues.Active.Contains) && clues.Active.Count == next.room_clues.Length,
+                $"the room follows the new day ({string.Join(", ", clues.Active)})");
+            Check(npc.LastTurn.reply.Contains(openings[next.mood]), $"the new opening fits the {next.mood} mood: '{npc.LastTurn.reply}'");
+        }
 
         private static IEnumerator DebriefLiveTest()
         {

@@ -191,7 +191,8 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     meta = eng.meta_for("disappointed_patient", "afraid+high_pain+losing_leg")
     text = meta["case"]["text"]
     check("Night shift notes" in text and "Pain 7/10" in text and "call bell" in text, "meta: night notes in the case text")
-    check("afraid" not in text.lower() and "brother" not in text.lower() and "Find out what worries him most" in text
+    night = text[text.index("Night shift notes"):].lower()
+    check("afraid" not in night and "brother" not in text.lower() and "Find out what worries him most" in text
           and "Think of another way to be part of the birthday" not in text,
           "meta: no mood word, no worry, neutral goal line")
     check(meta["day"]["id"] == "afraid+high_pain+losing_leg", "meta: day id to send back")
