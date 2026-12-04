@@ -68,6 +68,14 @@ namespace ProCommVR.Hospital.AiTalk
         public event Action<byte[]> StudentAudioSent;
         /// <summary>Een nieuw gesprek start (de eerste keer en na Restart), voor de openingszin.</summary>
         public event Action ConversationStarting;
+        /// <summary>bedside-actions: de reactie op een gedane actie (een event, geen beurt van het gesprek).</summary>
+        public event Action<AiTurn> ActionReacted;
+
+        /// <summary>
+        /// bedside-actions: een houding die de rusthouding van het scenario vervangt (bv. Sitting nadat hij rechtop werd
+        /// geholpen), zodat de beurten van de AI hem niet terug laten liggen. Leeg = de houding van het scenario.
+        /// </summary>
+        public string PoseOverride { get; private set; } = "";
 
         private AiTalkClient _client;
         private readonly float[] _samples = new float[256];
@@ -386,8 +394,37 @@ namespace ProCommVR.Hospital.AiTalk
                 RaiseEndIfPending();
         }
 
+        /// <summary>bedside-actions: zet (of wist met null) de houding die de rusthouding vervangt en speelt ze meteen.</summary>
+        public void SetPoseOverride(string state)
+        {
+            PoseOverride = state ?? "";
+            PlayState(string.IsNullOrEmpty(PoseOverride) ? _restState : PoseOverride);
+        }
+
+        /// <summary>
+        /// bedside-actions: meldt een gedane actie aan de server (een event, telt niet als beurt) en speelt zijn korte reactie.
+        /// </summary>
+        public async Awaitable<AiTurn> SendEvent(string eventName)
+        {
+            if (_client == null || !_client.HasSession || HasEnded)
+                return null;
+            var turn = await _client.SendEvent(eventName);
+            if (this == null || turn == null)
+                return turn;
+            var clip = WavUtility.ToAudioClip(Decode(turn.audio_wav_base64), "reply");
+            if (clip != null && !Busy)
+            {
+                PlayClip(clip);
+                SetStatus("Speaking");
+            }
+            ActionReacted?.Invoke(turn);
+            return turn;
+        }
+
         private void PlayState(string state)
         {
+            if (!string.IsNullOrEmpty(PoseOverride))
+                state = PoseOverride; // in bed heeft hij enkel een rusthouding: die van de actie blijft
             if (_animator == null || string.IsNullOrEmpty(state) || _animator.runtimeAnimatorController == null)
                 return;
             var hash = Animator.StringToHash(state);

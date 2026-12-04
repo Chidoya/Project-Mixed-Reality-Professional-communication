@@ -30,6 +30,8 @@ class FakeLlm:
 
     def __init__(self):
         self.next_labels: list[str] = []
+        self.next_accepts = False
+        self.next_reply = ""
         self.n = 0
 
     def chat_json(self, system, messages, schema, role="actor"):
@@ -40,8 +42,10 @@ class FakeLlm:
         self.n += 1
         words = ["Hm", "Maybe", "Okay", "Well", "I see", "Right", "Fine", "Perhaps", "Alright", "Mm", "Yes", "Sure",
                  "Huh", "Oh", "So", "True"]
-        return {"reply": f"{words[self.n % len(words)]}, line number {'abcdefghijklmnopqrstuvwxyz'[self.n % 26]}.",
-                "emotion": "Sad", "animation": "Sad", "pose": "Unchanged", "facts_used": []}
+        reply = self.next_reply or f"{words[self.n % len(words)]}, line number {'abcdefghijklmnopqrstuvwxyz'[self.n % 26]}."
+        accepts, self.next_accepts, self.next_reply = self.next_accepts, False, ""
+        return {"reply": reply, "emotion": "Sad", "animation": "Sad", "pose": "Unchanged", "facts_used": [],
+                "accepts": accepts}
 
     def last_usage(self):
         return {}
@@ -134,6 +138,7 @@ def main() -> None:
           "gave_concrete_timeline is a positive label in disappointed_patient")
 
     days_checks(eng, llm)
+    bedside_checks(eng, llm)
 
     print(f"\n{'ALL PASSED' if not FAILED else f'{len(FAILED)} FAILED'}")
     sys.exit(1 if FAILED else 0)
@@ -220,6 +225,52 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     tr = eng.transcript(s)
     check(tr["day"]["id"] == "angry+nauseous+dog" and tr["worry_discovered"] is not None,
           "transcript has the day and the worry")
+
+
+def bedside_checks(eng: Engine, llm: FakeLlm) -> None:
+    """bedside-actions: which action the nurse offers, whether the patient accepts, and the event with a reaction."""
+    dp = eng.scenario("disappointed_patient")
+    check(eng.offered_action(dp, "Shall I help you sit up a little?") == "sit_up", "offer: sit up")
+    check(eng.offered_action(dp, "Would you like something to drink?") == "give_water", "offer: a drink")
+    check(eng.offered_action(dp, "I won't make you sit up.") == "", "a negated offer is no offer")
+    check(eng.offered_action(dp, "What is on your mind today?") == "", "an open question offers nothing")
+
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+birthday")
+    s.anger = 50
+    llm.next_accepts, llm.next_reply = True, "I could use a drink, thank you."
+    r = eng.run_turn(s, "Would you like a glass of water?")
+    check(r["offered_action"] == "give_water" and r["accepts"] is True, f"offered and accepted ({r['offered_action']}, {r['accepts']})")
+    llm.next_accepts = True
+    r = eng.run_turn(s, "How are you feeling now?")
+    check(r["offered_action"] == "" and r["accepts"] is False, "no offer: accepts is false even if the model says true")
+
+    s, _ = eng.start_session("disappointed_patient", day="sad+nauseous+birthday")
+    s.anger = 50
+    llm.next_accepts, llm.next_reply = True, "Okay, thank you."
+    r = eng.run_turn(s, "Shall I get you some water?")
+    check(r["accepts"] is False and any("declines it today" in n for n in r["notes"]), "nauseous: water is declined")
+
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+birthday")
+    s.anger = 50
+    llm.next_accepts, llm.next_reply = True, "No, not now."
+    r = eng.run_turn(s, "Shall I help you sit up?")
+    check(r["accepts"] is False, "a reply that starts with no is no")
+    s.anger = 90
+    llm.next_accepts, llm.next_reply = True, "Fine."
+    r = eng.run_turn(s, "Shall I help you sit up?")
+    check(r["accepts"] is False, "VERY_HIGH tension: no")
+
+    before = (s.anger, s.trust)
+    ev = eng.apply_event(s, "helped_sit_up")
+    check(ev["kind"] == "event" and ev["reply"] in dp.data["events"]["helped_sit_up"]["reactions"]
+          and (s.anger, s.trust) == before, f"event: logged, a reaction line, no effect on the meters ({ev['reply']!r})")
+    ev2 = eng.apply_event(s, "helped_sit_up")
+    check(ev2["reply"] != ev["reply"], "the reaction is not the same twice in a row")
+    from debrief import run_debrief
+    plain_score = run_debrief(llm, s)["total_score"]
+    s.turns = [t for t in s.turns if t.get("kind") != "event"]
+    s.debrief = None
+    check(run_debrief(llm, s)["total_score"] == plain_score, "events do not change the debrief score")
 
 
 if __name__ == "__main__":

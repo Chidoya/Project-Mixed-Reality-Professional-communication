@@ -47,9 +47,15 @@ namespace ProCommVR.Hospital.Prototype1.Editor
                 .FirstOrDefault(t => t.name == "Room_1A" && t.Find("Furniture/Nightstand") != null);
             if (room == null)
                 throw new System.InvalidOperationException(LogPrefix + "no Room_1A with Furniture/Nightstand.");
+            // patient-1a-look: he lies straight with his head on the pillow (the U-ward scene still has the old, tilted pose).
+            var fit = LyingPoseFit.FitInstance(patient.gameObject, PatientPovSetup.EnsurePatientPrefab(), room.forward,
+                room.Find("Anchor_Laying").position);
+            Debug.Log($"{LogPrefix}{patient.name} in {room.name}: {fit}.");
             var povPlus = PatientPovSetup.AddToWardRoom(holder, pov, patient, room);
             // varied-patient-day: the clues of the day in his room (tray, curtains, reading lamp).
             PatientDayCluesSetup.AddToRoom(room, npc);
+            // bedside-actions: give water (cart with a cup) and help him sit up, after he said yes in the conversation.
+            ProCommVR.Hospital.BedsideActions.Editor.BedsideActionsSetup.AddToRoom(room, npc);
 
             // 3. The debrief at the head doctor.
             DebriefSetup.AddToScene(prototype);

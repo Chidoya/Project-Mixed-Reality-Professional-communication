@@ -132,19 +132,11 @@ namespace ProCommVR.Editor
         /// <summary>Lichaam in de lengte van het bed (hoofd naar het hoofdeinde), midden op het matras, net erboven.</summary>
         private static void LayOnBed(GameObject patient, Transform room, string label)
         {
+            // patient-1a-look: straight along the bed, head a little up on the pillow, just above the mattress (LyingPoseFit).
             var anchor = room.Find("Anchor_Laying");
-            var animator = patient.GetComponent<Animator>();
             patient.transform.SetPositionAndRotation(new Vector3(anchor.position.x, room.position.y, anchor.position.z), room.rotation);
-
-            Vector3 Head() => animator.GetBoneTransform(HumanBodyBones.Head).position;
-            Vector3 Feet() => (animator.GetBoneTransform(HumanBodyBones.LeftFoot).position + animator.GetBoneTransform(HumanBodyBones.RightFoot).position) / 2f;
-            var bodyAxis = Vector3.ProjectOnPlane(Head() - Feet(), Vector3.up);
-            patient.transform.Rotate(0f, Vector3.SignedAngle(bodyAxis, room.forward, Vector3.up), 0f, Space.World);
-
-            var middle = (Head() + Feet()) / 2f;
-            patient.transform.position += new Vector3(anchor.position.x - middle.x, 0f, anchor.position.z - middle.z);
-            patient.transform.position += Vector3.up * (anchor.position.y + LayingClearance - MinVertexY(patient));
-            Debug.Log($"{LogPrefix}Patient_{label} ligt op het bed: laagste punt {MinVertexY(patient):0.000} m, matras {anchor.position.y:0.000} m.");
+            var report = LyingPoseFit.Fit(patient, room.forward, anchor.position);
+            Debug.Log($"{LogPrefix}Patient_{label} ligt op het bed: {report}.");
         }
 
         /// <summary>De stoel draait naar de deur, de patiënt zit erop met de heupen HipsAboveSeat boven het zitvlak.</summary>

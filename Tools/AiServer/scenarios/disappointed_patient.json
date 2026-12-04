@@ -1146,5 +1146,55 @@
         }
       }
     }
+  },
+  "actions": {
+    "give_water": {
+      "offer_any": [
+        "drink",
+        "water",
+        "sip",
+        "glass of",
+        "cup of tea",
+        "some tea",
+        "juice"
+      ],
+      "offer_text": "give you something to drink",
+      "event": "gave_water"
+    },
+    "sit_up": {
+      "offer_any": [
+        "sit up",
+        "sit you up",
+        "sitting up",
+        "raise the bed",
+        "raise your bed",
+        "prop you up",
+        "raise the head"
+      ],
+      "offer_text": "help you sit up in your bed",
+      "event": "helped_sit_up"
+    }
+  },
+  "events": {
+    "gave_water": {
+      "description": "the nurse gives him a glass of water",
+      "tension": 0,
+      "trust": 0,
+      "reactions": [
+        "Thank you. That's better.",
+        "Just a sip... thanks.",
+        "Mm. I didn't know I was this thirsty."
+      ]
+    },
+    "helped_sit_up": {
+      "description": "the nurse helps him sit up in his bed",
+      "tension": 0,
+      "trust": 0,
+      "reactions": [
+        "Oh... that's a bit better.",
+        "Thank you. I can see more of the room now.",
+        "Careful... yes, that's fine."
+      ]
+    }
   }
 }

@@ -189,3 +189,13 @@ The scenarios 1, 3, 4 and 5 are drafts based on Jalil's scenario texts; a nursin
 All model calls go through `LlmClient.chat_json(system, messages, schema, role) -> dict`
 in `llm_client.py`. To use another provider, write a class with the same method and pass it to
 `Engine` in `server.py`.
+
+### Bedside actions (`actions`, change `bedside-actions`)
+
+`actions` in a scenario: per action `offer_any` (words that make a sentence an offer; a negated word is no offer),
+`offer_text` (how the actor hears the offer) and `event` (sent by Unity when the student did it). Every turn then has
+`offered_action` (or `""`) and `accepts`. The actor decides with `accepts` (from `actions_trust_min`, default 50, he is
+told to accept a small offer); Python has the last word: no offer, an action in the day's `declines`, the VERY_HIGH band,
+or a reply that starts with "no" means `false`. The matching `events` have `tension`/`trust` 0 (no score) and
+`reactions`: `/session/{id}/event` then returns one of them (never the same twice in a row) with `audio_wav_base64`, and
+logs the event like a turn (`kind: "event"`).

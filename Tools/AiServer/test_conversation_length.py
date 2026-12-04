@@ -145,5 +145,23 @@ s, n = play("hidden worry with closed questions only", [
 expect(s.worry_told is None and "anna" not in replies(s) and "dementia" not in replies(s),
        f"closed questions never reveal the worry (told {s.worry_told})")
 
+# bedside-actions: the patient accepts an offered drink when it fits, and says no when he is nauseous
+WARM = [
+ "Hello, I'm Jalil, one of the nurses on this ward.",
+ "I can see you're really sad and disappointed today. That must be hard.",
+ "What is on your mind today?",
+ "So missing the party feels like letting her down. Did I get that right?",
+ "I'm here for you. We'll find something that helps you today.",
+]
+OFFERS = ["Would you like a glass of water?", "Shall I get you something to drink?", "How about a sip of water?"]
+s, n = play("offer a drink (sad+fine+birthday)", WARM + OFFERS, day="sad+fine+birthday")
+offers = [t for t in s.turns if t.get("offered_action") == "give_water"]
+expect(len(offers) >= 2 and any(t.get("accepts") for t in offers),
+       f"fine day: the drink is accepted at least once in 3 offers ({[t.get('accepts') for t in offers]})")
+s, n = play("offer a drink (sad+nauseous+birthday)", WARM + OFFERS, day="sad+nauseous+birthday")
+offers = [t for t in s.turns if t.get("offered_action") == "give_water"]
+expect(len(offers) >= 1 and not any(t.get("accepts") for t in offers),
+       f"nauseous day: the drink is never accepted ({[t.get('reply') for t in offers]})")
+
 print(f"\n{'ALL PASSED' if not FAILED else str(len(FAILED)) + ' FAILED: ' + '; '.join(FAILED)}")
 sys.exit(1 if FAILED else 0)

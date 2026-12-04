@@ -52,6 +52,10 @@ namespace ProCommVR.Hospital.AiTalk
         public AiCritical critical;
         public AiStateSnapshot before;
         public AiStateSnapshot after;
+        /// <summary>bedside-actions: de actie die de student in deze zin aanbood (give_water, sit_up) of leeg.</summary>
+        public string offered_action;
+        /// <summary>bedside-actions: de patiënt aanvaardt die actie (Python heeft het laatste woord).</summary>
+        public bool accepts;
         public AiTimings timings_ms;
         public int tts_ms;
         public string audio_wav_base64;
@@ -240,6 +244,12 @@ namespace ProCommVR.Hospital.AiTalk
     {
         public string session_id;
         public string text;
+    }
+
+    [Serializable]
+    internal class AiEventRequest
+    {
+        public string @event;
     }
 
     [Serializable]

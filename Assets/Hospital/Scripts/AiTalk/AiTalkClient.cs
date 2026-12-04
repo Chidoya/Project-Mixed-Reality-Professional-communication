@@ -109,6 +109,39 @@ namespace ProCommVR.Hospital.AiTalk
             }
         }
 
+        /// <summary>
+        /// bedside-actions: een gedane actie aan het bed (POST /session/{id}/event, bv. gave_water). Geeft het gelogde event
+        /// terug met een korte reactie en zijn stem, of null bij een fout (de actie zelf blijft gedaan).
+        /// </summary>
+        public async Awaitable<AiTurn> SendEvent(string eventName)
+        {
+            if (!HasSession || string.IsNullOrEmpty(eventName))
+                return null;
+            var body = JsonUtility.ToJson(new AiEventRequest { @event = eventName });
+            using var request = new UnityWebRequest(Url($"/session/{SessionId}/event"), UnityWebRequest.kHttpVerbPOST)
+            {
+                uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body)),
+                downloadHandler = new DownloadHandlerBuffer(),
+                timeout = Timeout,
+            };
+            request.SetRequestHeader("Content-Type", "application/json");
+            var (ok, _) = await Send(request);
+            if (!ok)
+            {
+                Debug.LogWarning($"{LogPrefix}Event {eventName} niet verstuurd: {Describe(request)}");
+                return null;
+            }
+            try
+            {
+                return JsonUtility.FromJson<AiTurn>(request.downloadHandler.text);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"{LogPrefix}JSON van /event onleesbaar: {e.Message}");
+                return null;
+            }
+        }
+
         /// <summary>Stuurt één opname (wav, 16 kHz mono) en geeft de beurt terug. Retry of fout: lokaal antwoord.</summary>
         public async Awaitable<AiTurn> SendAudio(byte[] wav)
         {

@@ -168,7 +168,7 @@ namespace ProCommVR.Hospital.PatientPov
 
         // ---- Helpers ----
 
-        private static Transform Part(string name, Transform parent, Vector3 localPosition, Vector3 size, Material material, float yaw = 0f)
+        internal static Transform Part(string name, Transform parent, Vector3 localPosition, Vector3 size, Material material, float yaw = 0f)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             var t = Finish(go, name, parent, localPosition, size, material);
@@ -176,7 +176,7 @@ namespace ProCommVR.Hospital.PatientPov
             return t;
         }
 
-        private static Transform Cylinder(string name, Transform parent, Vector3 localPosition, Vector3 diameterHeightDiameter, Material material)
+        internal static Transform Cylinder(string name, Transform parent, Vector3 localPosition, Vector3 diameterHeightDiameter, Material material)
         {
             // Unity's cylinder is 2 m high and 1 m wide.
             var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -184,7 +184,7 @@ namespace ProCommVR.Hospital.PatientPov
             return Finish(go, name, parent, localPosition, new Vector3(size.x, size.y / 2f, size.z), material);
         }
 
-        private static Transform Finish(GameObject go, string name, Transform parent, Vector3 localPosition, Vector3 scale, Material material)
+        internal static Transform Finish(GameObject go, string name, Transform parent, Vector3 localPosition, Vector3 scale, Material material)
         {
             go.name = name;
             Object.DestroyImmediate(go.GetComponent<Collider>());
@@ -198,7 +198,7 @@ namespace ProCommVR.Hospital.PatientPov
             return t;
         }
 
-        private static Material MaterialOf(string name, Color color, float smoothness = 0.2f)
+        internal static Material MaterialOf(string name, Color color, float smoothness = 0.2f)
         {
             var path = $"{MaterialFolder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -212,7 +212,7 @@ namespace ProCommVR.Hospital.PatientPov
             return material;
         }
 
-        private static Material EmissiveOf(string name, Color color, float intensity)
+        internal static Material EmissiveOf(string name, Color color, float intensity)
         {
             var path = $"{MaterialFolder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);

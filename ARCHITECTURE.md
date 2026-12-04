@@ -1780,3 +1780,46 @@ De doelregel over de verjaardag is nu neutraal ("Find out what worries him most 
   stemming, de kaart gaat open bij `helped_with_worry`) en `RunPatientDayLive` (met de AI-server).
 - De teksten van de stemmingen, zorgen, nachtnotities en feedback zijn door Claude geschreven en moeten nog nagelezen
   worden door de inhoudsexpert.
+
+## 25. Acties aan het bed (Liam, change `bedside-actions`, roadmap 5)
+
+Twee acties in kamer 1A: **water geven** en **rechtop helpen zitten**. Een actie werkt pas als de student ze in een zin
+aanbiedt **en** de patiënt ja zegt. Ze tellen niet mee voor de score, maar staan in het sessielog (later voor de rubric
+van roadmap 4).
+
+### 25.1 Server (`Tools/AiServer`, data in `disappointed_patient.json`)
+
+- `actions`: per actie `offer_any` (woorden die een aanbod maken; ontkend = geen aanbod), `offer_text`, `event`.
+- Elke beurt heeft `offered_action` (`give_water`, `sit_up` of leeg) en `accepts`. De acteur beslist (`accepts` in
+  `ActorOutput`); vanaf vertrouwen `actions_trust_min` (50) krijgt hij de opdracht een klein aanbod te aanvaarden.
+  Python heeft het laatste woord: geen aanbod, een actie in `declines` van de dag (misselijk: geen water), de band
+  `VERY_HIGH` of een antwoord dat met "no" begint, is nee.
+- `events` `gave_water` en `helped_sit_up`: spanning en vertrouwen 0, met `reactions`. `/session/{id}/event` geeft een
+  reactiezin met zijn stem terug (nooit twee keer na elkaar dezelfde) en logt het event als beurt (`kind: "event"`).
+
+### 25.2 Unity (`Assets/Hospital/Scripts/BedsideActions`, gebouwd door `BedsideActionsSetup` vanuit `LiamPrototype1Setup`)
+
+| Object (`Bedside Actions (Room_1A)`) | Wat |
+| --- | --- |
+| `Water Cart` met `Water Cup` (`WaterCup`, `XRGrabInteractable`) | Kar aan het voeteneinde (kant van de stoel). Na een aanvaard aanbod licht er een blauwe ring onder de beker op; vastnemen (grip) en naar zijn rechterhand brengen (30 cm). Hij houdt de beker vast. Elders loslaten: de beker gaat terug naar de kar. |
+| `Sit Up Button` (`SitUpAction`, `XRSimpleInteractable`) | Blauwe knop "Help him sit up" boven het voeteneinde, enkel na een aanvaard aanbod. Trigger: hij gaat rechtop op de rand van zijn bed zitten (kant van het nachtkastje), in de `Sitting`-state; `AiNpc.PoseOverride` houdt die houding tijdens de rest van het gesprek. |
+| `BedsideActions` | Ontgrendelt een actie bij `accepts`, stuurt het event één keer (`AiNpc.SendEvent`, reactie via `ActionReacted`, niet via `TurnApplied`), en zet bij een nieuw gesprek (Try again) alles terug: beker op de kar, knop weg, patiënt weer liggend. |
+
+### 25.3 Tests
+
+`test_engine_rules.py` (aanbod, ontkenning, aanvaarden, misselijk, `VERY_HIGH`, event zonder effect op de score),
+`test_conversation_length.py` (live: water op een gewone dag aanvaard, op een misselijke dag nooit), EditMode
+`BedsideTurnTests`, Play mode `RunBedsideActions` (zonder server) en `RunBedsideActionsLive` (met de AI-server).
+Grijpen met een echte controller is enkel in de headset te testen.
+
+## 26. Patiënt X ligt recht en het verband zit rond zijn been (Liam, change `patient-1a-look`)
+
+- `LyingPoseFit` (`Assets/Hospital/Editor/UWard`): de `Laying`-clip ligt schuin (hoofd lager dan de heupen). De fit legt
+  het lichaam langs het bed, kantelt het zodat het hoofd 9 graden hoger ligt dan de heupen (op het kussen) en tilt het
+  tot geen enkel punt onder het matras zit. `UWardBuilder.LayOnBed` gebruikt dit bij een volgende rebuild van de
+  U-afdeling; `LiamPrototype1Setup` past het nu al toe op Patiënt X in 1A van Prototype1 (de scene `liam_u_afdeling`
+  zelf is niet opnieuw gebouwd, daar liggen 1B, 2A en 3A nog zoals vroeger).
+- Het verband (`PatientPovSetup.AddBandage`): de dikte van het scheenbeen wordt gemeten op de huid (vertices van het
+  onderbeen, 95e percentiel bij de knie en bij de enkel), het verband is een taps buisje 1,18 keer zo breed, aan het
+  scheenbeen gehangen, met een kleine donkerrode bloedvlek vooraan. Een oudere `PatientX_Scenario1.prefab` wordt ter
+  plaatse bijgewerkt (zelfde GUID, de andere scenes blijven werken). Meshes in `Assets/Hospital/Art/PatientPov/`.

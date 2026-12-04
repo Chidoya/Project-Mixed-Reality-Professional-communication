@@ -38,6 +38,7 @@ class ActorOutput(BaseModel):
     animation: Animation
     pose: Pose
     facts_used: list[str]
+    accepts: bool = False  # bedside-actions: only meaningful when the nurse offered an action this turn
 
 
 class CriticalVerdict(BaseModel):
@@ -262,6 +263,7 @@ class Session:
     day: Optional[dict[str, Any]] = None  # the day of this playthrough (mood, body, worry), None = plain scenario
     worry_discovered: Optional[int] = None  # turn in which the hidden worry was unlocked (the student can hear it)
     worry_told: Optional[int] = None  # turn in which the character really told it (facts_used)
+    offered_action: str = ""  # bedside-actions: the action the nurse offered in the last sentence ("" = none)
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -530,6 +532,7 @@ class Engine:
         t_start = time.perf_counter()
         timings: dict[str, int] = {}
         text = (text or "").strip()
+        session.offered_action = self.offered_action(sc, text)  # keywords only, so also known if the classifier fails
         before = session.snapshot()
         result: dict[str, Any] = {
             "turn": len(session.turns) + 1,
@@ -544,6 +547,8 @@ class Engine:
             "fallback_used": False,
             "notes": [],
             "tokens": {},
+            "offered_action": "",
+            "accepts": False,
         }
 
         # 0. scenario time limit (0 = none)
@@ -572,6 +577,8 @@ class Engine:
 
         cls["labels"] = self._filter_labels(sc, text, cls["labels"], result["notes"])
         result.update({k: cls[k] for k in ("labels", "evidence_quote", "off_topic", "unsafe")})
+        if cls["off_topic"] or cls["unsafe"]:
+            session.offered_action = ""
         session.last_labels = list(cls["labels"])
 
         # 2. off topic / unsafe: no AI reply, fallback line, tension +5
@@ -902,6 +909,57 @@ class Engine:
                 if fact.get("worry") and session.worry_discovered is None:
                     session.worry_discovered = len(session.turns) + 1
 
+    # -- bedside actions (optional "actions" in the scenario)
+
+    @staticmethod
+    def offered_action(sc: Scenario, text: str) -> str:
+        """The bedside action the nurse offers in this sentence (keywords from the scenario's "actions"), or "".
+        A negated keyword ("I won't make you sit up") is no offer."""
+        for name, action in sc.data.get("actions", {}).items():
+            if any(_has_word(text, w) and not _negated(text, w) for w in action.get("offer_any", [])):
+                return name
+        return ""
+
+    @staticmethod
+    def _offer_prompt(session: Session) -> str:
+        name = session.offered_action
+        if not name:
+            return ""
+        action = session.scenario.data["actions"][name]
+        what = action.get("offer_text", name.replace("_", " "))
+        declines = (session.scenario.data.get("day") or {}).get("declines", [])
+        if name in declines:
+            return (f"The nurse offers to {what}. Today you say no to that, politely but clearly, and you may say why "
+                    f"(use only your facts). accepts: false.\n")
+        if session.trust >= int(session.scenario.data.get("actions_trust_min", 50)):
+            return (f"The nurse offers to {what}. It is a small thing and you trust this nurse enough: you accept it, a "
+                    "little reluctantly if you like. Say yes clearly in your reply. accepts: true.\n")
+        return (f"The nurse offers to {what}. You do not trust this nurse much yet: you may say no or accept it "
+                "reluctantly. Say your answer clearly in your reply and set accepts to match.\n")
+
+    _SAYS_NO = re.compile(r"^\W*(no\b|nah\b|not now|i don'?t want|i'?d rather not|leave me|don'?t bother)", re.I)
+
+    def _accepts(self, session: Session, actor: "ActorOutput", notes: list[str]) -> bool:
+        """Python has the last word on accepting a bedside action: no offer, a declined action of the day, a patient who
+        barely talks (VERY_HIGH band) or a reply that starts with no, means no."""
+        name = session.offered_action
+        if not name:
+            return False
+        sc = session.scenario
+        if name in (sc.data.get("day") or {}).get("declines", []):
+            if actor.accepts:
+                notes.append(f"accepts {name} overruled: the patient declines it today")
+            return False
+        if sc.band_for(session.anger)["name"] == "VERY_HIGH":
+            if actor.accepts:
+                notes.append(f"accepts {name} overruled: tension too high ({session.anger})")
+            return False
+        if actor.accepts and self._SAYS_NO.search(actor.reply):
+            notes.append(f"accepts {name} overruled: the reply says no")
+            return False
+        notes.append(f"action {name} offered: {'accepted' if actor.accepts else 'declined'}")
+        return bool(actor.accepts)
+
     # -- step 4
 
     def _act(self, session: Session, notes: list[str], tokens: dict) -> Optional[ActorOutput]:
@@ -940,14 +998,17 @@ class Engine:
                if nurse_name_of(session) else
                "You do not know the nurse's name: call the nurse \"nurse\", never X or a made-up name.\n") +
             f"Your last lines were:\n{last_own}\n"
-            f"Do not repeat any earlier line of yours and do not repeat the nurse's question back; say something new.\n\n"
-            "Answer as JSON:\n"
+            f"Do not repeat any earlier line of yours and do not repeat the nurse's question back; say something new.\n"
+            + self._offer_prompt(session) +
+            "\nAnswer as JSON:\n"
             "- reply: what you say out loud, at most 2 short sentences, spoken English, no swearing.\n"
             f"- emotion: one of {', '.join(emotions)}.\n"
             f"- animation: one of {', '.join(animations)}.\n"
             "- pose: Engaged, TurnsAway, Withdrawn or Unchanged.\n"
             "- facts_used: the facts from the list above that you used in your reply "
-            "(copy them exactly), or an empty list."
+            "(copy them exactly), or an empty list.\n"
+            "- accepts: true only if the nurse just offered to do something for you and you agree to it now; "
+            "otherwise false."
         )
         messages = [
             {"role": "user" if h["speaker"] == "student" else "assistant", "content": h["text"]}
@@ -1080,6 +1141,7 @@ class Engine:
         band = sc.band_for(session.anger)
         if actor is not None:
             result.update(actor.model_dump())
+            result["accepts"] = self._accepts(session, actor, result["notes"])
             worry = next((f for f in sc.data["facts"] if f.get("worry")), None)
             if worry and session.worry_told is None and worry["text"] in session.unlocked_facts and (
                     worry["text"] in actor.facts_used
@@ -1102,6 +1164,8 @@ class Engine:
             if band.get("animations") and result["animation"] not in band["animations"]:
                 result["animation"] = band["animations"][0]
             result["fallback_used"] = fallback
+            result["accepts"] = False
+        result["offered_action"] = session.offered_action
         session.history.append({"speaker": "character", "text": result["reply"]})
         timings["total_ms"] = int((time.perf_counter() - t_start) * 1000)
         result["after"] = session.snapshot()
@@ -1144,6 +1208,14 @@ class Engine:
         session.labels_ever.update(labels)
         notes: list[str] = []
         self._advance_phase(session, labels, notes)
+        reply = ""
+        reactions = ev.get("reactions", [])
+        if reactions:
+            last = next((t.get("reply") for t in reversed(session.turns) if t.get("kind") == "event"), None)
+            options = [r for r in reactions if r != last] or reactions
+            reply = random.choice(options)
+            session.history.append({"speaker": "student", "text": f"({ev.get('description', name)})"})
+            session.history.append({"speaker": "character", "text": reply})
         result = {
             "turn": len(session.turns) + 1,
             "kind": "event",
@@ -1157,7 +1229,8 @@ class Engine:
             "unsafe": False,
             "before": before,
             "after": session.snapshot(),
-            "reply": "",
+            "reply": reply,
+            "emotion": ev.get("emotion", ""),
             "notes": notes,
             "anger": session.anger,
             "trust": session.trust,

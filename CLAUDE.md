@@ -273,6 +273,11 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   `RunScenario1Patient` en `RunPatientDayLive` geslaagd, debrief- en dev-mode-tests geslaagd; in `RunPrototype1` falen
   telkens twee microfoonchecks die per run verschillen (echte laptopmicrofoon vangt geluid op), de rest slaagt. Niet op de
   Quest 3 getest. Teksten van stemmingen en zorgen nog na te lezen door de inhoudsexpert.
+- 2026-12-04: Liam, roadmap 5 verder: changes `bedside-actions` (water geven en rechtop helpen zitten, enkel na een
+  aanbod dat de patiënt aanvaardt, reactie met zijn stem, event in het log zonder score; `ARCHITECTURE.md` sectie 25) en
+  `patient-1a-look` (Patiënt X ligt recht met het hoofd op het kussen, verband gemeten rond het been met een bloedvlek;
+  sectie 26) gebouwd. De U-afdelingsscene zelf is niet opnieuw gebouwd. Niet op de Quest 3 getest (grijpen van de beker
+  enkel in de headset te testen).
 
 ## Beslissingen
 

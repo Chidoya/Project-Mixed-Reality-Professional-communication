@@ -553,7 +553,27 @@ namespace ProCommVR.Hospital.PatientPov
         {
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PatientPrefabPath);
             if (existing != null)
+            {
+                // patient-1a-look: an older prefab with the plain cylinder gets the fitted bandage, in place (same GUID).
+                if (existing.GetComponentsInChildren<Transform>(true).Any(t => t.name == BandageName) &&
+                    !existing.GetComponentsInChildren<Transform>(true).Any(t => t.name == BloodName))
+                {
+                    var contents = PrefabUtility.LoadPrefabContents(PatientPrefabPath);
+                    try
+                    {
+                        foreach (var old in contents.GetComponentsInChildren<Transform>(true).Where(t => t.name == BandageName).ToArray())
+                            Object.DestroyImmediate(old.gameObject);
+                        AddBandage(contents);
+                        PrefabUtility.SaveAsPrefabAsset(contents, PatientPrefabPath);
+                    }
+                    finally
+                    {
+                        PrefabUtility.UnloadPrefabContents(contents);
+                    }
+                    existing = AssetDatabase.LoadAssetAtPath<GameObject>(PatientPrefabPath);
+                }
                 return existing;
+            }
             EnsureFolder(ArtFolder);
             EnsureFolder(Path.GetDirectoryName(PatientPrefabPath).Replace('\\', '/'));
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(PatientSourcePath);
@@ -563,32 +583,165 @@ namespace ProCommVR.Hospital.PatientPov
             try
             {
                 instance.name = "PatientX_Scenario1";
-                var animator = instance.GetComponentInChildren<Animator>();
-                var shin = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightLowerLeg) : null;
-                var foot = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightFoot) : null;
-                if (shin != null && foot != null)
-                {
-                    var bandage = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    bandage.name = "Bandage (infected leg)";
-                    Object.DestroyImmediate(bandage.GetComponent<Collider>());
-                    var from = shin.position;
-                    var to = foot.position;
-                    var length = Vector3.Distance(from, to);
-                    bandage.transform.position = Vector3.Lerp(from, to, 0.55f);
-                    bandage.transform.rotation = Quaternion.FromToRotation(Vector3.up, (to - from).normalized);
-                    // Unity's cylinder is 2 m tall and 1 m wide.
-                    bandage.transform.localScale = new Vector3(0.115f, length * 0.2f, 0.115f);
-                    bandage.transform.SetParent(shin, true);
-                    NoShadows(bandage.GetComponent<Renderer>(), MakeMaterial("Bandage", new Color(0.95f, 0.93f, 0.88f)));
-                }
-                else
-                    Debug.LogWarning("[PatientPov] Patient_Male_Old has no Humanoid leg bones: no bandage.");
+                AddBandage(instance);
                 return PrefabUtility.SaveAsPrefabAsset(instance, PatientPrefabPath);
             }
             finally
             {
                 Object.DestroyImmediate(instance);
             }
+        }
+
+        private const string BandageName = "Bandage (infected leg)";
+        private const string BloodName = "Blood stain";
+        private const string BandageMeshPath = ArtFolder + "/BandageTube.asset";
+        /// <summary>The bandage is this much wider than the measured shin (so no skin pokes through).</summary>
+        private const float BandageMargin = 1.18f;
+        private static readonly Color BloodColor = new(0.42f, 0.06f, 0.05f);
+        private static readonly Vector2 BloodSize = new(0.045f, 0.035f);
+
+        /// <summary>
+        /// patient-1a-look: a bandage around the lower right leg that fits this model: the shin's radius is measured on the
+        /// skin (vertices weighted to the lower leg, their distance to the bone line, near the knee and near the ankle), the
+        /// bandage is a tapered tube a little wider than that, parented to the shin bone. A small blood stain on the front.
+        /// </summary>
+        private static void AddBandage(GameObject character)
+        {
+            var animator = character.GetComponentInChildren<Animator>();
+            var shin = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightLowerLeg) : null;
+            var foot = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightFoot) : null;
+            if (shin == null || foot == null)
+            {
+                Debug.LogWarning("[PatientPov] Patient_Male_Old has no Humanoid leg bones: no bandage.");
+                return;
+            }
+            var from = shin.position;
+            var to = foot.position;
+            var axis = (to - from).normalized;
+            var length = Vector3.Distance(from, to);
+            var (knee, ankle) = MeasureShin(character, shin, from, axis, length);
+            var root = new GameObject(BandageName).transform;
+            root.SetParent(shin, false);
+            root.SetPositionAndRotation(Vector3.Lerp(from, to, 0.5f), Quaternion.FromToRotation(Vector3.up, axis));
+            var lossy = shin.lossyScale;
+            root.localScale = new Vector3(1f / lossy.x, 1f / lossy.y, 1f / lossy.z); // the tube is built in metres
+
+            var tube = new GameObject("Tube", typeof(MeshFilter), typeof(MeshRenderer));
+            tube.transform.SetParent(root, false);
+            tube.GetComponent<MeshFilter>().sharedMesh = BandageMesh();
+            // the mesh is a unit tube (radius 1 at both ends, 1 m long); the ends get the measured radii via a taper below
+            var span = length * 0.62f;
+            tube.transform.localScale = new Vector3(1f, span, 1f);
+            NoShadows(tube.GetComponent<MeshRenderer>(), MakeMaterial("Bandage", new Color(0.95f, 0.93f, 0.88f)));
+            SetTaper(tube.GetComponent<MeshFilter>(), knee * BandageMargin, ankle * BandageMargin);
+
+            // Blood: a small dark stain on the front of the shin (the side the character faces), just outside the tube.
+            var front = Vector3.ProjectOnPlane(character.transform.forward, axis).normalized;
+            var stain = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            stain.name = BloodName;
+            Object.DestroyImmediate(stain.GetComponent<Collider>());
+            stain.transform.SetParent(root, false);
+            var mid = (knee + ankle) / 2f * BandageMargin + 0.002f;
+            stain.transform.position = root.position + front * mid - axis * (length * 0.05f);
+            stain.transform.rotation = Quaternion.LookRotation(-front, -axis);
+            stain.transform.localScale = new Vector3(BloodSize.x, BloodSize.y, 1f);
+            NoShadows(stain.GetComponent<Renderer>(), MakeMaterial("BandageBlood", BloodColor, 0.5f));
+            Debug.Log($"[PatientPov] bandage around the shin: radius {knee * 100f:0.0} cm at the knee, {ankle * 100f:0.0} cm at the ankle " +
+                      $"(x{BandageMargin}), {span * 100f:0} cm long, with a blood stain.");
+        }
+
+        /// <summary>The shin's radius near the knee and near the ankle (95th percentile of the skin's distance to the bone line).</summary>
+        private static (float knee, float ankle) MeasureShin(GameObject character, Transform shin, Vector3 from, Vector3 axis, float length)
+        {
+            var nearKnee = new List<float>();
+            var nearAnkle = new List<float>();
+            var mesh = new Mesh();
+            foreach (var skin in character.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var index = System.Array.IndexOf(skin.bones, shin);
+                if (index < 0 || skin.sharedMesh == null)
+                    continue;
+                skin.BakeMesh(mesh, true);
+                var weights = skin.sharedMesh.boneWeights;
+                var vertices = mesh.vertices;
+                var matrix = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
+                for (var i = 0; i < vertices.Length && i < weights.Length; i++)
+                {
+                    if (weights[i].boneIndex0 != index || weights[i].weight0 < 0.5f)
+                        continue;
+                    var p = matrix.MultiplyPoint3x4(vertices[i]) - from;
+                    var along = Vector3.Dot(p, axis) / length;
+                    if (along < 0.1f || along > 0.9f)
+                        continue;
+                    var distance = (p - axis * Vector3.Dot(p, axis)).magnitude;
+                    (along < 0.5f ? nearKnee : nearAnkle).Add(distance);
+                }
+            }
+            Object.DestroyImmediate(mesh);
+            float P95(List<float> values, float fallback)
+            {
+                if (values.Count < 8)
+                    return fallback;
+                values.Sort();
+                return values[Mathf.Clamp(Mathf.RoundToInt(values.Count * 0.95f), 0, values.Count - 1)];
+            }
+            var knee = P95(nearKnee, 0.055f);
+            return (knee, P95(nearAnkle, knee * 0.8f));
+        }
+
+        /// <summary>A unit tube (radius 1, from y -0.5 to 0.5, open ends, 20 sides), saved once as an asset.</summary>
+        private static Mesh BandageMesh()
+        {
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(BandageMeshPath);
+            if (mesh != null)
+                return mesh;
+            const int sides = 20;
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var triangles = new List<int>();
+            for (var i = 0; i <= sides; i++)
+            {
+                var a = i * Mathf.PI * 2f / sides;
+                var n = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                vertices.Add(n + Vector3.up * -0.5f);
+                vertices.Add(n + Vector3.up * 0.5f);
+                normals.Add(n);
+                normals.Add(n);
+            }
+            for (var i = 0; i < sides; i++)
+            {
+                var b = i * 2;
+                triangles.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+            }
+            mesh = new Mesh { name = "BandageTube" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, BandageMeshPath);
+            return mesh;
+        }
+
+        /// <summary>Gives the tube its two radii (top = knee side, bottom = ankle side) as its own mesh asset.</summary>
+        private static void SetTaper(MeshFilter filter, float kneeRadius, float ankleRadius)
+        {
+            var source = filter.sharedMesh;
+            var mesh = Object.Instantiate(source);
+            mesh.name = "BandageTube_Fitted";
+            var vertices = mesh.vertices;
+            for (var i = 0; i < vertices.Length; i++)
+            {
+                // y -0.5 is the knee end: the tube points from the shin bone (knee) to the foot along its local +y... the root
+                // is turned so +y points to the foot, so y -0.5 lies at the knee.
+                var r = vertices[i].y < 0f ? kneeRadius : ankleRadius;
+                vertices[i] = new Vector3(vertices[i].x * r, vertices[i].y, vertices[i].z * r);
+            }
+            mesh.vertices = vertices;
+            mesh.RecalculateBounds();
+            var path = ArtFolder + "/BandageTube_Fitted.asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            filter.sharedMesh = mesh;
         }
 
         /// <summary>

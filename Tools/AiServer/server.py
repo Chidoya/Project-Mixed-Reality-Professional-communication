@@ -218,11 +218,16 @@ def scenario_meta(scenario_id: str, day: str = "none", avoid_worry: str = ""):
 
 @app.post("/session/{session_id}/event")
 def session_event(session_id: str, req: EventRequest):
-    """A non-verbal action from Unity (no speech, no reply): only the effect from the scenario's "events"."""
+    """A non-verbal action from Unity: the effect from the scenario's "events", logged like a turn; an event with
+    "reactions" (bedside-actions) also returns a short reaction line with the character's voice."""
     session = get_session(session_id)
     with session.lock:
         try:
-            return engine.apply_event(session, req.event)
+            result = engine.apply_event(session, req.event)
+            if result.get("reply"):  # bedside-actions: a short reaction with his voice (not stored in the log)
+                result = dict(result)
+                result["audio_wav_base64"], result["tts_ms"] = speak(result["reply"], result["band"], session)
+            return result
         except KeyError:
             raise HTTPException(404, f"unknown event {req.event} for scenario {session.scenario.id}")
         except SessionEndedError as exc:

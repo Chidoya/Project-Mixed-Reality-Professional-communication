@@ -1,0 +1,121 @@
+using ProCommVR.Hospital.AiTalk;
+using ProCommVR.Hospital.PatientPov;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+
+namespace ProCommVR.Hospital.BedsideActions.Editor
+{
+    /// <summary>
+    /// bedside-actions: builds the two actions at the bed of a U-ward room (Prototype1, room 1A) and the
+    /// <see cref="BedsideActions"/> that unlocks them when the AI patient accepts an offer:
+    /// <list type="bullet">
+    /// <item>give_water: a small cart at the foot of the bed (on the free side) with a jug and a cup to grab;</item>
+    /// <item>sit_up: a "Help him sit up" button above the foot of the bed and the spot on the mattress edge where he sits.</item>
+    /// </list>
+    /// Called from LiamPrototype1Setup. Measured from the room (bed, Anchor_Laying), no fixed coordinates.
+    /// </summary>
+    public static class BedsideActionsSetup
+    {
+        private const string LogPrefix = "[BedsideActions] ";
+
+        public static BedsideActions AddToRoom(Transform room, AiNpc npc)
+        {
+            var bed = room.Find("Furniture/Bed") ?? throw new System.InvalidOperationException($"{LogPrefix}{room.name} has no Furniture/Bed.");
+            var laying = room.Find("Anchor_Laying") ?? throw new System.InvalidOperationException($"{LogPrefix}{room.name} has no Anchor_Laying.");
+            var forward = Flat(room.forward);
+            var right = Vector3.Cross(Vector3.up, forward);
+            var bounds = ProCommVR.Editor.Scenario01SceneBuilder.TightBounds(bed.gameObject);
+            var length = Mathf.Abs(Vector3.Dot(bounds.size, forward));
+            var halfWidth = Mathf.Abs(Vector3.Dot(bounds.extents, right));
+            var floor = room.position.y;
+            var mattress = laying.position.y;
+            var center = new Vector3(bounds.center.x, floor, bounds.center.z);
+
+            var root = new GameObject($"Bedside Actions ({room.name})");
+            root.transform.SetParent(room, true);
+
+            // ---- give_water: the cart and the cup ----
+            var cart = new GameObject("Water Cart").transform;
+            cart.SetParent(root.transform, false);
+            cart.SetPositionAndRotation(center - forward * (length * 0.32f) + right * (halfWidth + 0.42f), Quaternion.LookRotation(forward));
+            var metal = PatientDayCluesSetup.MaterialOf("CartMetal", new Color(0.78f, 0.8f, 0.82f), 0.5f);
+            const float top = 0.8f;
+            PatientDayCluesSetup.Part("Top", cart, new Vector3(0f, top, 0f), new Vector3(0.42f, 0.03f, 0.5f), metal);
+            PatientDayCluesSetup.Part("Shelf", cart, new Vector3(0f, 0.25f, 0f), new Vector3(0.42f, 0.02f, 0.5f), metal);
+            foreach (var (x, z) in new[] { (-0.19f, -0.23f), (0.19f, -0.23f), (-0.19f, 0.23f), (0.19f, 0.23f) })
+                PatientDayCluesSetup.Part("Leg", cart, new Vector3(x, top / 2f, z), new Vector3(0.025f, top, 0.025f), metal);
+            var glass = PatientDayCluesSetup.MaterialOf("Glass", new Color(0.82f, 0.9f, 0.95f), 0.9f);
+            var water = PatientDayCluesSetup.MaterialOf("Water", new Color(0.55f, 0.75f, 0.9f), 0.9f);
+            PatientDayCluesSetup.Cylinder("Jug", cart, new Vector3(-0.1f, top + 0.1f, 0.12f), new Vector3(0.11f, 0.18f, 0.11f), glass);
+
+            var cup = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            cup.name = "Water Cup (grab when he said yes)";
+            cup.transform.SetParent(cart, false);
+            cup.transform.localPosition = new Vector3(0.08f, top + 0.065f, -0.05f);
+            cup.transform.localScale = new Vector3(0.075f, 0.05f, 0.075f); // 10 cm high
+            var cupRenderer = cup.GetComponent<Renderer>();
+            cupRenderer.sharedMaterial = glass;
+            cupRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            var inside = PatientDayCluesSetup.Cylinder("Water", cup.transform, new Vector3(0f, 0.6f, 0f), new Vector3(0.9f, 0.05f, 0.9f), water);
+            inside.localScale = new Vector3(0.9f, 0.02f, 0.9f);
+            var body = cup.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            var grab = cup.AddComponent<XRGrabInteractable>();
+            grab.movementType = XRBaseInteractable.MovementType.Kinematic;
+            grab.throwOnDetach = false;
+            grab.enabled = false;
+            var hint = PatientDayCluesSetup.Cylinder("Hint (you may take it)", cart, new Vector3(0.08f, top + 0.017f, -0.05f),
+                new Vector3(0.14f, 0.004f, 0.14f), PatientDayCluesSetup.EmissiveOf("CupHint", new Color(0.5f, 0.85f, 1f), 1.5f)).gameObject;
+            hint.SetActive(false);
+            var animator = npc.GetComponentInChildren<Animator>();
+            var hand = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            if (hand == null)
+                Debug.LogWarning($"{LogPrefix}{npc.name} has no right hand bone: the cup cannot be given.");
+            var waterCup = cup.AddComponent<WaterCup>();
+            waterCup.Configure(hand, hint);
+
+            // ---- sit_up: the button above the foot of the bed and the spot on the mattress edge ----
+            var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            button.name = "Sit Up Button (shown when he said yes)";
+            button.transform.SetParent(root.transform, false);
+            var buttonAt = center - forward * (length / 2f - 0.05f) + Vector3.up * (mattress - floor + 0.85f);
+            button.transform.SetPositionAndRotation(buttonAt, Quaternion.LookRotation(forward));
+            button.transform.localScale = new Vector3(0.5f, 0.16f, 0.02f);
+            var buttonRenderer = button.GetComponent<Renderer>();
+            buttonRenderer.sharedMaterial = PatientDayCluesSetup.MaterialOf("ActionButton", new Color(0.1f, 0.35f, 0.75f));
+            buttonRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            button.AddComponent<XRSimpleInteractable>();
+            var label = new GameObject("Sit Up Label").AddComponent<TextMeshPro>();
+            label.transform.SetParent(root.transform, false);
+            // TextMeshPro is read from its back side: forward points away from the reader (who stands at the foot).
+            label.transform.SetPositionAndRotation(buttonAt - forward * 0.015f, Quaternion.LookRotation(forward));
+            label.rectTransform.sizeDelta = new Vector2(0.48f, 0.15f);
+            label.fontSize = 0.45f;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = Color.white;
+            var sitSpot = new GameObject("Sit Up Spot (hips, facing out)").transform;
+            sitSpot.SetParent(root.transform, false);
+            // On the nightstand side (the chair and the cart are on the other side), facing out: his legs hang beside the bed.
+            sitSpot.SetPositionAndRotation(new Vector3(center.x, mattress, center.z) - forward * (length * 0.08f) - right * (halfWidth - 0.2f),
+                Quaternion.LookRotation(-right));
+            var sitUp = button.AddComponent<SitUpAction>();
+            sitUp.Configure(npc, npc.transform, sitSpot, label);
+
+            var actions = root.AddComponent<BedsideActions>();
+            actions.Configure(npc, new[]
+            {
+                new BedsideActions.Binding { Action = "give_water", Event = "gave_water", Target = waterCup },
+                new BedsideActions.Binding { Action = "sit_up", Event = "helped_sit_up", Target = sitUp },
+            });
+            EditorUtility.SetDirty(actions);
+            Debug.Log($"{LogPrefix}cart with a cup and a sit-up button in {room.name} (hand: {(hand != null ? hand.name : "none")}).");
+            return actions;
+        }
+
+        private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z).normalized;
+    }
+}
