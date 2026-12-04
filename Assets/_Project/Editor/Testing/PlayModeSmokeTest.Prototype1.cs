@@ -5,6 +5,7 @@ using ProCommVR.Emotions;
 using ProCommVR.Hospital.AiTalk;
 using ProCommVR.Player;
 using ProCommVR.Pov;
+using ProCommVR.Session;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEngine;
@@ -81,6 +82,23 @@ namespace ProCommVR.Editor.Testing
                 lobbyClipboard.Take();
             }
 
+            // ---- The mode at the start: the panel is shown, the computer refuses until a mode is chosen ----
+            var modeMenu = Object.FindAnyObjectByType<SessionModeMenu>();
+            Check(modeMenu != null && modeMenu.IsShown && modeMenu.Mode != null && !modeMenu.Mode.IsChosen,
+                "the game starts with the mode panel and no mode chosen");
+            startButton.Press();
+            yield return null;
+            Check(shift.Stage == AiShift.ShiftStage.Lobby && startButton.LabelText.Contains("Choose a mode"),
+                $"before a mode is chosen the computer does not start the shift ({shift.Stage}, '{startButton.LabelText}')");
+            var regularButton = Object.FindObjectsByType<SessionModeButton>(FindObjectsSortMode.None).FirstOrDefault(b => b.Mode == SessionModeKind.Regular);
+            Check(regularButton != null, "the panel has a Regular mode button");
+            if (regularButton != null)
+                regularButton.Press();
+            yield return null;
+            Check(modeMenu != null && !modeMenu.IsShown && modeMenu.Mode.Current == SessionModeKind.Regular,
+                "Regular mode: the panel is gone");
+            Check(lobbyClipboard != null && lobbyClipboard.PageCount == 3 && !lobbyClipboard.DevMode, "Regular mode: no Dev page on the clipboard");
+
             // Before the start nothing runs, also next to the patient.
             flow.Teleport(patientSpot);
             yield return 4f;
@@ -102,8 +120,23 @@ namespace ProCommVR.Editor.Testing
             if (!bridge.IsPlaying)
                 yield break;
             Check(flow.Current == PrototypeFlow.Stage.Talking, $"the flow is in the conversation ({flow.Current})");
+            // Whose turn it is, at the top of the view: Speaking during the opening line, then Listening.
+            var talkStatus = Object.FindAnyObjectByType<TalkStatusHud>();
+            Check(talkStatus != null && talkStatus.IsVisible, "the talk status HUD is visible during the conversation");
+            var speakWait = EditorApplication.timeSinceStartup + 20f;
+            while (!npc.IsSpeaking && EditorApplication.timeSinceStartup < speakWait)
+                yield return null;
+            yield return 0.4f;
+            if (talkStatus != null && npc.IsSpeaking)
+                Check(talkStatus.Shown == TalkState.Speaking && talkStatus.Word == "Speaking",
+                    $"while the patient speaks the HUD shows Speaking ({talkStatus.Shown})");
             while (npc.IsSpeaking)
                 yield return null;
+            yield return 1.5f;
+            // In batchmode there may be no microphone: then Microphone off is the right state.
+            if (talkStatus != null)
+                Check(talkStatus.Shown == TalkState.Listening || talkStatus.Shown == TalkState.MicrophoneOff,
+                    $"after the patient's line the HUD shows Listening (or Microphone off without a microphone: {talkStatus.Shown})");
             Check(Mathf.Approximately(reputation.Value, npc.Trust), $"the trust follows the AI server ({reputation.Value} = {npc.Trust})");
             Check(reputation.Value < reputation.LowThreshold, $"the disappointed patient starts with low trust ({reputation.Value})");
             yield return holder.BlendSeconds + 0.3f;
@@ -141,8 +174,13 @@ namespace ProCommVR.Editor.Testing
                 Check(sent > 0.5f && Mathf.Abs(sent - opening.Length / (float)openingRate) < 1.2f,
                     $"after the silence the sentence is sent by itself ({sent:0.0} s of {opening.Length / (float)openingRate:0.0} s)");
                 var replyWait = EditorApplication.timeSinceStartup + 120f;
+                var sawThinking = false;
                 while (turns == 0 && EditorApplication.timeSinceStartup < replyWait)
+                {
+                    sawThinking |= talkStatus != null && talkStatus.Shown == TalkState.Thinking;
                     yield return null;
+                }
+                Check(sawThinking, "after a sent sentence the talk status HUD shows Thinking until the answer");
                 Check(turns > 0, $"the AI hears the hands-free sentence (heard: \"{npc.LastTurn?.transcript}\", reply: \"{npc.LastTurn?.reply}\")");
                 while (npc.IsSpeaking || npc.Busy)
                     yield return null;
@@ -197,6 +235,14 @@ namespace ProCommVR.Editor.Testing
                     yield return step;
                 yield return 1.2f;
                 Check(hud.IsShown && hud.Reputation == reputation, "the HUD shows, with the trust meter");
+                if (talkStatus != null)
+                {
+                    var eye = origin.Camera.transform.position;
+                    var apart = Vector3.Angle(talkStatus.transform.position - eye, hud.transform.position - eye);
+                    Check(talkStatus.IsVisible && apart > 15f,
+                        $"in the patient view the talk status HUD is still visible, apart from the emotion HUD ({apart:0} degrees)");
+                    Screenshot("prototype1-patient-view-talk-status");
+                }
                 Check(Mathf.Abs(hud.TrustShown - reputation.Value) < 1f && hud.TrustText == Mathf.RoundToInt(reputation.Value).ToString(),
                     $"the trust meter shows the trust ({hud.TrustText}, {reputation.Value})");
                 // What the last sentence did: an arrow next to Trust (and the dominant emotion).
@@ -362,6 +408,7 @@ namespace ProCommVR.Editor.Testing
             while (flow.Current != PrototypeFlow.Stage.Debrief && EditorApplication.timeSinceStartup < doctorWait)
                 yield return null;
             Check(flow.Current == PrototypeFlow.Stage.Debrief, $"after the conversation the player goes to the doctor ({flow.Current})");
+            Check(talkStatus == null || !talkStatus.IsVisible, "at the doctor the talk status HUD is hidden");
             Check(progressBar == null || Mathf.Approximately(progressBar.Progress, 1f), "the conversation bar is full at the end");
             var camera = origin.Camera.transform.position;
             Check(Vector3.Distance(Flat(camera), Flat(doctorSpot.position)) < 0.3f, $"the player stands in front of the doctor ({camera})");
@@ -387,6 +434,8 @@ namespace ProCommVR.Editor.Testing
             Check(pov.SwitchesThisConversation == 0, $"a new conversation has a fresh switch count ({pov.SwitchesThisConversation})");
             Check(shift.Stage == AiShift.ShiftStage.Running && shift.StatusName(0) == "In progress" && GameObject.Find("Shift Report") == null,
                 $"Try again: the task is in progress again ({shift.StatusName(0)})");
+            Check(modeMenu != null && !modeMenu.IsShown && modeMenu.Mode.Current == SessionModeKind.Regular && lobbyClipboard.PageCount == 3,
+                "Try again keeps the mode: still Regular, no panel, no Dev page");
             while (npc.IsSpeaking || npc.Busy)
                 yield return null;
 

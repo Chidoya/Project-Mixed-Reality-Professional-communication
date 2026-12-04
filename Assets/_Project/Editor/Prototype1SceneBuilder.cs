@@ -7,6 +7,7 @@ using ProCommVR.Hospital;
 using ProCommVR.Hospital.AiTalk;
 using ProCommVR.Pov;
 using ProCommVR.Scenarios;
+using ProCommVR.Session;
 using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEditor;
@@ -230,7 +231,6 @@ namespace ProCommVR.Editor
             serializedFlow.FindProperty("_doctorBubble").objectReferenceValue = doctorBubble;
             serializedFlow.FindProperty("_briefingSign").objectReferenceValue = briefing;
             serializedFlow.FindProperty("_talkHint").objectReferenceValue = talkHint;
-            serializedFlow.FindProperty("_voice").objectReferenceValue = voice;
             // Critical error or escalated: a black screen with what happened, then the doctor.
             var endingCard = new GameObject("Ending Card").AddComponent<EndingCard>();
             endingCard.transform.SetParent(prototype, false);
@@ -239,6 +239,8 @@ namespace ProCommVR.Editor
             serializedFlow.FindProperty("_endingCard").objectReferenceValue = endingCard;
             serializedFlow.FindProperty("_waitForShiftStart").boolValue = true; // nothing runs before the shift starts
             serializedFlow.ApplyModifiedPropertiesWithoutUndo();
+            // Whose turn it is, at the top of the view during the conversation (nurse and patient view).
+            TalkStatusHudSetup.AddToScene(prototype, flow, npc, voice, origin.Camera);
 
             // ---- The shift: one task (data in the inspector of AiShift), started at the reception desk ----
             var doorTask = CreateSign(signs, "Door Task Sign",
@@ -287,11 +289,84 @@ namespace ProCommVR.Editor
             serializedButton.FindProperty("_label").objectReferenceValue = buttonLabel;
             serializedButton.ApplyModifiedPropertiesWithoutUndo();
 
+            // The mode at the start of the game: Regular or Dev (Dev adds the Dev page to the clipboard). Until a mode is
+            // chosen the computer refuses to start the shift.
+            var sessionMode = new GameObject("Session Mode").AddComponent<SessionMode>();
+            sessionMode.transform.SetParent(prototype, false);
+            Set(devClipboard, "_sessionMode", sessionMode);
+            Set(button, "_sessionMode", sessionMode);
+            BuildModeMenu(prototype, sessionMode, start);
+
             ProCommVR.Hospital.Prototype1.Editor.LiamPrototype1Setup.AddToScene(prototype); // Liam: patient X with the infected leg, patient POV plus, doctor-led debrief
 
             // Saved under a new path, last in the Build Settings: a headset build still starts with the shift.
             ScenarioTestSceneBuilder.SaveSceneInBuild(scene, ScenePath);
             Debug.Log($"{LogPrefix}built. Start {start.position}, conversation spot {patientSpotPoint}, doctor spot {doctorSpot.position}.");
+        }
+
+        // ---- The mode panel at the start ----------------------------------------------------------------------------
+
+        /// <summary>
+        /// The panel with Regular mode and Dev mode, in front of the player at the start spot (between the player and the
+        /// shift computer, so the computer is only reachable after the choice). Placed from the start spot, not with fixed
+        /// coordinates. Hidden by <see cref="SessionModeMenu"/> after the choice.
+        /// </summary>
+        private static SessionModeMenu BuildModeMenu(Transform prototype, SessionMode mode, Transform start)
+        {
+            var forward = Flat(start.forward).normalized;
+            var right = Vector3.Cross(Vector3.up, forward);
+            var center = start.position + forward * 0.7f + Vector3.up * 1.5f;
+
+            var menu = new GameObject("Mode Menu (start)").AddComponent<SessionModeMenu>();
+            menu.transform.SetParent(prototype, false);
+            var panel = new GameObject("Panel").transform;
+            panel.SetParent(menu.transform, false);
+
+            var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            board.name = "Board";
+            Object.DestroyImmediate(board.GetComponent<Collider>()); // only the buttons catch the laser
+            board.transform.SetParent(panel, false);
+            board.transform.SetPositionAndRotation(center + forward * 0.02f, Quaternion.LookRotation(forward));
+            board.transform.localScale = new Vector3(0.92f, 0.5f, 0.01f);
+            board.GetComponent<MeshRenderer>().sharedMaterial = SignMaterial();
+
+            var title = CreateSign(panel, "Title", "", center + Vector3.up * 0.1f, forward, 0.84f);
+            title.fontSize = 0.3f;
+            title.rectTransform.sizeDelta = new Vector2(0.84f, 0.26f);
+
+            var regular = ModeButton(panel, menu, SessionModeKind.Regular, center - Vector3.up * 0.14f - right * 0.21f, forward);
+            var dev = ModeButton(panel, menu, SessionModeKind.Dev, center - Vector3.up * 0.14f + right * 0.21f, forward);
+
+            var serialized = new SerializedObject(menu);
+            serialized.FindProperty("_mode").objectReferenceValue = mode;
+            serialized.FindProperty("_panel").objectReferenceValue = panel.gameObject;
+            serialized.FindProperty("_title").objectReferenceValue = title;
+            serialized.FindProperty("_regularLabel").objectReferenceValue = regular;
+            serialized.FindProperty("_devLabel").objectReferenceValue = dev;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return menu;
+        }
+
+        /// <summary>One mode button: a block that catches the laser, with its label in front of it.</summary>
+        private static TextMeshPro ModeButton(Transform panel, SessionModeMenu menu, SessionModeKind kind, Vector3 position, Vector3 forward)
+        {
+            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = $"{kind} Mode Button";
+            block.transform.SetParent(panel, false);
+            block.transform.SetPositionAndRotation(position - forward * 0.01f, Quaternion.LookRotation(forward));
+            block.transform.localScale = new Vector3(0.36f, 0.12f, 0.03f);
+            block.GetComponent<MeshRenderer>().sharedMaterial = SignMaterial();
+            block.AddComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>();
+            var button = block.AddComponent<SessionModeButton>();
+            var label = CreateSign(panel, $"{kind} Mode Label", "", position - forward * 0.03f, forward, 0.34f);
+            label.fontSize = 0.36f;
+            label.rectTransform.sizeDelta = new Vector2(0.34f, 0.1f);
+            var serialized = new SerializedObject(button);
+            serialized.FindProperty("_menu").objectReferenceValue = menu;
+            serialized.FindProperty("_mode").enumValueIndex = (int)kind;
+            serialized.FindProperty("_label").objectReferenceValue = label;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return label;
         }
 
         // ---- Effects of the patient view in room 1A ----------------------------------------------------------------

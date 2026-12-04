@@ -16,7 +16,9 @@ namespace ProCommVR.Testing
     /// <item>Case and Guide: the briefing and the hints per patient state, from the scenario file (<see cref="ScenarioBriefing"/>).</item>
     /// <item>Tasks: a template for the tasks of the shift (the text is in the inspector, no code).</item>
     /// <item>Dev: the patient's emotion (Joy, Anger, Fear, Sadness, Neutral), a slider for the trust (0 to 100),
-    /// "AI drives" (the AI turns change emotion and trust again) and a restart of the conversation.</item>
+    /// "AI drives" (the AI turns change emotion and trust again) and a restart of the conversation. Only in dev mode:
+    /// when Dev mode is chosen at the start of the game (<see cref="ProCommVR.Session.SessionMode"/>), or, in a scene
+    /// without a session mode, with Dev Mode in the inspector.</item>
     /// </list>
     /// A dev control holds its value: the AI turns no longer overwrite it (<see cref="AiPatientBridge.HoldEmotions"/>,
     /// <see cref="AiPatientBridge.HoldTrust"/>) until "AI drives" is pressed.
@@ -78,14 +80,19 @@ namespace ProCommVR.Testing
         [SerializeField] private ProCommVR.AiTalk.VoiceActivityTalk _voice;
         [SerializeField] private TMP_Text _micLabel;
 
-        [Tooltip("Dev: show the Dev page (emotion, trust, mic). Off: the nurse never sees the trust or the emotion on the " +
-                 "clipboard, only in the patient view. The page must be the last one.")]
+        [Tooltip("The mode chosen at the start of the game (Prototype1). Set: the Dev page is added when Dev mode is " +
+                 "chosen, and Dev Mode below is ignored. Empty (test scenes): Dev Mode below decides.")]
+        [SerializeField] private ProCommVR.Session.SessionMode _sessionMode;
+
+        [Tooltip("Only without a Session Mode: show the Dev page (emotion, trust, mic). Off: the nurse never sees the " +
+                 "trust or the emotion on the clipboard, only in the patient view. The page must be the last one.")]
         [SerializeField] private bool _devMode;
 
         [Tooltip("In the left hand from the start (else on the desk in the lobby).")]
         [SerializeField] private bool _startInHand = true;
 
         private int _page;
+        private GameObject _devPage; // the Dev page while it is not one of the pages (no dev mode yet)
         private Transform _homeParent;
         private Vector3 _homePosition;
         private Quaternion _homeRotation;
@@ -103,10 +110,13 @@ namespace ProCommVR.Testing
             if (_tasksBody != null)
                 _tasksBody.text = _tasksText;
             ShowBriefing();
-            // Without dev mode the Dev page is not one of the pages.
-            if (!_devMode && _pages.Length > 0 && _pages[_pages.Length - 1] != null && _pages[_pages.Length - 1].name.Contains("Dev"))
+            // The Dev page (the last one) is only one of the pages in dev mode. With a session mode it waits for the
+            // choice at the start of the game (OnModeChosen); without one, Dev Mode in the inspector decides.
+            if (_pages.Length > 0 && _pages[_pages.Length - 1] != null && _pages[_pages.Length - 1].name.Contains("Dev")
+                && (_sessionMode != null ? !_sessionMode.IsDev : !_devMode))
             {
-                _pages[_pages.Length - 1].SetActive(false);
+                _devPage = _pages[_pages.Length - 1];
+                _devPage.SetActive(false);
                 System.Array.Resize(ref _pages, _pages.Length - 1);
             }
             if (_trustSlider != null)
@@ -118,6 +128,16 @@ namespace ProCommVR.Testing
             }
             ShowPage(0);
             UpdateCarryLabel();
+            // Listen from Awake to OnDestroy, not only while enabled: the clipboard hangs on the left controller, which
+            // is switched off while it is not tracked, and the choice must not be missed then.
+            if (_sessionMode != null)
+                _sessionMode.Chosen += OnModeChosen;
+        }
+
+        private void OnDestroy()
+        {
+            if (_sessionMode != null)
+                _sessionMode.Chosen -= OnModeChosen;
         }
 
         private void Start()
@@ -142,6 +162,23 @@ namespace ProCommVR.Testing
             _carryAction.Disable();
             if (_pov != null)
                 _pov.PovChanged -= OnPovChanged;
+        }
+
+        private void OnModeChosen(ProCommVR.Session.SessionModeKind mode)
+        {
+            if (mode == ProCommVR.Session.SessionModeKind.Dev)
+                AddDevPage();
+        }
+
+        /// <summary>Dev mode was chosen: the Dev page becomes the last page (the current page stays open).</summary>
+        private void AddDevPage()
+        {
+            if (_devPage == null)
+                return;
+            System.Array.Resize(ref _pages, _pages.Length + 1);
+            _pages[_pages.Length - 1] = _devPage;
+            _devPage = null;
+            ShowPage(_page);
         }
 
         private object _shownMeta;
@@ -174,7 +211,8 @@ namespace ProCommVR.Testing
         }
 
         public string TasksText => _tasksBody != null ? _tasksBody.text : _tasksText;
-        public bool DevMode => _devMode;
+        /// <summary>The Dev page is one of the pages (Dev mode chosen, or Dev Mode in the inspector without a session mode).</summary>
+        public bool DevMode => _sessionMode != null ? _sessionMode.IsDev : _devMode;
         public string PageName(int page) => page >= 0 && page < _pageNames.Length ? _pageNames[page] : "";
 
         private void OnCarryPressed(InputAction.CallbackContext context) => ToggleCarry();
