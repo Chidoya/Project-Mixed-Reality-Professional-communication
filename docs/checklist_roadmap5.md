@@ -92,6 +92,13 @@ Met `Force Day` bv. `sad+fine+dog`, `sad+fine+wife_dementia`, `afraid+fine+losin
 - [ ] Nabespreking: geen tekstballon voor de dokter (je ziet haar), geen slotkaart "Saturday, 3 pm".
 - [ ] Praat met een korte pauze midden in een zin: de zin wordt niet meer halverwege afgeknipt (1,5 s stilte).
 
+## 4e. Het patiëntendossier (change `patient-file-page`)
+
+- [ ] Na de pagina Case volgt **Patient**: diagnose, behandeling, wonde, verloop (CRP), plan, mobiliteit, allergieën.
+- [ ] Onderaan staat de status van vanochtend; met `Force Day` `sad+high_pain+dog` staat er pijn 7/10, met `...+nauseous+...`
+      misselijkheid. Het dossier verraadt nooit de zorg (geen hond, vrouw, broer of kleindochter).
+- [ ] De tekst is goed leesbaar in de headset (anders minder regels).
+
 ## 5. Try again
 
 - [ ] Na de nabespreking Try again: een nieuwe dag, met een andere zorg dan net (en meestal een andere stemming).

@@ -1887,3 +1887,17 @@ verjaardagsverhaal, en waren daardoor ook een hint.
 
 Tests: EditMode `ProCommVR.Hospital.PatientPov.Tests.InnerVoiceWorryTests`; `RunScenario1Patient` controleert dat de props
 weg zijn en de gedachten per zorg er zijn; de debrieftests dat er geen slotkaart en geen ondertitel is.
+
+## 29. Het patiëntendossier op het klembord (Liam, change `patient-file-page`)
+
+Na "Case" heeft het klembord een pagina **Patient**: het dossier in vaktaal (diagnose cellulitis rechteronderbeen,
+behandeling IV flucloxacilline, wonde, verloop met CRP en koorts, plan, mobiliteit, allergieën) en de status van vanochtend
+van de geloten dag (parameters, pijn, misselijkheid). Waarden zijn fictief, door Claude geschreven, na te lezen door de
+inhoudsexpert. Het dossier noemt nooit de verborgen zorg of het beroep van de dag.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `chart`, `days.bodies.*.chart_lines` | `Tools/AiServer/scenarios/disappointed_patient.json` | De tekst. `with_day` voegt de status van vandaag toe, de meta stuurt `chart` (`title`, `text`) |
+| `AiScenarioMeta.chart` | `Assets/Hospital/Scripts/AiTalk/AiTalkData.cs` | Het dossier in Unity |
+| `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Toont `ScenarioBriefing.Meta.chart`, volgt een nieuwe dag |
+| `PatientFilePageSetup` | `Assets/Hospital/Editor/AiTalk/` | Kopieert de pagina Case van Jalils klembord en voegt ze in na Case (Tasks, Case, Patient, Guide, Dev). Vanuit `LiamPrototype1Setup` |
