@@ -63,7 +63,7 @@ namespace ProCommVR.Editor.Testing
             var overlaps = Physics.OverlapBox(panelBounds.center, panelBounds.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)
                 .Where(c => !c.transform.IsChildOf(menu.transform)).Select(c => c.name).ToArray();
             Check(overlaps.Length == 0, $"the panel overlaps nothing in the lobby ({string.Join(", ", overlaps)})");
-            Check(clipboard.PageCount == 3 && !clipboard.DevMode, $"before the choice the clipboard has no Dev page ({clipboard.PageCount} pages)");
+            Check(clipboard.PageCount == 4 && !clipboard.DevMode, $"before the choice the clipboard has no Dev page ({clipboard.PageCount} pages)");
             Screenshot("prototype1-mode-panel");
             startButton.Press();
             yield return null;
@@ -75,14 +75,14 @@ namespace ProCommVR.Editor.Testing
             buttons.First(b => b.Mode == SessionModeKind.Dev).Press();
             yield return null;
             Check(!menu.IsShown && menu.Mode.Current == SessionModeKind.Dev, "Dev mode: the panel is gone");
-            Check(clipboard.DevMode && clipboard.PageCount == 4 && clipboard.PageName(3) == "Dev" && clipboard.Page == 0,
+            Check(clipboard.DevMode && clipboard.PageCount == 5 && clipboard.PageName(4) == "Dev" && clipboard.Page == 0,
                 $"Dev mode: the Dev page is the last page and the open page stays ({clipboard.PageCount} pages, page {clipboard.Page})");
             menu.Choose(SessionModeKind.Regular);
             yield return null;
-            Check(menu.Mode.Current == SessionModeKind.Dev && clipboard.PageCount == 4, "a second choice is refused: the mode holds for the run");
+            Check(menu.Mode.Current == SessionModeKind.Dev && clipboard.PageCount == 5, "a second choice is refused: the mode holds for the run");
 
             // A Dev emotion button changes the patient's emotion.
-            clipboard.ShowPage(3);
+            clipboard.ShowPage(4);
             clipboard.ShowAnger();
             yield return holder.BlendSeconds + 0.3f;
             Check(holder.Dominant == Emotion.Anger, $"the Dev page's Anger button makes the patient angry ({holder.Dominant})");
@@ -94,7 +94,8 @@ namespace ProCommVR.Editor.Testing
             Check(!progressBar.IsVisible, "Dev mode: the nurse view still shows no progress bar");
             Check(!hud.IsShown && !hud.IsCanvasOn, "Dev mode: the nurse view still shows no HUD");
 
-            // After the choice the computer starts the shift.
+            // After the choice (and a name, nurse-name-entry) the computer starts the shift.
+            ProCommVR.Hospital.AiTalk.NurseName.Set("Tester");
             startButton.Press();
             yield return null;
             Check(shift.Stage == AiShift.ShiftStage.Running && shift.StatusName(0) == "In progress",

@@ -67,7 +67,7 @@ namespace ProCommVR.Hospital.AiTalk
         public string StartRequestJson() => JsonUtility.ToJson(new AiStartRequest
         {
             scenario_id = _scenarioId,
-            nurse_name = _settings.nurseName,
+            nurse_name = NurseName.For(_settings), // nurse-name-entry: the name typed on the clipboard
             day = PatientDayState.DayToAsk(_scenarioId, _settings.forceDay),
             avoid_worry = PatientDayState.AvoidWorry(_scenarioId),
         });

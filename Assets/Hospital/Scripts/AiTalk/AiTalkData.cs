@@ -117,6 +117,8 @@ namespace ProCommVR.Hospital.AiTalk
     {
         public AiProgressMeta progress;
         public AiCaseMeta @case;
+        /// <summary>patient-file-page: het dossier van de patiënt (vaktaal) met de status van vandaag, voor het klembord.</summary>
+        public AiCaseMeta chart;
         public AiGuideHint[] guide;
         /// <summary>De geloten dag (enkel bij /scenarios/{id}/meta met ?day=...); leeg zonder "days".</summary>
         public AiDay day;

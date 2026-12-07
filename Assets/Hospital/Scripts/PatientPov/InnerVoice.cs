@@ -1,5 +1,6 @@
 using System.Collections;
 using ProCommVR.Emotions;
+using ProCommVR.Hospital.AiTalk;
 using ProCommVR.Pov;
 using ProCommVR.Scenarios;
 using TMPro;
@@ -10,7 +11,8 @@ namespace ProCommVR.Hospital.PatientPov
     /// <summary>
     /// When the player steps into the patient's head (PovChanged(Patient)), the patient whispers one thought for his
     /// dominant emotion, after the fade: 2D, a little quieter than the dialogue, with an italic subtitle under the emotion
-    /// HUD that fades after the clip. Each thought plays at most once per conversation (a new conversation resets it).
+    /// HUD that fades after the clip. Each thought plays at most once per conversation (a new conversation or a new day
+    /// resets it). patient-view-follows-day: the thought belongs to the hidden worry of the day (<see cref="PatientDayState"/>).
     /// </summary>
     public class InnerVoice : MonoBehaviour
     {
@@ -18,6 +20,8 @@ namespace ProCommVR.Hospital.PatientPov
         [SerializeField] private PovController _pov;
         [SerializeField] private InnerVoiceLines _lines;
         [SerializeField] private AudioSource _source;
+        [Tooltip("The scenario whose day decides the thoughts (PatientDayState).")]
+        [SerializeField] private string _scenarioId = "disappointed_patient";
 
         [Header("Subtitle")]
         [SerializeField] private CanvasGroup _subtitle;
@@ -52,7 +56,17 @@ namespace ProCommVR.Hospital.PatientPov
             _presenter = _holder != null ? _holder.Presenter : null;
             if (_presenter != null)
                 _presenter.ScenarioStarted += OnScenarioStarted;
+            PatientDayState.DayChanged += OnDayChanged;
         }
+
+        private void OnDayChanged(string scenarioId, AiDay day)
+        {
+            if (scenarioId == _scenarioId)
+                OnScenarioStarted(null);
+        }
+
+        /// <summary>The worry of the current day ("" without a day).</summary>
+        public string Worry => PatientDayState.Get(_scenarioId)?.Worry ?? "";
 
         private void OnDisable()
         {
@@ -60,6 +74,7 @@ namespace ProCommVR.Hospital.PatientPov
                 _pov.PovChanged -= OnPovChanged;
             if (_presenter != null)
                 _presenter.ScenarioStarted -= OnScenarioStarted;
+            PatientDayState.DayChanged -= OnDayChanged;
             StopThought();
         }
 
@@ -88,7 +103,7 @@ namespace ProCommVR.Hospital.PatientPov
             var dominant = _holder.Dominant;
             if (!dominant.HasValue || _played[(int)dominant.Value])
                 yield break;
-            var line = _lines.Get(dominant.Value);
+            var line = _lines.Get(dominant.Value, Worry);
             if (line == null)
                 yield break;
             _played[(int)dominant.Value] = true;

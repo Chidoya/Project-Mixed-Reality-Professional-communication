@@ -107,6 +107,10 @@ namespace ProCommVR.Hospital.Debrief.Editor
             subtitleBubble.name = "Doctor Subtitle Bubble";
             subtitleBubble.SetActive(false);
             Set(speaker, "_subtitle", subtitleBubble.GetComponent<DialogueBubble>());
+            // patient-view-follows-day: the bubble hung between the player and the doctor; she is heard, not read.
+            var serializedSpeaker = new SerializedObject(speaker);
+            serializedSpeaker.FindProperty("_showSubtitle").boolValue = false;
+            serializedSpeaker.ApplyModifiedPropertiesWithoutUndo();
 
             // ---- The recorder on the patient ----
             var recorder = npc.GetComponent<ConversationRecorder>();
@@ -176,6 +180,8 @@ namespace ProCommVR.Hospital.Debrief.Editor
             d.FindProperty("_boardVisuals").objectReferenceValue = boardVisuals;
             d.FindProperty("_memory").objectReferenceValue = memory;
             d.FindProperty("_consequence").objectReferenceValue = consequence;
+            // patient-view-follows-day: no closing card in Prototype1 for now (it always showed the birthday).
+            d.FindProperty("_showConsequence").boolValue = false;
             var serializedPanel = new SerializedObject(panel);
             var retry = serializedPanel.FindProperty("_retryLabel").stringValue;
             var done = serializedPanel.FindProperty("_doneLabel").stringValue;

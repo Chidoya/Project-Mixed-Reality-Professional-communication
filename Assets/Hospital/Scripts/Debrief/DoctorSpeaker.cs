@@ -22,6 +22,8 @@ namespace ProCommVR.Hospital.Debrief
         [SerializeField] private AudioSource _voice;
         [Tooltip("The subtitle (an instance of the DialogueBubble prefab). Empty: no subtitle.")]
         [SerializeField] private DialogueBubble _subtitle;
+        [Tooltip("patient-view-follows-day: off in Prototype1, where the bubble hid the doctor. The text stays in CurrentText.")]
+        [SerializeField] private bool _showSubtitle = true;
         [Tooltip("Where the subtitle hangs. Empty: under her head, toward the player.")]
         [SerializeField] private Transform _subtitleAnchor;
         [SerializeField, Min(0.01f)] private float _secondsPerCharacter = 0.06f;
@@ -52,6 +54,7 @@ namespace ProCommVR.Hospital.Debrief
         public int LinesSaid { get; private set; }
         public AudioSource Voice => _voice;
         public DialogueBubble Subtitle => _subtitle;
+        public bool ShowsSubtitle => _showSubtitle;
         public HeadLookAt Look => _look;
         public FaceController Face => _face;
         public Transform Head => _head != null ? _head : transform;
@@ -159,7 +162,7 @@ namespace ProCommVR.Hospital.Debrief
 
         private void ShowSubtitle(string text)
         {
-            if (_subtitle == null)
+            if (_subtitle == null || !_showSubtitle)
                 return;
             _subtitle.gameObject.SetActive(true);
             _subtitle.SetClickable(false);

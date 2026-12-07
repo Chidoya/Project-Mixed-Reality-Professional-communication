@@ -28,7 +28,9 @@ NVIDIA-GPU maakt de spraakherkenning sneller (zonder GPU valt de server terug op
    (`ollama pull qwen3.5:4b` en een `.venv` met de requirements; Whisper en de stemmen van Piper worden bij de eerste
    start gedownload).
 2. Open het project in Unity en open `Assets/_Project/Scenes/Prototype1.unity`.
-3. Zet in `Assets/Hospital/Data/AiTalkSettings.asset` het veld **Nurse Name** op je eigen naam.
+3. Bij de start vraagt het klembord in je linkerhand je naam (laser en trigger op de toetsen, dan OK). De patiënt spreekt
+   je zo aan, en de shift start pas met een naam. **Nurse Name** in `Assets/Hospital/Data/AiTalkSettings.asset` geldt
+   enkel nog in testscenes zonder dat naamscherm.
 4. Druk op **Play**. Ollama en de AI-server starten vanzelf (`autoStartServerInEditor`); de eerste keer duurt het opwarmen
    even.
 

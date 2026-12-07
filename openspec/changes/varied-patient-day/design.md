@@ -76,6 +76,13 @@ other scenarios.
    field on `AiTalkSettings` (`Force Day`, empty = random).
 7. **Logging.** The session keeps `day` and `worry_discovered`; `transcript()` and the debrief result include it.
 
+8. **The birthday is only a worry (playtest 2026-12-07).** The base persona, facts, phases, bands and case lines no
+   longer push the granddaughter's birthday; on every day only one neutral fact (tier `asked`) knows it is her birthday
+   and that the card on the nightstand is from her, so a student who asks about the card gets an answer. The birthday
+   worry adds the rest (persona line, the call fact). The tone of speech moves from the base persona to each mood
+   (sad: slow and flat; afraid: quick, asking; angry: short and sharp). The `Today:` case line comes from the mood only
+   and names no worry. Unity props (card, photo, balloon) and the debrief texts stay as they are (D1 is out of scope).
+
 ## Risks / Trade-offs
 
 - [The 4B model plays the angry mood too hard (shouting, swearing)] → persona line "you never swear, you stay polite",

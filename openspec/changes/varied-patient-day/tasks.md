@@ -22,6 +22,12 @@
 - [x] 3.1 `openspec validate --all --strict` passes
 - [x] 3.2 Batchmode compile check without errors; say explicitly whether it was tested on the Quest 3 (expected: only Editor and Quest Link, AI server on the laptop)
 
+## 4. Playtest fix: the birthday only as a worry (2026-12-07)
+
+- [x] 4.1 `disappointed_patient.json`: remove the birthday from the base persona, facts, phases, bands, guide and the mood case lines, persona and phase goals; one neutral `asked` fact about the card; birthday worry gets its persona line and the call fact; tone of speech per mood; rubric item 5 texts neutral (birthday worry keeps the video call texts)
+- [x] 4.2 Tests: `test_engine_rules.py` checks that on a dog day no phase goal, band, persona line or always-fact names the granddaughter, and that an angry birthday day keeps the birthday worry; update `test_conversation_length.py` paths that relied on the birthday
+- [x] 4.3 Update `docs/checklist_roadmap5.md` (the birthday is no longer in the case) and `ARCHITECTURE.md` section 24
+
 ## Workflow follow-up
 
 - Update roadmap item 5 (Status, Change) and ask the content expert to review the day texts.

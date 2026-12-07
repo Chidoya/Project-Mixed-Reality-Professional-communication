@@ -41,7 +41,7 @@ namespace ProCommVR.AiTalk
         [Tooltip("Seconds of loud sound before it counts as speech (a click or a cough is shorter).")]
         [SerializeField, Range(0.05f, 0.5f)] private float _startSeconds = 0.15f;
         [Tooltip("Seconds of silence that end what the player says; then it is sent.")]
-        [SerializeField, Range(0.3f, 3f)] private float _endSilenceSeconds = 0.9f;
+        [SerializeField, Range(0.3f, 3f)] private float _endSilenceSeconds = 1.5f;
         [Tooltip("Seconds from before the speech that are sent too, so the first word is complete.")]
         [SerializeField, Range(0f, 1f)] private float _preRollSeconds = 0.4f;
         [Tooltip("Shorter speech is ignored.")]

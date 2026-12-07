@@ -157,21 +157,33 @@ about a scenario is in that file, no code change is needed for a new one:
 - `events`: non-verbal actions for `POST /session/{id}/event` (effect and optional label);
 - `rubric` (`scoring`, Dutch `feedback` per score, English `better_phrase`) and `debrief` settings;
 - `persona.mood`: the lines about how the character feels; a day can replace them;
-- `days` (optional): a different **day** per playthrough. `moods`, `bodies` and `worries`, each option with a `weight`
-  (default 1, 0 = never). One of each is drawn (`/scenarios/{id}/meta?day=random`), or forced (`day=angry+nauseous+dog`,
-  a part may be `random`); `avoid_worry` keeps Try again from drawing the same worry twice. What an option may set:
+- `days` (optional): a different **day** per playthrough. `moods`, `bodies`, `worries` and `persons`, each option with a
+  `weight` (default 1, 0 = never). One of each is drawn (`/scenarios/{id}/meta?day=random`), or forced
+  (`day=angry+nauseous+dog+baker`, a part may be `random`, a three-part day draws the person); `avoid_worry` keeps Try again from drawing the same worry twice. What an option may set:
   - mood: `opening`, `persona` (replaces `persona.mood`), `bands` (per band name: `instruction`, `allowed_emotions`),
     `phase_goals`, `label_effects` (`{label: {tension, trust}}`), `final_labels_any` (the labels that may end the last
     phase, plus the worry label), `case_today` (replaces the case line that starts with `<b>Today:</b>`), `rubric`
     (per item id: `criterion_nl`, `feedback`, `feedback_en`, `better_phrase`...);
-  - body: `persona` lines, `facts` (always known), `declines` (bedside actions he says no to);
+  - body: `persona` lines, `facts` (a string is always known, `{"text", "tier"}` uses that tier), `declines` (bedside
+    actions he says no to);
+  - person (`less-scripted-patient`): who he is today: `persona` lines (job, what he is proud of, how he talks) and
+    `facts` (tier `asked`), `known_names`, `stt_vocabulary`. Persons name no family: family belongs to the worries;
   - worry: `hint` (the one vague line before he tells it), `fact` (unlocked with the `worry` tier of `fact_tiers`:
     an open question or named emotion AND enough trust), `told_if_any` (words that show he told it), `help` and
-    `help_example` (fill in the description of the worry label, `helped_with_worry`), `known_names`, `stt_vocabulary`,
-    `label_effects`;
+    `help_example` (fill in the description of the worry label, `helped_with_worry`), `persona`, `facts`, `rubric`,
+    `known_names`, `stt_vocabulary`, `label_effects`;
   - every option: `night_notes` (shown on the clipboard under `night_notes_title`, never the mood word or the worry)
     and `room_clues` (ids of props Unity shows in the room).
   The session log and the debrief have `day`, `worry_discovered` and `worry_told` (turn numbers).
+- `fact_tiers` may use `unlock_when_student_said_any` (words the student said, e.g. `card`, `family`): Patient X only
+  talks about Emma's card when the student asks about it.
+- Against a fixed recipe (`less-scripted-patient`, all optional in `rules`):
+  - `repeat_factors` (e.g. `[1, 0.5, 0]`): the n-th turn with the same label gets that part of its helpful effect (less
+    tension, more trust); harmful effects stay whole. At 0 the actor may say it feels like a trick;
+  - `too_early` (`{label: [phase ids]}`, a mood may add its own `too_early`): such a label has no effect in those phases,
+    does not count for the phase condition, and the actor reacts to being rushed. The turn result lists it in `too_early`;
+  - `variation` (`{"threshold": 4, "extra_turns": 1}`): per session every phase limit moves up to 4 points and a phase may
+    need one more turn (never fewer). Saved as `variation` in the session log. `Engine.vary = False` turns it off.
 
 Checks on every actor reply (in Python, one retry): the character gets its last 3 lines with the rule not to repeat
 them or the nurse's question; a reply (or one of its sentences) that is more than 80 % similar to an earlier line

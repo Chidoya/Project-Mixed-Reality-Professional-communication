@@ -8,8 +8,19 @@ Vink af wat werkt; noteer bij wat niet werkt wat je zag (en de dag uit de consol
 - [ ] Branch `feature/liam/bed-acties` (worktree `Project_openspec`) of `Liam` na de push, geopend in Unity 6000.3.9f1.
 - [ ] Scene `Assets/_Project/Scenes/Prototype1.unity` open (staat al opnieuw gebouwd; anders menu
       `ProCommVR > Setup > 12. Build Prototype 1`).
-- [ ] `Assets/Hospital/Data/AiTalkSettings.asset`: `Nurse Name` = je eigen naam, `Force Day` leeg (= willekeurig).
+- [ ] `Assets/Hospital/Data/AiTalkSettings.asset`: `Force Day` leeg (= willekeurig). Je naam geef je in het spel zelf in (sectie 0b).
 - [ ] Play: de AI-server start vanzelf (eerste keer even wachten op "the patient is getting ready").
+
+## 0b. Je naam op het klembord (change `nurse-name-entry`)
+
+- [ ] Bij de start toont het klembord in je hand eerst "What is your name?" met een **leeg** veld.
+- [ ] Letters typen met de laser en de trigger werkt; de eerste letter wordt een hoofdletter, `<-` wist, `space` zet een spatie.
+- [ ] OK met een leeg veld: "Type your name first", het scherm blijft.
+- [ ] Startcomputer drukken zonder naam (wel een modus gekozen): "Enter your name first, on your clipboard".
+- [ ] Na OK: het klembord toont Tasks, Case en Guide zoals voordien, de computer zegt weer "Start shift".
+- [ ] In het gesprek spreekt de patiënt je aan met de naam die je typte.
+- [ ] Stop en Play opnieuw: het veld is weer leeg.
+- [ ] Headset: de toetsen zijn goed te raken met de laser (ongeveer 2,5 cm per toets).
 
 ## 1. De dag op het klembord (lobby)
 
@@ -17,9 +28,9 @@ Vink af wat werkt; noteer bij wat niet werkt wat je zag (en de dag uit de consol
       "Pain 7/10 at 6 am.").
 - [ ] De notities noemen de stemming niet letterlijk (geen "sad", "afraid", "angry") en verraden de verborgen zorg niet
       (geen hond, Anna, broer).
-- [ ] Bij de doelen staat "Find out what worries him most today and look for a way to help" en
-      "Say what you see in him: sad? afraid? frustrated?" (niet meer de verjaardag als oplossing).
-- [ ] De verjaardag van zijn kleindochter staat nog altijd in de case.
+- [ ] Bij de doelen staat "Find out what worries him most today and look for a way to help", zonder volgorde en zonder
+      het antwoord (geen "sit up? a drink?", geen "sad? afraid? frustrated?").
+- [ ] De case noemt de verjaardag niet meer (sinds 2026-12-07 is de verjaardag enkel nog een van de zorgen).
 
 ## 2. De kamer (1A) vóór hij praat
 
@@ -50,6 +61,36 @@ Met `Force Day` bv. `sad+fine+dog`, `sad+fine+wife_dementia`, `afraid+fine+losin
 - [ ] Hulp voor die zorg aanbieden (buur bellen voor Max, sociale dienst voor Anna, dokter laten uitleggen) helpt
       duidelijk en kan het gesprek goed afsluiten; de verjaardagskaart gaat dan ook open.
 - [ ] Een videogesprek aanbieden op een hond-dag helpt een beetje, maar minder.
+
+## 4b. De verjaardag enkel als zorg (playtest 2026-12-07)
+
+- [ ] Op een dag zonder de verjaardag (bv. `sad+fine+dog`) begint hij niet zelf over Emma of het feest.
+- [ ] Vraag je naar de kaart op het nachtkastje of naar zijn familie, dan vertelt hij dat Emma vandaag jarig is.
+- [ ] `angry+fine+birthday`: hij is boos (niet enkel verdrietig) over het gemiste feest; zijn frustratie erkennen helpt.
+- [ ] De toon past bij de stemming: verdrietig traag en vlak, bang gejaagd en vragend, boos kortaf.
+
+## 4c. Minder recept, meer persoon (change `less-scripted-patient`)
+
+- [ ] In de console staat een dag met vier delen, bv. `day angry+nauseous+dog+baker`.
+- [ ] Vraag wat hij vroeger deed: hij vertelt over zijn beroep (buschauffeur, bakker, leraar, havenarbeider, tuinier) en
+      praat zoals die persoon.
+- [ ] Zeg drie keer "I can see you're sad": de tweede keer helpt het minder, de derde keer niet meer (spanning blijft), en
+      hij mag zeggen dat het als een trucje voelt.
+- [ ] Stel in je eerste zin meteen "Shall I help you sit up?" voor: geen effect, hij zegt iets als "you're not even
+      listening". Later in het gesprek werkt hetzelfde aanbod wel.
+- [ ] Boze dag: uitleggen waarom hij moet blijven vóór je zijn frustratie erkent, helpt niet; erna wel.
+- [ ] Twee keer dezelfde `Force Day` spelen: het verloop is niet exact hetzelfde (`variation` in het sessielog).
+- [ ] Een goed gesprek eindigt nog altijd goed, meestal in 11 tot 14 beurten.
+
+## 4d. De patient view volgt de dag (change `patient-view-follows-day`)
+
+- [ ] In kamer 1A staat geen verjaardagskaart, geen foto, geen ballon en geen feestklok (ook niet in de patient view).
+- [ ] Speel met `Force Day` `sad+fine+losing_leg` en druk Y als hij bang of verdrietig is: zijn gedachte gaat over zijn
+      been of zijn broer, niet over zijn kleindochter. Met `...+dog` over Max, met `...+wife_dementia` over Anna.
+- [ ] Op een verjaardagsdag gaat de gedachte wel over het feest.
+- [ ] Vraag naar een kaart of zijn kleindochter op een dag zonder verjaardag: hij weet van geen kaart.
+- [ ] Nabespreking: geen tekstballon voor de dokter (je ziet haar), geen slotkaart "Saturday, 3 pm".
+- [ ] Praat met een korte pauze midden in een zin: de zin wordt niet meer halverwege afgeknipt (1,5 s stilte).
 
 ## 5. Try again
 

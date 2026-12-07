@@ -1703,7 +1703,7 @@ Overzicht per playtestpunt: `docs/v2_playtest_fixes.md`. Hieronder wat er techni
 | `serverStartWaitSeconds` | 120 | Enkel in de editor: hoe lang de eerste sessie wacht tot de server opgewarmd is. |
 | `editorTargetFrameRate` | 72 | Enkel in de editor: fps-limiet in Play mode, zodat de AI-server op dezelfde GPU niet trager wordt. |
 
-Zet `nurseName` op je eigen naam voor je test; anders spreekt de patiënt je aan als Liam.
+In Prototype1 typt de student zijn naam op het klembord (sectie 27); `nurseName` geldt enkel nog in scenes zonder dat naamscherm.
 
 ### 23.5 Verhaal-objecten
 
@@ -1735,7 +1735,13 @@ en een verborgen zorg. Alles staat als data in het blok `days` van `Tools/AiServ
 | Verborgen zorg (`worries`) | `birthday`, `dog`, `wife_dementia`, `losing_leg` | Een feit dat pas vrijkomt na een open vraag of benoemde emotie **en** vertrouwen 45 (tier `worry`); daarvoor enkel één vage `hint`. Het label `helped_with_worry` krijgt per dag de beschrijving van wat helpt |
 
 Elke optie heeft een `weight` (standaard 1, 0 = nooit). Elke optie kan ook `night_notes` (voor het klembord) en
-`room_clues` (ids van objecten in de kamer) hebben. De verjaardag van Emma blijft elke dag deel van het verhaal.
+`room_clues` (ids van objecten in de kamer) hebben.
+
+Playtest 2026-12-07: hij praatte elke dag over zijn kleindochter en klonk elke dag verdrietig. Sindsdien is de verjaardag
+**enkel nog een zorg**: persona, feiten, fasen, banden en de zin "Today" noemen ze niet meer. Op andere dagen kent hij ze
+alleen via één feit (tier `asked_about_family`) dat vrijkomt als de student naar de kaart of zijn familie vraagt. Hoe hij
+praat (traag en vlak, gejaagd en vragend, kortaf) komt van de stemming. Een boze dag met de verjaardag kan: dan is hij
+gefrustreerd over het feest. De kaart, foto en ballon in Unity en de nabespreking blijven zoals ze waren.
 
 ### 24.1 Verloop
 
@@ -1767,19 +1773,37 @@ Alles wordt gemeten uit de kamer (bed, stoel, `Window_1A_1`), zonder vaste coör
 
 ### 24.3 Klembord
 
-De doelregel over de verjaardag is nu neutraal ("Find out what worries him most today and look for a way to help") en
-"Say what you see in him: sad? afraid? frustrated?". De nachtnotities noemen nooit de stemming of de zorg.
+De doelen zijn algemeen, zonder volgorde en zonder het antwoord (geen "sit up? a drink?", geen lijst van stemmingen):
+voorstellen, zien hoe hij is en het zeggen, luisteren, eerlijk zijn over waarom hij blijft, en uitzoeken wat hem vandaag
+het meest dwarszit. De nachtnotities noemen nooit de stemming of de zorg.
 
 ### 24.4 Tests
 
 - `Tools/AiServer/tests/test_engine_rules.py` (zonder Ollama): overlay per dag, zorg vergrendeld, loten, `avoid_worry`.
 - `Tools/AiServer/tests/run_label_tests.py`: `reassured` en `helped_with_worry` per zorg (regels met `"day"`).
 - `Tools/AiServer/test_conversation_length.py` (live): een goed gesprek op een bange en een boze dag, gesloten vragen
-  verraden de zorg niet, de boze patiënt vloekt niet.
+  verraden de zorg niet, de boze patiënt vloekt niet, op een hond-dag begint hij niet zelf over de verjaardag, een boze
+  verjaardagsdag eindigt goed.
+- `test_engine_rules.py` ook: niets duwt de verjaardag op een andere dag, herhaling, te vroeg, variatie, personen.
 - EditMode `ProCommVR.Hospital.AiTalk.Tests.PatientDayTests`; Play mode `RunScenario1Patient` (aanwijzingen per
   stemming, de kaart gaat open bij `helped_with_worry`) en `RunPatientDayLive` (met de AI-server).
 - De teksten van de stemmingen, zorgen, nachtnotities en feedback zijn door Claude geschreven en moeten nog nagelezen
   worden door de inhoudsexpert.
+
+### 24.5 Minder recept, meer persoon (Liam, change `less-scripted-patient`, roadmap 7)
+
+Playtest 2026-12-07: "het voelt gestaged, na een paar keer weet je wat je moet zeggen". Drie regels in `rules` van de
+scenario-JSON en een vierde deel van de dag (uitleg: `Tools/AiServer/README.md`):
+
+| Regel | Waarde nu | Wat het doet |
+| --- | --- | --- |
+| `repeat_factors` | `[1, 0.5, 0]` | Dezelfde techniek opnieuw helpt half zo veel, de derde keer niet meer (enkel het helpende deel). Dan mag hij zeggen dat het als een trucje voelt |
+| `too_early` | kleine stap, verbinding en hulp voor de zorg in fase B1; op een boze dag ook uitleg en een tijdstip | Geen effect, telt niet voor de fase, hij reageert dat de verpleegkundige nog niet luistert. Geen straf |
+| `variation` | 4 punten, 1 beurt | Per sessie schuiven de grenzen van elke fase een beetje; een fase kan één beurt langer duren |
+| `days.persons` | buschauffeur, bakker, leraar geschiedenis, havenarbeider, tuinier | Wie hij is en hoe hij praat; vertelt het als je naar hem vraagt. Dag-id `mood+body+worry+person` |
+
+Per stemming een andere sleutel (`label_effects`): verdrietig open vragen en samenvatten, bang uitleg en geruststelling,
+boos erkennen (uitleg helpt pas later). Unity verandert niet: `Force Day` met drie delen loot de persoon.
 
 ## 25. Acties aan het bed (Liam, change `bedside-actions`, roadmap 5)
 
@@ -1823,3 +1847,43 @@ Grijpen met een echte controller is enkel in de headset te testen.
   onderbeen, 95e percentiel bij de knie en bij de enkel), het verband is een taps buisje 1,18 keer zo breed, aan het
   scheenbeen gehangen, met een kleine donkerrode bloedvlek vooraan. Een oudere `PatientX_Scenario1.prefab` wordt ter
   plaatse bijgewerkt (zelfde GUID, de andere scenes blijven werken). Meshes in `Assets/Hospital/Art/PatientPov/`.
+
+## 27. Naam ingeven op het klembord (Liam, change `nurse-name-entry`)
+
+Elke student speelt onder zijn eigen naam. Bij de start toont het klembord in de linkerhand eerst **"What is your name?"**:
+een leeg veld, een toetsenbord (Q tot M, `<-`, `space`) en OK, met de laser en de trigger (in de editor met de laser van de
+XR-simulator; het computertoetsenbord wordt niet gebruikt, want WASD, C, E, F, R en spatie doen al iets). OK met een leeg
+veld geeft "Type your name first". Na OK verdwijnt het scherm en zie je de pagina's van het klembord zoals voordien.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `NurseName` | `Assets/Hospital/Scripts/AiTalk/` | Statisch: de naam van deze run (opgeschoond: letters, spatie, `'` en `-`, max. 20, elk woord met een hoofdletter). Leeg bij elke Play en elke start van de build, niets wordt onthouden. `For(settings)`: de ingegeven naam, anders `AiTalkSettings.nurseName` |
+| `NurseNameEntry` | idem | Het scherm: `Type(letter)`, `Space`, `Backspace`, `Confirm`; teksten in de inspector |
+| `NurseNameEntrySetup` | `Assets/Hospital/Editor/AiTalk/` | Bouwt het scherm als laatste kind op het canvas van Jalils `DevClipboard` (een papieren vlak dat de laser tegenhoudt) en zet `_requireNurseName` aan op de startcomputer. Aangeroepen vanuit `LiamPrototype1Setup`; Jalils `DevClipboardSetup` blijft ongewijzigd |
+| `AiShiftStartButton` (Jalil) | `Assets/_Project/Scripts/AiTalk/` | Optioneel `_requireNurseName`: zonder naam toont de computer "Enter your name first, on your clipboard". Eerst de modus, dan de naam |
+| `AiTalkClient` | `Assets/Hospital/Scripts/AiTalk/` | Stuurt `NurseName.For(settings)` als `nurse_name` naar `/session/start` |
+
+Tests: EditMode `ProCommVR.Hospital.AiTalk.Tests.NurseNameTests`; `RunPrototype1` controleert het naamscherm, de weigering
+zonder naam en de start na OK (screenshot `prototype1-clipboard-name`). De andere smoke tests van Prototype1 zetten eerst
+een naam (`NurseName.Set("Tester")`). Een toets is ongeveer 2,5 cm op het klembord; of dat goed te raken is met de laser,
+kan enkel in de headset getest worden.
+
+## 28. De patient view volgt de dag (Liam, change `patient-view-follows-day`)
+
+Playtest 2026-12-07: in het gesprek ging het over zijn broer, in de patient view dacht hij aan het feest van zijn
+kleindochter. De kaart, foto, ballon en feestklok en de slotkaart van de nabespreking vertelden elke dag het
+verjaardagsverhaal, en waren daardoor ook een hint.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `InnerVoiceLines.Worries` | `Assets/Hospital/Scripts/PatientPov/` | Per verborgen zorg (`birthday`, `dog`, `wife_dementia`, `losing_leg`) een gedachte per emotie; `Lines` zijn nu neutrale gedachten zonder dag. `Get(emotion, worry)` |
+| `InnerVoice` | idem | Leest de zorg van de dag uit `PatientDayState` (`_scenarioId`), een nieuwe dag mag elke gedachte opnieuw spelen |
+| `InnerVoiceByWorry.json` | `Assets/Hospital/Data/PatientPov/` | De teksten (door Claude geschreven, na te lezen door de inhoudsexpert). `PatientPovSetup.FillWorryThoughts` zet ze eenmaal in het asset (als `Worries` leeg is) |
+| `gen_inner_voice.py` | `Tools/AiServer/tools/` | Maakt de 20 clips `thought_<zorg>_<emotie>.wav` met Piper `en_US-norman-medium` (length scale 1.2) |
+| `PatientPovSetup.AddToWardRoom(storyProps)` | `Assets/Hospital/Editor/PatientPov/` | `false` in Prototype1: geen kaart, foto, ballon of feestklok in kamer 1A. Andere scenes houden ze |
+| `DebriefDirector._showConsequence`, `DoctorSpeaker._showSubtitle` | `Assets/Hospital/Scripts/Debrief/` | Uit in Prototype1 (`DebriefSetup`): geen slotkaart, geen tekstballon voor de dokter. De testscene van de dokter houdt de ondertitel |
+| `VoiceActivityTalk._endSilenceSeconds` (Jalil) | `Assets/_Project/Scripts/AiTalk/` | 0,9 naar 1,5 s stilte voor het einde van een zin: zinnen werden halverwege afgeknipt |
+| Scenario-JSON | `Tools/AiServer/scenarios/disappointed_patient.json` | Geen feit meer over de kaart op het nachtkastje; Emma is enkel een gekende naam op een verjaardagsdag |
+
+Tests: EditMode `ProCommVR.Hospital.PatientPov.Tests.InnerVoiceWorryTests`; `RunScenario1Patient` controleert dat de props
+weg zijn en de gedachten per zorg er zijn; de debrieftests dat er geen slotkaart en geen ondertitel is.

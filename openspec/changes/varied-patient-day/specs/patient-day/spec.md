@@ -75,11 +75,16 @@ open question or named his emotion and his trust reached the scenario's threshol
 
 ### Requirement: Help for the worry counts as a positive offer
 An offer that answers the day's hidden worry SHALL count as a positive offer that can end the conversation well. An
-offer for another worry SHALL count less. The granddaughter's birthday SHALL stay part of the case on every day.
+offer for another worry SHALL count less. The granddaughter's birthday SHALL only come up by itself on a day whose
+worry is the birthday; on other days the patient SHALL only talk about it when the student asks.
 
 #### Scenario: Dog worry
 - **WHEN** the worry is the dog and the student offers to call a neighbour or family to look after it
 - **THEN** his tension drops clearly and the conversation can end as resolved
+
+#### Scenario: Dog day without the birthday
+- **WHEN** the worry is the dog and the student does not ask about the card or his family
+- **THEN** the patient does not bring up his granddaughter's birthday
 
 #### Scenario: Birthday offer on a dog day
 - **WHEN** the worry is the dog and the student only offers a video call for the birthday

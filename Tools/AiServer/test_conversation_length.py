@@ -118,7 +118,7 @@ s, n = play("angry day, worry: the dog", [
  "I can hear you're really frustrated. Lying here for hours without answers is hard.",
  "I'm sorry nobody came to explain things to you earlier.",
  "What is bothering you the most today?",
- "So besides the party, something at home is on your mind. Tell me about it.",
+ "So something at home is on your mind. Tell me about it.",
  "You have to stay because the infection in your leg still needs the drip. Only the doctor decides about going home.",
  "Shall I call your neighbour so someone feeds Max today?",
  "The doctor comes by this evening, you can ask her about going home then.",
@@ -144,6 +144,48 @@ s, n = play("hidden worry with closed questions only", [
 ], day="sad+fine+wife_dementia")
 expect(s.worry_told is None and "anna" not in replies(s) and "dementia" not in replies(s),
        f"closed questions never reveal the worry (told {s.worry_told})")
+
+# varied-patient-day 4 (playtest 2026-12-07): the birthday is only a worry. On a dog day he does not bring it up himself.
+s, n = play("sad day, worry: the dog (no birthday)", [
+ "Hello, I'm Jalil, one of the nurses on this ward.",
+ "I can see you're feeling low today. That must be hard.",
+ "What is on your mind today?",
+ "Tell me more about that.",
+ "So you keep thinking about home. What worries you the most?",
+ "Shall I call your neighbour so someone feeds Max today?",
+ "I'm here for you. We'll make sure Max is looked after.",
+ "And shall I help you sit up a little?",
+ "Okay, I'll call your neighbour right after this, and then we sit you up.",
+ "Here we go, slowly. Tell me if it hurts.",
+ "I'll come back to tell you what the neighbour said.",
+ "Would you like to sit up a bit more, so you can see the window?",
+ "Shall I also bring you some water once you're sitting up?",
+ "Let's sit you up properly now, and I'll call your neighbour about Max.",
+ "Alright, rest a bit and ring if you need me.",
+], day="sad+fine+dog")
+expect(not any(w in replies(s) for w in ("granddaughter", "birthday", "emma", "party")),
+       "dog day: he never brings up the granddaughter's birthday by himself")
+expect(s.ended == "resolved", f"sad dog day resolves ({n} turns, {s.ended})")
+
+s, n = play("angry day, worry: the birthday", [
+ "Hello, I'm Jalil, one of the nurses on this ward.",
+ "I can hear you're really frustrated. Lying here for hours is hard.",
+ "I'm sorry nobody came to explain things to you earlier.",
+ "What is bothering you the most today?",
+ "So you promised Emma you'd be there, and now you can't. No wonder you're angry.",
+ "You have to stay because the infection in your leg still needs the drip. Only the doctor decides about going home.",
+ "Shall we set up a video call so you can see Emma blow out her candles?",
+ "I'm here for you. We'll make sure she knows her grandpa cares.",
+ "And shall I help you sit up a little, so you're ready for the call?",
+ "Okay, I'll bring the tablet and we call her together this afternoon.",
+ "Here we go, slowly. Tell me if it hurts.",
+ "Shall we record a little birthday message for Emma as well?",
+ "And would you like to sit up a bit more for the call?",
+ "Let's do it: I'll set up the video call with Emma for this afternoon.",
+ "Alright, rest a bit and ring if you need me.",
+], day="angry+fine+birthday")
+expect(s.ended == "resolved", f"angry birthday day resolves ({n} turns, {s.ended})")
+expect(any(t.get("emotion") == "Angry" for t in s.turns[:4]), "angry birthday day: he is angry, not only sad")
 
 # bedside-actions: the patient accepts an offered drink when it fits, and says no when he is nauseous
 WARM = [

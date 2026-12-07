@@ -18,7 +18,7 @@ namespace ProCommVR.Hospital.Prototype1.Editor
     /// Patient_Male_Old) instead of Patient_Male: same place and pose, every component and every reference in the scene
     /// goes over to him (the AI conversation, our emotions, the trust, the patient view).</item>
     /// <item>Patient POV plus in room 1A: his face and gaze follow the same EmotionHolder as the room, the granddaughter's
-    /// card, photo, balloon and party clock, heartbeat, muffled sound and inner voice (PatientPovSetup.AddToWardRoom).</item>
+    /// heartbeat (no birthday props since patient-view-follows-day), muffled sound and inner voice (PatientPovSetup.AddToWardRoom).</item>
     /// <item>The doctor-led debrief (DebriefSetup).</item>
     /// </list>
     /// Liam's U-ward scene on disk stays as it is: everything happens in the Prototype1 scene being built.
@@ -51,11 +51,17 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             var fit = LyingPoseFit.FitInstance(patient.gameObject, PatientPovSetup.EnsurePatientPrefab(), room.forward,
                 room.Find("Anchor_Laying").position);
             Debug.Log($"{LogPrefix}{patient.name} in {room.name}: {fit}.");
-            var povPlus = PatientPovSetup.AddToWardRoom(holder, pov, patient, room);
+            // patient-view-follows-day: no birthday card, photo, balloon or party clock (they hinted at one worry only).
+            var povPlus = PatientPovSetup.AddToWardRoom(holder, pov, patient, room, storyProps: false);
             // varied-patient-day: the clues of the day in his room (tray, curtains, reading lamp).
             PatientDayCluesSetup.AddToRoom(room, npc);
             // bedside-actions: give water (cart with a cup) and help him sit up, after he said yes in the conversation.
             ProCommVR.Hospital.BedsideActions.Editor.BedsideActionsSetup.AddToRoom(room, npc);
+
+            // patient-file-page: a "Patient" page after "Case" with the patient file in nursing terms.
+            ProCommVR.Hospital.AiTalk.Editor.PatientFilePageSetup.AddToClipboard();
+            // nurse-name-entry: the clipboard first asks the student's name; the start computer waits for it.
+            ProCommVR.Hospital.AiTalk.Editor.NurseNameEntrySetup.AddToClipboard();
 
             // 3. The debrief at the head doctor.
             DebriefSetup.AddToScene(prototype);

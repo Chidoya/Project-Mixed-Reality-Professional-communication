@@ -97,7 +97,32 @@ namespace ProCommVR.Editor.Testing
             yield return null;
             Check(modeMenu != null && !modeMenu.IsShown && modeMenu.Mode.Current == SessionModeKind.Regular,
                 "Regular mode: the panel is gone");
-            Check(lobbyClipboard != null && lobbyClipboard.PageCount == 3 && !lobbyClipboard.DevMode, "Regular mode: no Dev page on the clipboard");
+            Check(lobbyClipboard != null && lobbyClipboard.PageCount == 4 && !lobbyClipboard.DevMode, "Regular mode: no Dev page on the clipboard");
+
+            // nurse-name-entry (Liam): the clipboard first asks the student's name; the computer waits for it.
+            var nameEntry = Object.FindAnyObjectByType<NurseNameEntry>();
+            Check(nameEntry != null && nameEntry.IsShown && nameEntry.FieldText == "_" && !NurseName.IsSet,
+                $"the clipboard first asks the name, with an empty field ('{nameEntry?.FieldText}')");
+            startButton.Press();
+            yield return null;
+            Check(shift.Stage == AiShift.ShiftStage.Lobby && startButton.LabelText.Contains("Enter your name"),
+                $"without a name the computer does not start the shift ({shift.Stage}, '{startButton.LabelText}')");
+            if (nameEntry != null)
+            {
+                nameEntry.Confirm();
+                Check(nameEntry.IsShown && nameEntry.HintText.Contains("Type your name first"), "OK with an empty name is refused");
+                foreach (var letter in new[] { "T", "E", "S", "T" })
+                    nameEntry.Type(letter);
+                if (lobbyClipboard != null)
+                {
+                    lobbyClipboard.PutDown();
+                    ClipboardShot(lobbyClipboard, "prototype1-clipboard-name");
+                    lobbyClipboard.Take();
+                }
+                nameEntry.Confirm();
+            }
+            Check(NurseName.Current == "Test" && nameEntry != null && !nameEntry.IsShown && startButton.LabelText.StartsWith("Start shift"),
+                $"OK stores the name, shows the clipboard and the computer is ready ({NurseName.Current}, '{startButton.LabelText}')");
 
             // Before the start nothing runs, also next to the patient.
             flow.Teleport(patientSpot);
@@ -196,7 +221,7 @@ namespace ProCommVR.Editor.Testing
             Check(progressBar != null && !progressBar.IsVisible, "the nurse view shows no conversation progress bar");
             Check(!hud.IsShown && !hud.IsCanvasOn, "the nurse view shows no trust and no emotion (the HUD is only in the patient view)");
             var nurseClipboard = Object.FindAnyObjectByType<ProCommVR.Testing.DevClipboard>(FindObjectsInactive.Include);
-            Check(nurseClipboard != null && !nurseClipboard.DevMode && nurseClipboard.PageCount == 3
+            Check(nurseClipboard != null && !nurseClipboard.DevMode && nurseClipboard.PageCount == 4
                   && Enumerable.Range(0, nurseClipboard.PageCount).All(i => nurseClipboard.PageName(i) != "Dev"),
                 "the clipboard has no Dev page (dev flag off): Case, Guide, Tasks");
             Check(progressBar != null && Mathf.Approximately(progressBar.Targets.x, 55f) && Mathf.Approximately(progressBar.Targets.y, 46f),
@@ -334,12 +359,19 @@ namespace ProCommVR.Editor.Testing
                     ClipboardShot(clipboard, "prototype1-clipboard-case");
                     clipboard.NextPage();
                     yield return null;
-                    Check(clipboard.Page == 2 && clipboard.PageName(2) == "Guide", $"> shows the guide page ({clipboard.Page})");
+                    // patient-file-page: the patient file in nursing terms, after the case
+                    var file = Object.FindAnyObjectByType<ProCommVR.Hospital.AiTalk.PatientFilePage>(FindObjectsInactive.Include);
+                    Check(clipboard.Page == 2 && clipboard.PageName(2) == "Patient" && file != null && file.Text.Contains("cellulitis")
+                          && file.Text.Contains("CRP"), $"> shows the patient file ({clipboard.Page}, {file?.Text})");
+                    ClipboardShot(clipboard, "prototype1-clipboard-patient");
+                    clipboard.NextPage();
+                    yield return null;
+                    Check(clipboard.Page == 3 && clipboard.PageName(3) == "Guide", $"> shows the guide page ({clipboard.Page})");
                     Check(clipboard.GuideText.Contains("Rain") && clipboard.GuideText.Contains("Fire") && clipboard.GuideText.Contains("Plants"),
                         $"the guide gives hints per patient state, with what to look for in the patient view ({clipboard.GuideText})");
                     ClipboardShot(clipboard, "prototype1-clipboard-guide");
                     clipboard.NextPage();
-                    Check(clipboard.Page == 0 && clipboard.PageCount == 3, $"the clipboard has 3 pages without dev mode ({clipboard.PageCount})");
+                    Check(clipboard.Page == 0 && clipboard.PageCount == 4, $"the clipboard has 4 pages without dev mode ({clipboard.PageCount})");
                     clipboard.LetAiDrive();
                     Check(!bridge.HoldEmotions && !bridge.HoldTrust, "AI drives again");
                     clipboard.Take();
@@ -436,7 +468,7 @@ namespace ProCommVR.Editor.Testing
             Check(pov.SwitchesThisConversation == 0, $"a new conversation has a fresh switch count ({pov.SwitchesThisConversation})");
             Check(shift.Stage == AiShift.ShiftStage.Running && shift.StatusName(0) == "In progress" && GameObject.Find("Shift Report") == null,
                 $"Try again: the task is in progress again ({shift.StatusName(0)})");
-            Check(modeMenu != null && !modeMenu.IsShown && modeMenu.Mode.Current == SessionModeKind.Regular && lobbyClipboard.PageCount == 3,
+            Check(modeMenu != null && !modeMenu.IsShown && modeMenu.Mode.Current == SessionModeKind.Regular && lobbyClipboard.PageCount == 4,
                 "Try again keeps the mode: still Regular, no panel, no Dev page");
             while (npc.IsSpeaking || npc.Busy)
                 yield return null;

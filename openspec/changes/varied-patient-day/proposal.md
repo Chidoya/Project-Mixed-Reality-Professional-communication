@@ -23,7 +23,9 @@ item 5 (actions at the bed) also needs the patient's state of the day, because w
 - The hidden worry is not in the briefing: he only tells it after an open question and enough trust, so the student has
   to ask and listen (rubric item 7). Offering help for that worry (arrange someone for the dog, ask family or the social
   service to check on his wife, ask the doctor to explain the leg tonight, a video call for the birthday) counts as the
-  positive offer that can end the conversation well. The birthday stays part of the case on every day.
+  positive offer that can end the conversation well. The birthday is one of the four worries, not part of every day: on
+  other days the card stays on his nightstand and he talks about it only when asked (playtest 2026-12-07: he talked about
+  his granddaughter on every day and sounded sad on every day).
 - Try again draws a new day.
 - Out of scope for now: a mood that changes during the talk (C3) and a debrief adapted to the day (D1).
 

@@ -53,13 +53,16 @@ namespace ProCommVR.Hospital.PatientPov
         /// (Window_1A_1), the clock goes on a side wall (raycast). Without the perceived nurse: in Prototype1 the player
         /// in the patient view is Jalil's white figure with the trust aura, which already shows how the patient sees him.
         /// </summary>
-        public static GameObject AddToWardRoom(EmotionHolder holder, PovController pov, Transform patient, Transform room)
+        /// patient-view-follows-day: <paramref name="storyProps"/> false leaves out the granddaughter's card, photo,
+        /// balloon and party clock (Prototype1: they told the birthday story on every day).
+        public static GameObject AddToWardRoom(EmotionHolder holder, PovController pov, Transform patient, Transform room,
+            bool storyProps = true)
         {
-            return Add(holder, pov, patient, room, Layout.OfWard(room), false, false);
+            return Add(holder, pov, patient, room, Layout.OfWard(room), false, false, storyProps);
         }
 
         private static GameObject Add(EmotionHolder holder, PovController pov, Transform patient, Transform room, Layout layout,
-            bool perceivedNurse, bool debugLabel)
+            bool perceivedNurse, bool debugLabel, bool storyProps = true)
         {
             if (holder == null || pov == null || patient == null)
                 throw new System.InvalidOperationException("[PatientPov] AddToScene needs the EmotionHolder, the PovController and the patient.");
@@ -76,8 +79,12 @@ namespace ProCommVR.Hospital.PatientPov
                 AddDebugLabel(root, driver, world, pov);
             if (perceivedNurse)
                 AddPerceivedNurse(holder, pov, world, patient);
-            AddStoryProps(holder, pov, world, layout, root.transform);
-            var clockSource = AddClock(holder, pov, world, layout, root.transform);
+            AudioSource clockSource = null;
+            if (storyProps)
+            {
+                AddStoryProps(holder, pov, world, layout, root.transform);
+                clockSource = AddClock(holder, pov, world, layout, root.transform);
+            }
             AddSound(holder, pov, world, patient, root.transform, clockSource);
             return root;
         }
@@ -791,7 +798,7 @@ namespace ProCommVR.Hospital.PatientPov
             CreateIfMissing<PerceivedNurseProfile>(NurseProfilePath);
             CreateIfMissing<ScenarioOneStoryProps>(StoryPropsPath);
             var lines = CreateIfMissing<InnerVoiceLines>(InnerVoicePath);
-            var changed = false;
+            var changed = FillWorryThoughts(lines);
             foreach (var line in lines.Lines)
             {
                 if (line.Clip != null)
@@ -806,6 +813,51 @@ namespace ProCommVR.Hospital.PatientPov
             }
             ConfigureAudio();
             EnsurePhotoTextures();
+        }
+
+        public static string InnerVoiceByWorryPath => $"{DataFolder}/InnerVoiceByWorry.json";
+
+        [System.Serializable] private class ThoughtSet { public string sadness, anger, fear, joy; }
+
+        /// <summary>
+        /// patient-view-follows-day: fills the thoughts per worry of the day (and the neutral ones without a day) from
+        /// InnerVoiceByWorry.json, once: when the asset has no worry sets yet. Clips: thought_&lt;worry&gt;_&lt;emotion&gt;.wav
+        /// (Tools/AiServer/tools/gen_inner_voice.py). To take new texts: empty Worries in the asset and rebuild.
+        /// </summary>
+        public static bool FillWorryThoughts(InnerVoiceLines lines)
+        {
+            if (lines == null || lines.Worries.Count > 0 || !File.Exists(InnerVoiceByWorryPath))
+                return false;
+            var json = File.ReadAllText(InnerVoiceByWorryPath);
+            var worriesAt = json.IndexOf("\"worries\"", System.StringComparison.Ordinal);
+            if (worriesAt < 0)
+                return false;
+            foreach (var worry in new[] { "neutral", "birthday", "dog", "wife_dementia", "losing_leg" })
+            {
+                var key = json.IndexOf($"\"{worry}\"", worriesAt, System.StringComparison.Ordinal);
+                if (key < 0)
+                    continue;
+                var start = json.IndexOf('{', key);
+                var end = json.IndexOf('}', start);
+                var set = JsonUtility.FromJson<ThoughtSet>(json.Substring(start, end - start + 1));
+                var list = new List<InnerVoiceLines.Line>();
+                foreach (var (emotion, text) in new[] { (Emotion.Sadness, set.sadness), (Emotion.Anger, set.anger),
+                             (Emotion.Fear, set.fear), (Emotion.Joy, set.joy) })
+                {
+                    list.Add(new InnerVoiceLines.Line
+                    {
+                        Emotion = emotion,
+                        Text = text,
+                        Clip = AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            $"{AudioFolder}/thought_{worry}_{emotion.ToString().ToLowerInvariant()}.wav"),
+                    });
+                }
+                if (worry == "neutral")
+                    lines.Lines = list;
+                else
+                    lines.Worries.Add(new InnerVoiceLines.WorrySet { Worry = worry, Lines = list });
+            }
+            return lines.Worries.Count > 0;
         }
 
         private static T CreateIfMissing<T>(string path) where T : ScriptableObject

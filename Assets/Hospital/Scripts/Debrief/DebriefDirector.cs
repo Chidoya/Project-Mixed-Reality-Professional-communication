@@ -77,6 +77,8 @@ namespace ProCommVR.Hospital.Debrief
         [SerializeField] private DebriefBoard _boardVisuals;
         [SerializeField] private MemoryReplay _memory;
         [SerializeField] private ConsequenceCard _consequence;
+        [Tooltip("patient-view-follows-day: off in Prototype1 for now (the card always told the birthday story).")]
+        [SerializeField] private bool _showConsequence = true;
 
         [Header("Labels of the choice (empty: from the panel)")]
         [SerializeField] private string _retryLabel = "Try again (A)";
@@ -111,6 +113,7 @@ namespace ProCommVR.Hospital.Debrief
         public DebriefBoard BoardVisuals => _boardVisuals;
         public MemoryReplay Memory => _memory;
         public ConsequenceCard Consequence => _consequence;
+        public bool ShowsConsequence => _showConsequence;
         public bool ChoiceOpen { get; private set; }
         public bool Greeted => _greeted;
         public bool AtTable => _atTable;
@@ -456,7 +459,7 @@ namespace ProCommVR.Hospital.Debrief
 
         private IEnumerator ConsequenceStep()
         {
-            if (_consequence == null || _board == null)
+            if (!_showConsequence || _consequence == null || _board == null)
                 yield break;
             yield return _consequence.Show(Data.Outcome(_script.GoodFraction), _script, _board, _doctor, _font);
         }

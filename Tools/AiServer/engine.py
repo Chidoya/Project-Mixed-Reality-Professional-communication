@@ -63,6 +63,10 @@ def make_classifier_model(label_names: list[str]) -> type[BaseModel]:
 
 COMMON_LABELS_FILE = Path(__file__).resolve().parent / "labels_common.json"
 
+# The parts of a day, in the order of its id ("mood+body+worry+person"), and their group in the "days" block.
+DAY_PARTS = ("mood", "body", "worry", "person")
+DAY_GROUPS = {"mood": "moods", "body": "bodies", "worry": "worries", "person": "persons"}
+
 
 def _tension(d: dict, key: str = "tension", old: str = "anger", default: Any = 0) -> Any:
     """Scenario files use 'tension' (the general name); the first scenario used 'anger'. Both work."""
@@ -142,17 +146,18 @@ class Scenario:
         return self.raw.get("days") or {}
 
     def draw_day(self, spec: Optional[str] = "random", avoid_worry: str = "") -> Optional[dict[str, str]]:
-        """The day for one playthrough: {"id", "mood", "body", "worry"}, or None for the plain scenario.
-        spec: "random" (or empty), "none", or "mood+body+worry" where each part may also be "random" or left out.
-        Each part is drawn with the "weight" of its options (default 1); avoid_worry (the worry of the playthrough
-        before) is never drawn again when there is another option. Unknown names raise ValueError."""
+        """The day for one playthrough: {"id", "mood", "body", "worry", "person"}, or None for the plain scenario.
+        spec: "random" (or empty), "none", or "mood+body+worry+person" where each part may also be "random" or left
+        out (a three-part spec draws the person). Each part is drawn with the "weight" of its options (default 1);
+        avoid_worry (the worry of the playthrough before) is never drawn again when there is another option. Unknown
+        names raise ValueError."""
         days = self.days
         if not days or spec == "none":
             return None
         parts = [p.strip() for p in (spec or "random").split("+")] if spec and spec != "random" else []
         day: dict[str, str] = {}
-        for i, key in enumerate(("mood", "body", "worry")):
-            options = days.get({"mood": "moods", "body": "bodies", "worry": "worries"}[key], {})
+        for i, key in enumerate(DAY_PARTS):
+            options = days.get(DAY_GROUPS[key], {})
             if not options:
                 continue
             wanted = parts[i] if i < len(parts) and parts[i] not in ("", "random") else None
@@ -167,7 +172,10 @@ class Scenario:
             if not names:
                 continue
             day[key] = random.choices(names, weights=[float(options[n].get("weight", 1)) for n in names])[0]
-        day["id"] = "+".join(day.get(k, "") for k in ("mood", "body", "worry"))
+        ids = [day.get(k, "") for k in DAY_PARTS]
+        while ids and not ids[-1]:  # a scenario without persons keeps the three-part id
+            ids.pop()
+        day["id"] = "+".join(ids)
         return day
 
     def with_day(self, day: Optional[dict[str, str]]) -> "Scenario":
@@ -177,13 +185,13 @@ class Scenario:
             return self
         data = copy.deepcopy(self.raw)
         days = data.pop("days", {})
-        parts = [days.get("moods", {}).get(day.get("mood"), {}), days.get("bodies", {}).get(day.get("body"), {}),
-                 days.get("worries", {}).get(day.get("worry"), {})]
-        mood, body, worry = parts
+        parts = [days.get(DAY_GROUPS[k], {}).get(day.get(k), {}) for k in DAY_PARTS]
+        mood, body, worry, person = parts
         persona = data["persona"]
         if "persona" in mood:
             persona["mood"] = list(mood["persona"])
-        persona["mood"] = list(persona.get("mood", [])) + list(body.get("persona", []))
+        persona["mood"] = (list(persona.get("mood", [])) + list(body.get("persona", []))
+                           + list(person.get("persona", [])) + list(worry.get("persona", [])))
         if worry.get("hint"):
             persona["mood"].append(
                 "Something worries you more than anything else today. As long as it is not in your list of things you "
@@ -192,9 +200,11 @@ class Scenario:
                 "nurse asks what bothers you or what matters to you.")
         data["opening"].update(mood.get("opening", {}))
         labels = {l["name"]: l for l in data["labels"]}
-        notes, clues, declines = [], [], []
+        notes, clues, declines, chart_today = [], [], [], []
         for part in parts:
-            data["facts"] += [{"text": t, "tier": "always"} for t in part.get("facts", [])]
+            # a fact is a string (always known) or {"text", "tier"}
+            data["facts"] += [dict(f) if isinstance(f, dict) else {"text": f, "tier": "always"}
+                              for f in part.get("facts", [])]
             for name, effect in part.get("label_effects", {}).items():
                 if name in labels:
                     labels[name].update(effect)
@@ -211,6 +221,7 @@ class Scenario:
             data["stt_vocabulary"] = list(data.get("stt_vocabulary", [])) + list(part.get("stt_vocabulary", []))
             data["known_names"] = list(data.get("known_names", [])) + list(part.get("known_names", []))
             notes += part.get("night_notes", [])
+            chart_today += part.get("chart_lines", [])
             clues += part.get("room_clues", [])
             declines += part.get("declines", [])
         if worry.get("fact"):
@@ -228,13 +239,16 @@ class Scenario:
                 nxt = phase.get("next")
                 if nxt and any(p["id"] == nxt and p.get("terminal") for p in data["phases"]):
                     phase.setdefault("condition", {})["labels_this_turn_any"] = final
+        if mood.get("too_early"):  # less-scripted-patient: the mood's own "too early" offers, merged by label
+            data["rules"]["too_early"] = {**data["rules"].get("too_early", {}), **mood["too_early"]}
         if mood.get("case_today"):
             lines = data.get("case", {}).get("lines", [])
             data.setdefault("case", {})["lines"] = [mood["case_today"] if l.startswith("<b>Today:</b>") else l
                                                     for l in lines]
         data["day"] = {"id": day["id"], "mood": day.get("mood", ""), "body": day.get("body", ""),
-                       "worry": day.get("worry", ""), "night_notes": notes, "room_clues": clues, "declines": declines,
-                       "night_notes_title": days.get("night_notes_title", "<b>Night shift notes:</b>")}
+                       "worry": day.get("worry", ""), "person": day.get("person", ""), "night_notes": notes, "room_clues": clues, "declines": declines,
+                       "night_notes_title": days.get("night_notes_title", "<b>Night shift notes:</b>"),
+                       "chart_lines": chart_today}
         return Scenario(data, self.common)
 
 
@@ -264,6 +278,10 @@ class Session:
     worry_discovered: Optional[int] = None  # turn in which the hidden worry was unlocked (the student can hear it)
     worry_told: Optional[int] = None  # turn in which the character really told it (facts_used)
     offered_action: str = ""  # bedside-actions: the action the nurse offered in the last sentence ("" = none)
+    # less-scripted-patient
+    label_counts: dict[str, int] = field(default_factory=dict)  # in how many turns each label had its effect
+    variation: dict[str, dict[str, int]] = field(default_factory=dict)  # phase id -> {"tension", "trust", "turns"}
+    actor_notes: list[str] = field(default_factory=list)  # extra lines for the actor, this turn only
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -283,6 +301,17 @@ class SessionEndedError(RuntimeError):
 
 def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
+
+
+def _scaled(value: int, key: str, factor: float) -> int:
+    """less-scripted-patient: only the helpful part of an effect (less tension, more trust) is scaled by a repeat
+    factor; harmful effects stay whole."""
+    helpful = value < 0 if key == "tension" else value > 0
+    return int(round(value * factor)) if helpful else value
+
+
+def _helpful(label: dict) -> bool:
+    return label.get("tension", 0) < 0 or label.get("trust", 0) > 0
 
 
 def _has_word(text: str, word: str) -> bool:
@@ -422,6 +451,7 @@ class Engine:
         self.llm = llm
         self.scenario_folder = scenario_folder
         self._scenarios: dict[str, Scenario] = {}
+        self.vary = True  # less-scripted-patient: draw the scenario's "variation" per session (off in rule tests)
 
     def scenario(self, scenario_id: str) -> Scenario:
         if scenario_id not in self._scenarios:
@@ -447,6 +477,8 @@ class Engine:
             nurse_name=re.sub(r"[^A-Za-z' -]", "", nurse_name or "").strip().title()[:30],
             day=sc.data.get("day"),
         )
+        if self.vary:
+            session.variation = self.draw_variation(sc)
         self._unlock_facts(session)
         session.history.append({"speaker": "character", "text": op["reply"]})
         opening = {
@@ -465,6 +497,19 @@ class Engine:
             "day": self.public_day(sc),
         }
         return session, opening
+
+    @staticmethod
+    def draw_variation(sc: Scenario) -> dict[str, dict[str, int]]:
+        """less-scripted-patient: optional rules.variation {"threshold": 4, "extra_turns": 1}. Every non-terminal phase
+        gets an offset in [-threshold, threshold] for its tension and trust limits and 0..extra_turns extra min_turns
+        (never fewer, so a good path keeps its minimum length)."""
+        var = sc.rules.get("variation")
+        if not var:
+            return {}
+        th, extra = int(var.get("threshold", 0)), int(var.get("extra_turns", 0))
+        return {p["id"]: {"tension": random.randint(-th, th), "trust": random.randint(-th, th),
+                          "turns": random.randint(0, extra)}
+                for p in sc.phases if not p.get("terminal") and p.get("condition")}
 
     def meta_for(self, scenario_id: str, day: Optional[str] = None, avoid_worry: str = "") -> dict[str, Any]:
         """The meta of a scenario for the briefing, with a day drawn (or forced) the same way as at the start; the client
@@ -516,9 +561,13 @@ class Engine:
         if night:
             heading = sc.data["day"]["night_notes_title"]
             case_lines += ["", heading] + [f"- {n}" for n in night]
+        # patient-file-page: the patient's file (in nursing terms) plus today's status of the drawn day
+        chart = sc.data.get("chart", {})
+        chart_lines = list(chart.get("lines", [])) + list((sc.data.get("day") or {}).get("chart_lines", []))
         return {
             "progress": progress,
             "case": {"title": case.get("title", ""), "text": "\n".join(case_lines)},
+            "chart": {"title": chart.get("title", ""), "text": "\n".join(chart_lines)},
             "guide": [{"when": g.get("when", ""), "title": g.get("title", ""), "text": g.get("text", "")}
                       for g in sc.data.get("guide", [])],
         }
@@ -561,6 +610,7 @@ class Engine:
 
         session.history.append({"speaker": "student", "text": text})
         session.phase_turns += 1
+        session.actor_notes = []
 
         # 1. classification
         t = time.perf_counter()
@@ -636,8 +686,11 @@ class Engine:
 
         # 3. state update (pure Python)
         t = time.perf_counter()
-        self._apply_labels(session, cls["labels"], result["notes"])
-        self._advance_phase(session, cls["labels"], result["notes"])
+        effective, early = self._apply_labels(session, cls["labels"], result["notes"])
+        if early:
+            result["too_early"] = early
+            session.last_labels = effective  # how it felt (_felt) leaves out what did not land
+        self._advance_phase(session, effective, result["notes"])
         self._check_escalation(session, result["notes"])
         self._unlock_facts(session)
         timings["state_ms"] = int((time.perf_counter() - t) * 1000)
@@ -800,11 +853,35 @@ class Engine:
 
     # -- step 3
 
-    def _apply_labels(self, session: Session, labels: list[str], notes: list[str]) -> None:
+    def _apply_labels(self, session: Session, labels: list[str], notes: list[str]) -> tuple[list[str], list[str]]:
+        """Changes tension and trust by the labels of one turn. less-scripted-patient: a label the scenario (or the
+        day's mood) marks as too early in this phase has no effect and is not remembered; a label used again gets only
+        a part of its helpful effect (rules.repeat_factors). Returns (labels that had their effect, too early labels)."""
         sc, rules = session.scenario, session.scenario.rules
+        too_early_map = rules.get("too_early", {})
+        early = [l for l in labels if session.phase in too_early_map.get(l, [])]
+        labels = [l for l in labels if l not in early]
+        for name in early:
+            notes.append(f"{name} too early in {session.phase}: no effect")
+            session.actor_notes.append(
+                f"The nurse jumps to {sc.labels[name].get('description', name).rstrip('.').lower()} before you feel "
+                "heard. It does not help yet: say so briefly in your own words (for example that the nurse is not "
+                "listening yet), without being rude.")
         session.labels_ever.update(labels)
+        factors = rules.get("repeat_factors") or []
+        factor: dict[str, float] = {}
+        for name in labels:
+            used = session.label_counts.get(name, 0)
+            session.label_counts[name] = used + 1
+            factor[name] = float(factors[min(used, len(factors) - 1)]) if factors else 1.0
+            if factor[name] < 1:
+                notes.append(f"{name} used in {used + 1} turns: helpful effect x{factor[name]:g}")
+            if factors and factor[name] == 0 and _helpful(sc.labels[name]):
+                session.actor_notes.append(
+                    "The nurse uses the same approach again (" + sc.labels[name].get("description", name).rstrip(".").lower()
+                    + "). It starts to feel like a trick: you may say so briefly and politely.")
         for stat, key in (("anger", "tension"), ("trust", "trust")):  # session.anger holds the tension
-            delta = sum(sc.labels[l][key] for l in labels)
+            delta = sum(_scaled(sc.labels[l][key], key, factor[l]) for l in labels)
             capped = int(_clamp(delta, -rules["max_decrease_per_turn"], rules["max_increase_per_turn"]))
             if capped != delta:
                 notes.append(f"{key} delta {delta:+d} capped to {capped:+d}")
@@ -817,17 +894,19 @@ class Engine:
                         notes.append(f"{stat} held at floor {floor} (no {th['until_label_ever']} yet)")
                         new = floor
             setattr(session, stat, int(_clamp(new, 0, 100)))
+        return labels, early
 
     def _advance_phase(self, session: Session, labels: list[str], notes: list[str]) -> None:
         phase = session.scenario.phase(session.phase)
         cond = phase.get("condition")
         if phase.get("terminal") or not cond:
             return
+        vary = session.variation.get(phase["id"], {})  # less-scripted-patient: offsets drawn at the start
         ok = True
         if "tension_lt" in cond or "anger_lt" in cond:
-            ok &= session.anger < _tension(cond, "tension_lt", "anger_lt")
+            ok &= session.anger < _tension(cond, "tension_lt", "anger_lt") + vary.get("tension", 0)
         if "trust_gte" in cond:
-            ok &= session.trust >= cond["trust_gte"]
+            ok &= session.trust >= cond["trust_gte"] + vary.get("trust", 0)
         if "labels_ever_all" in cond:
             ok &= all(l in session.labels_ever for l in cond["labels_ever_all"])
         if "labels_ever_any" in cond:
@@ -835,7 +914,7 @@ class Engine:
         if "labels_this_turn_any" in cond:
             ok &= any(l in labels for l in cond["labels_this_turn_any"])
         # Optional "min_turns" of the phase (default 0): the student stays at least this many turns in it.
-        min_turns = int(phase.get("min_turns", 0))
+        min_turns = int(phase.get("min_turns", 0)) + vary.get("turns", 0)
         if ok and session.phase_turns < min_turns:
             notes.append(f"phase {session.phase}: condition met, but only {session.phase_turns}/{min_turns} turns")
             ok = False
@@ -902,6 +981,9 @@ class Engine:
                 checks.append(session.trust >= tier["trust_min"])
             if "unlock_when_label_ever" in tier:
                 checks.append(any(l in session.labels_ever for l in tier["unlock_when_label_ever"]))
+            if "unlock_when_student_said_any" in tier:  # the student asked about it (the card, his family)
+                said = " ".join(h["text"] for h in session.history if h["speaker"] == "student")
+                checks.append(any(_has_word(said, w) for w in tier["unlock_when_student_said_any"]))
             # "all": true = every condition of the tier must hold (default: one is enough)
             unlocked = tier.get("always", False) or (bool(checks) and (all(checks) if tier.get("all") else any(checks)))
             if unlocked:
@@ -985,7 +1067,8 @@ class Engine:
             f"{band['instruction']}.\n"
             f"Your trust in this nurse: {session.trust}/100.\n\n"
             f"The nurse just said: \"{last_student}\"\n"
-            + self._felt(session) +
+            + self._felt(session)
+            + "".join(n + "\n" for n in session.actor_notes) +
             f"React only to what the nurse really said in this conversation, mostly that last "
             f"sentence. Never claim or suggest the nurse said, promised, explained or offered "
             f"something they did not say: only mention a time, a plan, a reason or a promise if "
@@ -1260,6 +1343,7 @@ class Engine:
             "day": session.day,
             "worry_discovered": session.worry_discovered,
             "worry_told": session.worry_told,
+            "variation": session.variation,
             "turns": session.turns,
             "critical": session.critical,
             "debrief": session.debrief,

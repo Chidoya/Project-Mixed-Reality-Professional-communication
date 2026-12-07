@@ -278,6 +278,13 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   `patient-1a-look` (Patiënt X ligt recht met het hoofd op het kussen, verband gemeten rond het been met een bloedvlek;
   sectie 26) gebouwd. De U-afdeling en Prototype1 zijn opnieuw gebouwd. Niet op de Quest 3 getest (grijpen van de beker
   enkel in de headset te testen).
+- 2026-12-07: Liam, nieuwe pc: Ollama 0.40.21 (`qwen3.5:4b`), Python 3.13 en `Tools/AiServer/.venv` geïnstalleerd; Whisper
+  draait hier op de CPU (CUDA-bestanden ontbreken). Playtest-feedback op roadmap 5: te vaak verdrietig, te vaak de
+  verjaardag, en het gesprek voelt gestaged. De verjaardag is nu enkel nog een zorg (`varied-patient-day` taken 4) en
+  nieuwe change `less-scripted-patient` (roadmap 7): herhaling werkt minder, te vroeg landt niet, wat variatie per sessie,
+  minder recept op het klembord, en een persoon van de dag (vijf beroepen). Getest: `test_engine_rules.py`,
+  `test_v2_fixes.py` en live `test_conversation_length.py` (Ollama) geslaagd. Geen Unity-code veranderd, niet in Unity
+  of op de Quest 3 getest. Teksten door Claude geschreven, na te lezen door de inhoudsexpert.
 
 ## Beslissingen
 

@@ -346,13 +346,9 @@ namespace ProCommVR.Editor.Testing
                         yield return step;
                 }
 
-                // ---- Consequence (critical), board, choice ----
-                foreach (var step in WaitFor(() => director.Consequence.IsShown, 10f))
-                    yield return step;
-                Check(director.Consequence.IsShown && director.Consequence.ShownOutcome == DebriefOutcome.Critical,
-                    "the closing card shows the critical outcome (an empty chair)");
-                Screenshot("debrief-consequence");
-                DebriefInput.Press(false); // B skips it
+                // ---- No closing card (patient-view-follows-day), board, choice ----
+                Check(!director.ShowsConsequence && !director.Doctor.ShowsSubtitle,
+                    "Prototype1: no closing card and no subtitle in front of the doctor");
                 foreach (var step in WaitFor(() => director.ChoiceOpen, 30f))
                     yield return step;
                 Check(director.BoardVisuals.StampText == $"{data.TotalScore} / {data.MaxScore}" && data.TotalScore == 6 && data.MaxScore == 14,
@@ -398,9 +394,6 @@ namespace ProCommVR.Editor.Testing
                 foreach (var step in WaitFor(() => director.CurrentStep == DebriefStepKind.ReflectionQuestion && director.ReflectionProps.Count == 4, 20f))
                     yield return step;
                 director.PickReflection(Emotion.Joy);
-                foreach (var step in WaitFor(() => director.Consequence.IsShown || director.ChoiceOpen, 120f))
-                    yield return step;
-                Check(director.Consequence.ShownOutcome == DebriefOutcome.Good, $"a good talk shows the video call ({director.Consequence.ShownOutcome})");
                 foreach (var step in WaitFor(() => director.ChoiceOpen, 60f))
                     yield return step;
                 Check(director.Data.Outcome(director.Script.GoodFraction) == DebriefOutcome.Good && director.Doctor.LinesSaid > 10, "the good debrief reaches the choice");
@@ -528,28 +521,19 @@ namespace ProCommVR.Editor.Testing
             Check(bandage != null && bandage.GetComponentInChildren<MeshFilter>()?.sharedMesh?.name == "BandageTube_Fitted"
                   && bandage.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Blood stain"),
                 "the bandage is fitted around his shin and has a blood stain");
-            var story = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.StoryProps>();
-            Check(story != null && GameObject.Find("Birthday Card") != null && GameObject.Find("Photo Frame") != null && GameObject.Find("Balloon") != null,
-                "the granddaughter's card, photo and balloon are in his room");
-            // v2: the card is closed ("still closed" on the closing card) until the student offers a video call
-            var card = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.BirthdayCard>();
-            Check(card != null && !card.IsOpen && card.Amount == 0f, "v2: the birthday card starts closed");
-            if (card != null)
-            {
-                var onTurn = typeof(ProCommVR.Hospital.PatientPov.BirthdayCard).GetMethod("OnTurn",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                onTurn.Invoke(card, new object[] { new AiTurn { labels = new[] { "named_emotion" } } });
-                Check(!card.IsOpen, "v2: naming his feeling does not open the card yet");
-                onTurn.Invoke(card, new object[] { new AiTurn { labels = new[] { "offered_alternative_connection" } } });
-                yield return 1.6f;
-                Check(card.IsOpen && card.Amount >= 1f, $"v2: a video call opens the card ({card.Amount:0.00})");
-                card.Close();
-                yield return 1.6f;
-                onTurn.Invoke(card, new object[] { new AiTurn { labels = new[] { "helped_with_worry" } } });
-                yield return 1.6f;
-                Check(card.IsOpen, "varied-patient-day: help for the worry of the day opens the card");
-                card.Close();
-            }
+            // patient-view-follows-day: no birthday card, photo, balloon or party clock in room 1A (they hinted at one worry)
+            Check(Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.StoryProps>() == null
+                  && Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.BirthdayCard>() == null
+                  && Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.StoryClock>() == null
+                  && GameObject.Find("Birthday Card") == null && GameObject.Find("Balloon") == null,
+                "no birthday card, photo, balloon or party clock in his room");
+            var thoughts = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.InnerVoice>();
+            var thoughtLines = thoughts != null
+                ? (ProCommVR.Hospital.PatientPov.InnerVoiceLines)new SerializedObject(thoughts).FindProperty("_lines").objectReferenceValue
+                : null;
+            Check(thoughtLines != null && thoughtLines.Worries.Count == 4
+                  && thoughtLines.Get(Emotion.Fear, "losing_leg").Text.Contains("leg") && thoughtLines.Get(Emotion.Fear, "losing_leg").Clip != null,
+                $"the inner voice has thoughts per worry of the day ({thoughtLines?.Worries.Count})");
 
             // varied-patient-day: the clues of the day in his room (as the AI server sends them per mood)
             var clues = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.PatientDayClues>();
@@ -649,7 +633,7 @@ namespace ProCommVR.Editor.Testing
                 $"the room shows the clues of the day ({string.Join(", ", clues.Active)})");
             Screenshot($"day-briefing-{day.mood}");
 
-            Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular);
+            Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular); NurseName.Set("Tester"); // nurse-name-entry
             start.Press();
             flow.Teleport((Transform)new SerializedObject(flow).FindProperty("_patientSpot").objectReferenceValue);
             foreach (var step in WaitFor(() => npc.ConversationSeconds > 0f && !npc.Busy && npc.LastTurn != null, 180f))
@@ -752,7 +736,7 @@ namespace ProCommVR.Editor.Testing
                 yield break;
             var sitUp = (ProCommVR.Hospital.BedsideActions.SitUpAction)actions.Bindings.First(b => b.Action == "sit_up").Target;
             PatientDayState.Set(npc.ScenarioId, new AiDay { id = "sad+fine+birthday", mood = "sad", room_clues = new string[0] });
-            Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular);
+            Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular); NurseName.Set("Tester"); // nurse-name-entry
             start.Press();
             flow.Teleport((Transform)new SerializedObject(flow).FindProperty("_patientSpot").objectReferenceValue);
             foreach (var step in WaitFor(() => npc.ConversationSeconds > 0f && !npc.Busy, 180f))
@@ -823,7 +807,7 @@ namespace ProCommVR.Editor.Testing
             try
             {
                 // Jalil (dev-mode-start-choice): the computer only starts the shift after a mode is chosen at the start.
-                Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular);
+                Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular); NurseName.Set("Tester"); // nurse-name-entry
                 start.Press();
                 flow.Teleport(patientSpot);
                 foreach (var step in WaitFor(() => flow.Current == PrototypeFlow.Stage.Talking && npc.ConversationSeconds > 0f && !npc.Busy, 180f))
