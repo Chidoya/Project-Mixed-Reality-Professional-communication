@@ -25,3 +25,24 @@ scope tight.
 - The 4B model still labels "antibiotics through the drip" as jargon now and then (see OVERNIGHT_REPORT). Options: an
   optional `drop_if_any` for words that are never jargon, or a bigger model.
 - A rude first sentence is sometimes labelled dismissive instead of unsafe (it still costs a lot).
+
+## The downloaded hospital (assets update, 2026-12-08)
+
+`hospital/source/hospital.glb` (a download in the project root, not in Git) is **not used** in the overnight run of
+2026-12-08 (change `merge-liam-rebuild-ward`, `ARCHITECTURE.md` 30.1). Prototype1 stays in Liam's U-ward until the team
+decides otherwise.
+- **What it is:** a SimLab (SketchUp) export, 6,498,554 triangles, 10,604 meshes, 22,539 nodes, 181 materials, 59
+  embedded textures (several around 4K), units in inches (scale 0.0254). One floor of about 43 x 29 m with another plan
+  than the U-ward: two parallel corridors, rows of single rooms, offices with server racks, a canteen. For comparison: the
+  whole U-ward is 82,572 triangles. Renders: `docs/Screenshots/assets_update/hospital_glb_a.png` and `hospital_glb_b.png`.
+- **Why not now:** the Quest 3 budget for a scene is a few hundred thousand triangles, so it needs more than 95%
+  reduction, new collision and new materials, and every gameplay anchor would move (`UWardLayout` plan coordinates in
+  Liam's builders, the Prototype1 places, teleport areas, the map, room cards, Liam's room 1A props for the patient view,
+  bedside actions and day clues, the debrief room). That is a new level in Liam's builder, not a polish of Prototype1.
+- **Option A: the U-ward gets the look of the new building.** Liam's `UWardBuilder` keeps its plan and every anchor; only
+  materials, wall and ceiling finish, doors and props move toward the new building. Low risk for Prototype1.
+- **Option B: the building is only a source of props.** Single objects (beds, chairs, carts, monitors, signs) are cut out
+  in Blender, reduced to a few thousand triangles each, get small textures (1K or 2K, ASTC on Android) and are placed by a
+  builder. The building itself is never imported.
+- **Before any use:** the download came without a license file. Find the source page and check the license (and add it
+  to `CREDITS.md`).

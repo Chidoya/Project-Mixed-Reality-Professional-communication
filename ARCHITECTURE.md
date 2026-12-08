@@ -1901,3 +1901,86 @@ inhoudsexpert. Het dossier noemt nooit de verborgen zorg of het beroep van de da
 | `AiScenarioMeta.chart` | `Assets/Hospital/Scripts/AiTalk/AiTalkData.cs` | Het dossier in Unity |
 | `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Toont `ScenarioBriefing.Meta.chart`, volgt een nieuwe dag |
 | `PatientFilePageSetup` | `Assets/Hospital/Editor/AiTalk/` | Kopieert de pagina Case van Jalils klembord en voegt ze in na Case (Tasks, Case, Patient, Guide, Dev). Vanuit `LiamPrototype1Setup` |
+
+## 30. Assets-update (nachtrun 2026-12-08)
+
+Nachtrun van Jalil: de assets bijwerken en Prototype1 afwerken, in zeven changes na elkaar (`merge-liam-rebuild-ward`,
+`character-variations`, `blender-variation-assets`, `joy-new-plants`, `ward-map-gps`, `working-doors`,
+`prototype1-asset-tests`). Elke change krijgt hier een eigen subsectie. De voorstellen noemden dit sectie 23, maar 23 tot
+29 waren al Liam's secties (ze kwamen mee met de merge), dus het werd sectie 30.
+
+### 30.1 Merge van Liam, rebuild en het gedownloade ziekenhuis (change `merge-liam-rebuild-ward`)
+
+**Merge.** `origin/Liam` (64fe322: naam ingeven, patiëntendossier, acties aan het bed, een dag per playthrough, Patiënt X
+ligt recht, minder recept) kwam met een merge-commit (`--no-ff`) in `jalil`: 7a034fc. `jalil` was een voorouder van
+`origin/Liam` (merge-base 6974a3c) en geen bestand was aan beide kanten veranderd, dus er waren geen conflicten. Liam's
+aanpassingen aan Jalils bestanden (`AiShiftStartButton`, `VoiceActivityTalk`, de smoke tests van Prototype1 en de test
+van `TalkStatusHud`) blijven zoals hij ze maakte. Het ongetrackte `.vsconfig` in de werkmap was identiek aan dat van Liam
+en komt nu uit de merge.
+
+**Rebuild, in deze volgorde:**
+1. Liam's `UWardBuilder.RunBatch` (met graphics, voor zijn screenshots). De nieuwe `liam_u_afdeling.unity` verschilt van
+   de gecommitte enkel in ruis: nieuwe fileID's en de wijzers van de wandklok (die staan op het uur van de build). Zijn
+   kamer-prefabs (`PatientRoom_Shared`, `PatientRoom_Shared3`) en de screenshots in `docs/Screenshots/` kregen ook enkel
+   ruis. Daarom blijft de gecommitte versie, zoals het design zegt. Vergeleken met een script dat de lokale fileID's
+   gelijkstelt en getallen afrondt op 4 decimalen, en dan de YAML-documenten van beide versies vergelijkt.
+2. `RunShiftLoop` op de gecommitte `ShiftHospital` slaagt, dus `ShiftHospital` hoeft niet opnieuw gebouwd te worden.
+3. `Prototype1SceneBuilder.BuildScene`: geen fouten en geen waarschuwingen. De nieuwe `Prototype1.unity` verschilt van
+   Liam's eigen rebuild (f2a51b0, met dezelfde builders) enkel in twee willekeurige id's van een input action (de X-knop van
+   het klembord). De gecommitte scene blijft dus, zodat de tests draaien op wat in Git staat. Eén bestand verandert wel
+   echt: `Materials/Player/AvatarWhite.mat` krijgt weer het keyword `_EMISSION`. `ReputationAuraSetup.WhiteMaterial` zet dat
+   bij elke build (een beetje emissie, zodat de witte figuur wit blijft in een donkere kamer). In Liam's commit d22e77f
+   viel het weg zonder codewijziging, wellicht een herserialisatie door de editor. De builder beslist, dus de versie met
+   `_EMISSION` is gecommit.
+
+**Het gedownloade ziekenhuis (`hospital/source/hospital.glb`) wordt nu niet gebruikt.** Gemeten op 2026-12-08 met Blender
+4.5.17 en een glTF-parser: een export van SimLab (SketchUp), 6.498.554 driehoeken, 10.604 meshes, 22.539 nodes, 181
+materialen en 59 ingebedde texturen (een aantal rond 4K), eenheden in inch (schaal 0,0254). Eén verdieping van ongeveer
+43 x 29 m met een ander plan: twee evenwijdige gangen, rijen eenpersoonskamers, kantoren met serverkasten en een kantine.
+Het budget van een hele scene op de Quest 3 is enkele honderdduizenden driehoeken (de hele U-afdeling: 82.572), dus het
+model zou meer dan 95% moeten verliezen, plus nieuwe collision en nieuwe materialen. En elke plek van de gameplay zou
+verschuiven: de plancoördinaten van `UWardLayout` in Liam's builders, de plekken van Prototype1, de teleportzones, de
+plattegrond, de kamerkaarten, Liam's spullen in kamer 1A (patient view, acties aan het bed, aanwijzingen van de dag) en de
+briefingruimte van de nabespreking. Dat is een nieuw level in Liam's builder, geen afwerking van Prototype1, en een
+beslissing van het team. Prototype1 blijft in de U-afdeling (spec `hospital-ward`). De twee opties staan in `LATER.md`:
+(A) Liam geeft de U-afdeling de look van het nieuwe gebouw in zijn builder, (B) het gebouw dient enkel als bron van losse
+spullen. Er zat geen licentiebestand bij de download. Renders van de beoordeling (Blender, schuin van boven):
+`docs/Screenshots/assets_update/hospital_glb_a.png` en `hospital_glb_b.png`.
+
+**AI-model.** Liam's `Tools/AiServer/config.json` vraagt sinds d22e77f `qwen3.5:9b` voor de drie rollen (classifier,
+actor, judge); de README en `CLAUDE.md` noemen nog `qwen3.5:4b`. Op deze pc stond enkel `qwen3.5:4b`, dus is
+`qwen3.5:9b` met `ollama pull` toegevoegd om de tests met de echte AI-server te kunnen draaien. Liam's bestanden zijn niet
+aangepast.
+
+**Tests na de merge** (batchmode, `-nographics`, 2026-12-08):
+
+| Test | Resultaat |
+| --- | --- |
+| Compile-check | geen `error CS` |
+| EditMode (alle, ook Liam's) | 43 / 43 geslaagd |
+| `RunShiftLoop` (gecommitte `ShiftHospital`) | geslaagd, 2,1 min |
+| `RunPrototype1` (echte AI-server, `qwen3.5:9b`) | geslaagd na twee testfixes (zie hieronder), 2,8 min, 112 checks: naam ingeven, start, deurbord en plattegrond, achtergrondgeluid, klembord (Tasks, Case, Patient, Guide), gesprek, patient view, nabespreking, Try again, een getypt goed gesprek (`resolved` na 12 beurten), een kritieke fout, Finish shift |
+| `RunPrototype1DevMode`, `RunTalkStatusHud` | geslaagd |
+| Liam: `RunScenario1Patient`, `RunDebriefReflection`, `RunDebriefFeedback`, `RunMemoryReplay` | alle vier geslaagd (de GC-meting van `RunMemoryReplay` ook) |
+
+De teleportzones (hal, drie gangen, kamer 1A, briefingruimte) zitten in geen enkele smoke test. Ze zijn statisch
+gecontroleerd: de builder stopt met een fout als een marker ontbreekt, en `Prototype1.unity` heeft precies 6
+`TeleportationArea`-componenten op die markers.
+
+**Twee testfixes in `PlayModeSmokeTest.Prototype1.cs`** (Jalils bestand, de checks kwamen met Liam's merge en faalden in
+batchmode; de spelcode is niet veranderd):
+1. *Naam ingeven:* de test zocht `NurseNameEntry` enkel tussen actieve objecten. In batchmode wordt de linkercontroller
+   niet getrackt, dus het klembord in die hand staat uit en de test vond niets (daarna faalde alles wat een naam nodig
+   heeft). Nu met `FindObjectsInactive.Include`, en de naam wordt getypt terwijl het klembord op de balie ligt: het neerleggen
+   na het typen zette het naamscherm opnieuw aan, en `NurseNameEntry.OnEnable` maakt het veld dan leeg.
+2. *Pagina Patient:* die controle gebeurt in de patient view, waar het klembord verborgen is. De pagina vult zichzelf pas
+   als ze zichtbaar wordt (`PatientFilePage.OnEnable`), dus de test toont het klembord even, zoals de student het in de nurse
+   view ziet.
+
+**Valkuil bij de tests:** `RunTalkStatusHud` verwacht dat de AI-server nog niet draait (dan toont de HUD *Getting
+ready*). Draait er al een opgewarmde server op poort 8765, dan zegt de patiënt meteen zijn openingszin en faalt de test op
+*Speaking*. Zo'n server kan blijven draaien na een batchmode-run: Liam's `AiServerLauncher` start bij elke Play een server
+als poort 8765 nog niet luistert, ook als de vorige nog aan het opwarmen is, en onthoudt enkel de laatste pid om te
+stoppen (gezien bij de EditMode-tests: drie starts, één stop). Stop zo'n server eerst.
+
+**Niet getest** op de Quest 3 of via Quest Link: enkel de editor in batchmode (gesimuleerde headset en controllers).

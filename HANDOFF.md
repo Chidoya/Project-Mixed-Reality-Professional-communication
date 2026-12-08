@@ -84,7 +84,20 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
 
 (Updated by every apply.)
 
-- Last finished change: none yet.
+- Last finished change: `merge-liam-rebuild-ward` (commits 7a034fc, aa44eb5, d76229d and its docs commit). Not pushed.
+- `jalil` contains `origin/Liam` (64fe322). The committed `liam_u_afdeling.unity` and `Prototype1.unity` are what the
+  builders make today (only serialization noise differs); `ShiftHospital` was not rebuilt (`RunShiftLoop` passes).
+- Test baseline after change 1 (batchmode, `-nographics`): compile check clean; EditMode 43/43; `RunShiftLoop`,
+  `RunPrototype1` (real AI server), `RunPrototype1DevMode`, `RunTalkStatusHud`, `RunScenario1Patient`,
+  `RunDebriefReflection`, `RunDebriefFeedback`, `RunMemoryReplay` all pass.
+- AI model: Liam's merged `Tools/AiServer/config.json` asks for `qwen3.5:9b` (all three roles). It is now pulled in Ollama
+  next to `qwen3.5:4b`. `RunPrototype1` takes about 3 min with it.
+- Before `RunTalkStatusHud`: nothing may listen on port 8765 (a warm AI server makes it fail on *Speaking*). Liam's
+  `AiServerLauncher` can leave a server running after a batchmode run (see the apply log).
+- Every test run rewrites the TMP fallback atlas (`Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF -
+  Fallback.asset`): restore it with `git checkout --` before a commit, never commit it.
+- `ARCHITECTURE.md`: this run's section is **30** (23 to 29 are Liam's, they came with the merge). 30.1 is done; the
+  next changes use 30.2 to 30.7 where their tasks say 23.2 to 23.7.
 
 ## Apply log
 
@@ -102,3 +115,68 @@ Template for every apply:
 - Proposed CLAUDE.md changes:
 - Ideas for LATER.md:
 ```
+
+### merge-liam-rebuild-ward
+- Subagent: model opus (Claude Opus 5.5, same as the main session), effort xhigh, both set by the main session.
+- Done: all tasks (1.1 to 4.5). `origin/Liam` merged with `--no-ff` (7a034fc), no conflicts. Liam's U-ward builder,
+  the shift check and `Prototype1SceneBuilder` ran; Prototype1 verified with the real AI server and Liam's tests;
+  `hospital.glb` assessed and not used; `ARCHITECTURE.md` 30.1, `LATER.md` (hospital options A and B), roadmap item 10
+  `bezig`, two renders in `docs/Screenshots/assets_update/`.
+- Decisions (and why):
+  1. The untracked `.vsconfig` was byte-identical to the one `origin/Liam` adds (and to the copy in `stash@{0}`), so it
+     was moved to the scratchpad (`vsconfig_untracked_backup`) to let the merge add it. Nothing lost.
+  2. No conflicts: no file was changed on both sides since 6974a3c. Nothing to list in `OVERNIGHT_REPORT.md`.
+  3. U-ward rebuild (`UWardBuilder.RunBatch`, with graphics for Liam's screenshots): the scene, his two room prefabs and
+     his `u_afdeling_*` screenshots in `docs/Screenshots/` only had noise (fileIDs, the wall clock hands at the build time,
+     re-rendered PNGs). Committed versions kept, as the design says. Compared with a script that normalizes the local
+     fileIDs and rounds numbers to 4 decimals (`scratchpad/unity_yaml_cmp.py`, `unity_yaml_docdiff.py`).
+  4. `ShiftHospital` not rebuilt: `RunShiftLoop` passes on the committed scene.
+  5. `Prototype1.unity` rebuilt: it only differs from Liam's committed rebuild (same builder code) by two random input
+     action ids, so the committed scene stays and the tests run on exactly what is in Git (no 300k-line noise diff).
+     `AvatarWhite.mat` gets `_EMISSION` back: Jalil's `ReputationAuraSetup` sets it on every build; Liam's d22e77f dropped
+     it without a code change (editor re-serialization). Committed as the builder makes it.
+  6. `ollama pull qwen3.5:9b` (6.6 GB, user level, reversible with `ollama rm`): Liam's merged `config.json` asks for it
+     and only `qwen3.5:4b` was installed, so every AI turn would fail with "model not installed". Liam's files unchanged.
+  7. Two fixes in Jalil's `PlayModeSmokeTest.Prototype1.cs` (the proposal allows fixes in Jalil's code when the merge
+     breaks a test; game code untouched): the name entry lookup includes inactive objects and the name is typed with the
+     clipboard on the desk; the Patient page check shows the hidden clipboard for a frame. Details in
+     `ARCHITECTURE.md` 30.1 and in commit d76229d. `RunPrototype1` needed three runs (one per failure found).
+  8. Stopped a leftover AI server (pid 31148, `server.py`) that Liam's `AiServerLauncher` started during the EditMode
+     tests and never stopped; it made the first `RunTalkStatusHud` fail on *Speaking*. Rerun passed.
+  9. `ARCHITECTURE.md` section numbered 30 instead of 23 (23 to 29 are Liam's).
+- Files touched: `Assets/_Project/Materials/Player/AvatarWhite.mat`,
+  `Assets/_Project/Editor/Testing/PlayModeSmokeTest.Prototype1.cs`, `ARCHITECTURE.md`, `LATER.md`,
+  `openspec/ROADMAP.md`, `openspec/changes/merge-liam-rebuild-ward/tasks.md`, `HANDOFF.md`,
+  `docs/Screenshots/assets_update/hospital_glb_a.png`, `hospital_glb_b.png` (plus the merge itself).
+- Tests (command, result, duration), all batchmode with the `run-unity.ps1` helper:
+  - `-Compile` after the merge, after each test fix and before the commits: exit 0, no `error CS` (0.2 to 0.4 min).
+  - `-EditModeTests`: 43/43 passed (Liam's NurseName, PatientDay, BedsideTurn, InnerVoiceWorry and Debrief tests included).
+  - `UWardBuilder.RunBatch`: exit 0, 0.3 min, 82,572 triangles, 40 point lights. `Prototype1SceneBuilder.BuildScene`:
+    exit 0, 0.2 min, no warnings.
+  - `RunShiftLoop`: passed, 2.1 min. `RunPrototype1DevMode`: passed, 0.4 min. `RunTalkStatusHud`: failed once (warm
+    server left running, see decision 8), passed on the rerun, 0.4 min.
+  - `RunPrototype1` (real AI server, `qwen3.5:9b`): run 1 failed (5 errors, all from the name entry lookup), run 2 failed
+    (1 error, Patient page), run 3 passed, 2.8 min, 112 checks (typed good conversation `resolved` after 12 turns,
+    critical error, debrief, Try again, Finish shift with 6 / 18).
+  - Liam's `RunScenario1Patient` (0.5 min), `RunDebriefReflection` (0.4 min), `RunDebriefFeedback` (1.3 min),
+    `RunMemoryReplay` (1.2 min, GC check included): all passed.
+  - `openspec validate merge-liam-rebuild-ward --strict`: valid.
+- Not tested / open problems:
+  - Not tested on the Quest 3 or via Quest Link (batchmode only, simulated HMD and controllers).
+  - The teleport areas are in no smoke test: checked statically (the builder fails on a missing marker; the scene has
+    exactly 6 `TeleportationArea` components on Hall, the three corridors, Room_1A and BriefingRoom).
+  - For Liam (reported, not fixed, his files): (a) `AiServerLauncher` starts a new server on every Play while port 8765
+    does not listen yet, also when the previous one is still warming up, and only remembers the last pid, so a server
+    can stay running after Unity quits (EditMode run: 3 starts, 1 stop). (b) `NurseNameEntry.OnEnable` clears the typed
+    name every time the name screen is enabled again (clipboard put down, or the left controller loses tracking on the
+    Quest): a student can lose a half-typed name. (c) Is `qwen3.5:9b` in `config.json` intended? The README, CLAUDE.md
+    and the 2026-11-10 decision still say `qwen3.5:4b`.
+- Commits: 7a034fc (merge), aa44eb5 (rebuild: `AvatarWhite.mat`), d76229d (test fixes), and the docs commit that
+  contains this section.
+- Proposed CLAUDE.md changes: Status 2026-12-08: "Nachtrun assets-update, stap 1: `origin/Liam` gemerged in `jalil`
+  (7a034fc), U-afdeling en Prototype1 opnieuw gebouwd (enkel ruis), alle tests geslaagd na twee testfixes; `hospital.glb`
+  niet gebruikt". Beslissingen: "2026-12-08 | Het gedownloade ziekenhuis (`hospital.glb`) vervangt de U-afdeling niet |
+  ander plan, 6,5 miljoen driehoeken, alle ankers zouden verschuiven; opties A en B in `LATER.md`". Technische stack: the
+  AI model in `config.json` is now `qwen3.5:9b` (after Liam confirms).
+- Ideas for LATER.md: a smoke test that checks the six teleport areas of Prototype1; `AiServerLauncher` could remember
+  every pid it started (or wait for the first one) so no server is left running.
