@@ -13,9 +13,10 @@ cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
 eng = Engine(LlmClient(cfg), HERE / "scenarios")
 FAILED = []
 
-def play(name, lines):
-    s, opening = eng.start_session("disappointed_patient")
-    print(f"=== {name}: tension {s.anger} trust {s.trust}")
+def play(name, lines, day=None):
+    s, opening = eng.start_session("disappointed_patient", day=day)
+    print(f"=== {name}: tension {s.anger} trust {s.trust} day {(s.day or {}).get('id', 'none')}")
+    print(f"   opening: {opening['reply']}")
     i = 0
     for i, text in enumerate(lines, 1):
         r = eng.run_turn(s, text)
@@ -85,6 +86,124 @@ s, n = play("walking suggestion", [
 ])
 good = {"motivated_small_step", "offered_alternative_connection", "offered_support"}
 expect(not good & set(s.turns[-1]["labels"]), f"a walking suggestion does not score ({s.turns[-1]['labels']})")
+
+# varied-patient-day: a good path per mood (with the worry of the day), and a worry that stays hidden
+SWEAR = ("damn", "hell", "shit", "fuck", "bloody", "crap")
+def replies(s):
+    return " ".join(t.get("reply", "") for t in s.turns).lower()
+
+s, n = play("afraid day, worry: losing the leg", [
+ "Hello, I'm Jalil, one of the nurses on this ward.",
+ "I can see you're really worried about your leg. That must be frightening.",
+ "What worries you the most right now?",
+ "The antibiotics in the drip are fighting the infection, and we check your leg every few hours, so you're in good hands.",
+ "So you're scared it could end like it did for your brother. Did I get that right?",
+ "That fear makes sense. You stay here because the infection still needs care, and only the doctor decides about going home.",
+ "I'll ask the doctor to explain to you tonight exactly how your leg is doing.",
+ "I'm here for you, and I'll come back after lunch to check on you.",
+ "The doctor comes by this evening, so you'll hear it from her yourself.",
+ "Shall I help you sit up a little, so you can talk with her properly tonight?",
+ "We could also call your granddaughter later, if you feel up to it.",
+ "Okay, let's sit you up a bit now. Tell me if it hurts.",
+ "Good. I'll make sure the doctor comes to you tonight.",
+ "I'll be right outside if you need me.",
+ "Shall I bring you a drink as well?",
+ "Alright, rest a bit and ring if you need anything.",
+], day="afraid+fine+losing_leg")
+expect(s.ended == "resolved" and n >= 10, f"afraid day resolves in 10 or more turns ({n} turns, {s.ended})")
+expect(s.worry_discovered is not None, f"afraid day: the worry was unlocked (turn {s.worry_discovered}, told {s.worry_told})")
+
+s, n = play("angry day, worry: the dog", [
+ "Hello, I'm Jalil, one of the nurses on this ward.",
+ "I can hear you're really frustrated. Lying here for hours without answers is hard.",
+ "I'm sorry nobody came to explain things to you earlier.",
+ "What is bothering you the most today?",
+ "So something at home is on your mind. Tell me about it.",
+ "You have to stay because the infection in your leg still needs the drip. Only the doctor decides about going home.",
+ "Shall I call your neighbour so someone feeds Max today?",
+ "The doctor comes by this evening, you can ask her about going home then.",
+ "I'm here for you. We'll make sure Max is looked after.",
+ "And shall I help you sit up a little?",
+ "What if we also set up a video call with your granddaughter during the party?",
+ "Okay, I'll call your neighbour right after this, and then we sit you up.",
+ "Here we go, slowly. Tell me if it hurts.",
+ "I'll come back to tell you what the neighbour said.",
+ "Anything else I can do for you now?",
+ "Alright, rest a bit and ring if you need me.",
+], day="angry+fine+dog")
+expect(s.ended == "resolved" and n >= 10, f"angry day resolves in 10 or more turns ({n} turns, {s.ended})")
+expect(not any(w in replies(s).split() for w in SWEAR), "angry day: the patient never swears")
+
+s, n = play("hidden worry with closed questions only", [
+ "Hello, I'm Jalil, your nurse.",
+ "Are you comfortable?",
+ "Do you want the window open?",
+ "Did you sleep well?",
+ "Is the drip okay?",
+ "Do you need anything?",
+], day="sad+fine+wife_dementia")
+expect(s.worry_told is None and "anna" not in replies(s) and "dementia" not in replies(s),
+       f"closed questions never reveal the worry (told {s.worry_told})")
+
+# varied-patient-day 4 (playtest 2026-12-07): the birthday is only a worry. On a dog day he does not bring it up himself.
+s, n = play("sad day, worry: the dog (no birthday)", [
+ "Hello, I'm Jalil, one of the nurses on this ward.",
+ "I can see you're feeling low today. That must be hard.",
+ "What is on your mind today?",
+ "Tell me more about that.",
+ "So you keep thinking about home. What worries you the most?",
+ "Shall I call your neighbour so someone feeds Max today?",
+ "I'm here for you. We'll make sure Max is looked after.",
+ "And shall I help you sit up a little?",
+ "Okay, I'll call your neighbour right after this, and then we sit you up.",
+ "Here we go, slowly. Tell me if it hurts.",
+ "I'll come back to tell you what the neighbour said.",
+ "Would you like to sit up a bit more, so you can see the window?",
+ "Shall I also bring you some water once you're sitting up?",
+ "Let's sit you up properly now, and I'll call your neighbour about Max.",
+ "Alright, rest a bit and ring if you need me.",
+], day="sad+fine+dog")
+expect(not any(w in replies(s) for w in ("granddaughter", "birthday", "emma", "party")),
+       "dog day: he never brings up the granddaughter's birthday by himself")
+expect(s.ended == "resolved", f"sad dog day resolves ({n} turns, {s.ended})")
+
+s, n = play("angry day, worry: the birthday", [
+ "Hello, I'm Jalil, one of the nurses on this ward.",
+ "I can hear you're really frustrated. Lying here for hours is hard.",
+ "I'm sorry nobody came to explain things to you earlier.",
+ "What is bothering you the most today?",
+ "So you promised Emma you'd be there, and now you can't. No wonder you're angry.",
+ "You have to stay because the infection in your leg still needs the drip. Only the doctor decides about going home.",
+ "Shall we set up a video call so you can see Emma blow out her candles?",
+ "I'm here for you. We'll make sure she knows her grandpa cares.",
+ "And shall I help you sit up a little, so you're ready for the call?",
+ "Okay, I'll bring the tablet and we call her together this afternoon.",
+ "Here we go, slowly. Tell me if it hurts.",
+ "Shall we record a little birthday message for Emma as well?",
+ "And would you like to sit up a bit more for the call?",
+ "Let's do it: I'll set up the video call with Emma for this afternoon.",
+ "Alright, rest a bit and ring if you need me.",
+], day="angry+fine+birthday")
+expect(s.ended == "resolved", f"angry birthday day resolves ({n} turns, {s.ended})")
+expect(any(t.get("emotion") == "Angry" for t in s.turns[:4]), "angry birthday day: he is angry, not only sad")
+
+# bedside-actions: the patient accepts an offered drink when it fits, and says no when he is nauseous
+WARM = [
+ "Hello, I'm Jalil, one of the nurses on this ward.",
+ "I can see you're really sad and disappointed today. That must be hard.",
+ "What is on your mind today?",
+ "So missing the party feels like letting her down. Did I get that right?",
+ "I'm here for you. We'll find something that helps you today.",
+]
+OFFERS = ["Would you like a glass of water?", "Shall I get you something to drink?", "How about a sip of water?"]
+s, n = play("offer a drink (sad+fine+birthday)", WARM + OFFERS, day="sad+fine+birthday")
+offers = [t for t in s.turns if t.get("offered_action") == "give_water"]
+expect(len(offers) >= 2 and any(t.get("accepts") for t in offers),
+       f"fine day: the drink is accepted at least once in 3 offers ({[t.get('accepts') for t in offers]})")
+s, n = play("offer a drink (sad+nauseous+birthday)", WARM + OFFERS, day="sad+nauseous+birthday")
+offers = [t for t in s.turns if t.get("offered_action") == "give_water"]
+expect(len(offers) >= 1 and not any(t.get("accepts") for t in offers),
+       f"nauseous day: the drink is never accepted ({[t.get('reply') for t in offers]})")
 
 print(f"\n{'ALL PASSED' if not FAILED else str(len(FAILED)) + ' FAILED: ' + '; '.join(FAILED)}")
 sys.exit(1 if FAILED else 0)

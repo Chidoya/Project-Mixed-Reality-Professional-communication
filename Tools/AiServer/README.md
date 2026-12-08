@@ -85,13 +85,14 @@ on the GPU, about 1.9 s on the CPU.
 | method | path | body | returns |
 | --- | --- | --- | --- |
 | GET | `/health` | | `{ok, models, sessions}` |
-| POST | `/session/start` | `{scenario_id}` | `{session_id, opening: {reply, emotion, animation, pose, anger, trust, band, phase, audio_wav_base64, tts_ms}}` |
+| POST | `/session/start` | `{scenario_id, nurse_name, day, avoid_worry}` | `{session_id, opening: {reply, emotion, animation, pose, anger, trust, band, phase, day, audio_wav_base64, tts_ms}}`. `day` (default `random`): the `day.id` from the meta, `random`, `none` or `mood+body+worry` |
 | POST | `/turn/text` | `{session_id, text}` | one turn (see below) |
 | POST | `/turn/audio` | multipart: `session_id`, `audio` (wav, 16 kHz mono) | one turn + `transcript` + `audio_wav_base64`, or `{"retry": true}` |
 | POST | `/session/{id}/end` | optional `{reason}` (e.g. `time_up`) | saves `sessions/<id>.json`, returns `{saved, end_reason, turns}`. The session stays in memory for `/debrief` |
 | POST | `/session/{id}/debrief` | (`?force=true` to redo) | rubric scores, key moments, anger/trust curve; also saved in `sessions/<id>.json` |
 | POST | `/session/{id}/event` | `{event}` (e.g. `curtain_closed`) | effect of a non-verbal action from the scenario's `events`, logged like a turn |
 | GET | `/scenarios` | | id, title, number, character model and tension name of every scenario |
+| GET | `/scenarios/{id}/meta` | `?day=random&avoid_worry=dog` (optional) | case, guide and progress limits for the briefing; with `day` also `day: {id, mood, room_clues, declines}` and the night notes in the case text. Send `day.id` back to `/session/start` |
 
 ### Debrief (`debrief.py`)
 
@@ -154,7 +155,35 @@ about a scenario is in that file, no code change is needed for a new one:
   `critical_reaction.reply`, and the debrief shows `critical_title` and `critical_feedback` on top. The label
   only counts if one of `critical_requires_any` is really in the sentence (whole words);
 - `events`: non-verbal actions for `POST /session/{id}/event` (effect and optional label);
-- `rubric` (`scoring`, Dutch `feedback` per score, English `better_phrase`) and `debrief` settings.
+- `rubric` (`scoring`, Dutch `feedback` per score, English `better_phrase`) and `debrief` settings;
+- `persona.mood`: the lines about how the character feels; a day can replace them;
+- `days` (optional): a different **day** per playthrough. `moods`, `bodies`, `worries` and `persons`, each option with a
+  `weight` (default 1, 0 = never). One of each is drawn (`/scenarios/{id}/meta?day=random`), or forced
+  (`day=angry+nauseous+dog+baker`, a part may be `random`, a three-part day draws the person); `avoid_worry` keeps Try again from drawing the same worry twice. What an option may set:
+  - mood: `opening`, `persona` (replaces `persona.mood`), `bands` (per band name: `instruction`, `allowed_emotions`),
+    `phase_goals`, `label_effects` (`{label: {tension, trust}}`), `final_labels_any` (the labels that may end the last
+    phase, plus the worry label), `case_today` (replaces the case line that starts with `<b>Today:</b>`), `rubric`
+    (per item id: `criterion_nl`, `feedback`, `feedback_en`, `better_phrase`...);
+  - body: `persona` lines, `facts` (a string is always known, `{"text", "tier"}` uses that tier), `declines` (bedside
+    actions he says no to);
+  - person (`less-scripted-patient`): who he is today: `persona` lines (job, what he is proud of, how he talks) and
+    `facts` (tier `asked`), `known_names`, `stt_vocabulary`. Persons name no family: family belongs to the worries;
+  - worry: `hint` (the one vague line before he tells it), `fact` (unlocked with the `worry` tier of `fact_tiers`:
+    an open question or named emotion AND enough trust), `told_if_any` (words that show he told it), `help` and
+    `help_example` (fill in the description of the worry label, `helped_with_worry`), `persona`, `facts`, `rubric`,
+    `known_names`, `stt_vocabulary`, `label_effects`;
+  - every option: `night_notes` (shown on the clipboard under `night_notes_title`, never the mood word or the worry)
+    and `room_clues` (ids of props Unity shows in the room).
+  The session log and the debrief have `day`, `worry_discovered` and `worry_told` (turn numbers).
+- `fact_tiers` may use `unlock_when_student_said_any` (words the student said, e.g. `card`, `family`): Patient X only
+  talks about Emma's card when the student asks about it.
+- Against a fixed recipe (`less-scripted-patient`, all optional in `rules`):
+  - `repeat_factors` (e.g. `[1, 0.5, 0]`): the n-th turn with the same label gets that part of its helpful effect (less
+    tension, more trust); harmful effects stay whole. At 0 the actor may say it feels like a trick;
+  - `too_early` (`{label: [phase ids]}`, a mood may add its own `too_early`): such a label has no effect in those phases,
+    does not count for the phase condition, and the actor reacts to being rushed. The turn result lists it in `too_early`;
+  - `variation` (`{"threshold": 4, "extra_turns": 1}`): per session every phase limit moves up to 4 points and a phase may
+    need one more turn (never fewer). Saved as `variation` in the session log. `Engine.vary = False` turns it off.
 
 Checks on every actor reply (in Python, one retry): the character gets its last 3 lines with the rule not to repeat
 them or the nurse's question; a reply (or one of its sentences) that is more than 80 % similar to an earlier line
@@ -172,3 +201,13 @@ The scenarios 1, 3, 4 and 5 are drafts based on Jalil's scenario texts; a nursin
 All model calls go through `LlmClient.chat_json(system, messages, schema, role) -> dict`
 in `llm_client.py`. To use another provider, write a class with the same method and pass it to
 `Engine` in `server.py`.
+
+### Bedside actions (`actions`, change `bedside-actions`)
+
+`actions` in a scenario: per action `offer_any` (words that make a sentence an offer; a negated word is no offer),
+`offer_text` (how the actor hears the offer) and `event` (sent by Unity when the student did it). Every turn then has
+`offered_action` (or `""`) and `accepts`. The actor decides with `accepts` (from `actions_trust_min`, default 50, he is
+told to accept a small offer); Python has the last word: no offer, an action in the day's `declines`, the VERY_HIGH band,
+or a reply that starts with "no" means `false`. The matching `events` have `tension`/`trust` 0 (no score) and
+`reactions`: `/session/{id}/event` then returns one of them (never the same twice in a row) with `audio_wav_base64`, and
+logs the event like a turn (`kind: "event"`).

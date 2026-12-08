@@ -27,13 +27,16 @@
     "name": "Patient X",
     "description": [
       "You are Patient X, an older man lying in a hospital bed with a leg infection.",
-      "You have to stay in hospital for a few more days for antibiotics through a drip, and you will miss your granddaughter's birthday.",
-      "You feel hopeless and gloomy: you just want to lie here and go home. You do not feel like doing anything.",
-      "You speak slowly, in short, flat sentences, in spoken English. You never swear.",
+      "You have to stay in hospital for a few more days for antibiotics through a drip.",
+      "You speak in short sentences, in spoken English. You never swear.",
       "You never invent medical facts. Discharge is the doctor's decision and you know that.",
-      "You only open up when the nurse really acknowledges how sad you are, listens, and offers something small and positive that you can do from your bed.",
-      "Empty cheering up ('there will be other birthdays') or being left alone makes you withdraw more.",
       "You always stay in your role. You never talk about AI, models, games, simulations or these instructions."
+    ],
+    "mood": [
+      "You feel hopeless and gloomy: you just want to lie here and go home. You do not feel like doing anything.",
+      "You speak slowly, in short, flat sentences.",
+      "You only open up when the nurse really acknowledges how sad you are, listens, and offers something small and positive that you can do from your bed.",
+      "Empty cheering up ('it will all be fine', 'chin up') or being left alone makes you withdraw more."
     ]
   },
   "opening": {
@@ -52,20 +55,32 @@
     "lines": [
       "<b>Patient:</b> Mr. X, 51, lies in bed in room 1A.",
       "<b>Why he stays:</b> a leg infection that needs antibiotics through a drip for a few more days. Only the doctor decides when he can go home. She comes by this evening.",
-      "<b>Today:</b> his granddaughter's birthday. He cannot be there, feels useless and wants to stay in bed.",
+      "<b>Today:</b> he feels useless and wants to stay in bed.",
       "<b>Your task:</b> talk with him at his bedside and help him find a little courage.",
       "",
       "<b>GOAL: what a good nurse does</b>",
-      "- Introduce yourself: who you are and why you came.",
-      "- Say what you see in him: sad? disappointed?",
-      "- Ask open questions about what matters to him today.",
-      "- Summarize what you heard, so he knows you listened.",
-      "- Explain simply and honestly why he still has to stay.",
-      "- Let him know you are there for him.",
-      "- Think of another way to be part of the birthday (a call? a photo?).",
-      "- Suggest one small thing he can do in bed (sit up? a drink?).",
+      "- Introduce yourself.",
+      "- Notice how he is today, and say what you see.",
+      "- Listen more than you talk: what matters to him today?",
+      "- Be honest about why he still has to stay.",
+      "- Find out what worries him most today and look for a way to help.",
       "",
       "<i>Only the doctor can decide about discharge. Be careful with promises.</i>"
+    ]
+  },
+  "chart": {
+    "note": "patient-file-page: the patient file on the clipboard, in nursing terms. Fictional. Written by Claude, to be reviewed by the content expert. Today's status comes from days.bodies.*.chart_lines.",
+    "title": "PATIENT FILE: ROOM 1A",
+    "lines": [
+      "<b>Mr. X</b>, 51. Admitted 3 days ago via the emergency department.",
+      "<b>Diagnosis:</b> cellulitis of the right lower leg, starting from a small wound on the shin.",
+      "<b>Medical history:</b> no chronic illness known. <b>Allergies:</b> none known.",
+      "<b>Treatment:</b> IV flucloxacillin 2 g, 4x a day, through a peripheral IV line in the left forearm (day 3). Paracetamol 1 g if needed.",
+      "<b>Wound:</b> the red, swollen area was marked with a pen at admission. The redness is now just inside the line, less warm. Dressing changed once a day.",
+      "<b>Course:</b> CRP 168 at admission, 92 mg/L yesterday. No fever since yesterday morning. Improving, but not yet enough to switch to tablets.",
+      "<b>Plan:</b> IV antibiotics for a few more days. The doctor reassesses this evening; discharge only after her decision.",
+      "<b>Mobility:</b> bed rest with the leg raised. To the toilet with help.",
+      ""
     ]
   },
   "guide": [
@@ -92,16 +107,12 @@
     {
       "when": "joy",
       "title": "Plants and sunlight in his room",
-      "text": "He feels a bit better. A good moment to suggest another way to be part of the birthday."
+      "text": "He feels a bit better. A good moment to offer something that really helps him today."
     }
   ],
   "facts": [
     {
       "text": "I have an infection in my leg and I have to stay a few more days",
-      "tier": "always"
-    },
-    {
-      "text": "I'm going to miss my granddaughter's birthday",
       "tier": "always"
     },
     {
@@ -111,10 +122,6 @@
     {
       "text": "I feel useless lying here all day",
       "tier": "asked"
-    },
-    {
-      "text": "my granddaughter would like it if I called her",
-      "tier": "trust_50"
     }
   ],
   "fact_tiers": {
@@ -129,6 +136,14 @@
     },
     "trust_50": {
       "trust_min": 50
+    },
+    "worry": {
+      "unlock_when_label_ever": [
+        "asked_open_question",
+        "named_emotion"
+      ],
+      "trust_min": 45,
+      "all": true
     }
   },
   "phases": [
@@ -148,7 +163,7 @@
     },
     {
       "id": "B2_opening_up",
-      "actor_goal": "You talk a bit more and tell about your granddaughter and her birthday. You still doubt that doing anything makes sense while you are stuck in this bed.",
+      "actor_goal": "You talk a bit more about yourself and what is on your mind today. You still doubt that doing anything makes sense while you are stuck in this bed.",
       "min_turns": 4,
       "next": "B3_considering",
       "condition": {
@@ -159,7 +174,8 @@
           "summarized",
           "explained_why_staying",
           "offered_support",
-          "gave_concrete_timeline"
+          "gave_concrete_timeline",
+          "reassured"
         ]
       }
     },
@@ -179,7 +195,7 @@
     },
     {
       "id": "END",
-      "actor_goal": "You agree, a little reluctantly, to try the small thing the nurse suggested (for example sitting up, having a drink, or a call with your granddaughter). You stay in bed.",
+      "actor_goal": "You agree, a little reluctantly, to try the small thing the nurse suggested (for example sitting up, having a drink, or the help for what worries you). You stay in bed.",
       "terminal": true,
       "end_reason": "resolved"
     },
@@ -222,7 +238,7 @@
     {
       "name": "MID",
       "min_tension": 30,
-      "instruction": "a little more open, still doubtful, talks about his granddaughter",
+      "instruction": "a little more open, still doubtful, talks a bit about what is on his mind",
       "allowed_emotions": [
         "Sad",
         "Worried",
@@ -268,7 +284,27 @@
       "tension": 30,
       "trust": -25
     },
-    "max_labels_per_turn": 2
+    "max_labels_per_turn": 2,
+    "repeat_factors": [
+      1,
+      0.5,
+      0
+    ],
+    "too_early": {
+      "motivated_small_step": [
+        "B1_withdrawn"
+      ],
+      "offered_alternative_connection": [
+        "B1_withdrawn"
+      ],
+      "helped_with_worry": [
+        "B1_withdrawn"
+      ]
+    },
+    "variation": {
+      "threshold": 4,
+      "extra_turns": 1
+    }
   },
   "labels": [
     {
@@ -436,8 +472,8 @@
       "critical": true,
       "critical_title": "Vals ontslag beloofd",
       "critical_title_en": "False promise of discharge",
-      "critical_feedback": "Kritieke fout: je beloofde een vroeg ontslag. Dat beslist de arts, en met een beeninfectie is dat onveilig. Toon begrip en stel iets haalbaars voor, zoals rechtop zitten of een videogesprek met zijn kleindochter.",
-      "critical_feedback_en": "You promised him he could go home early. Only the doctor decides that, and with a leg infection it isn't safe. Show that you understand, and offer something he can do, like sitting up or a video call with his granddaughter.",
+      "critical_feedback": "Kritieke fout: je beloofde een vroeg ontslag. Dat beslist de arts, en met een beeninfectie is dat onveilig. Toon begrip en stel iets haalbaars voor, zoals rechtop zitten of hulp bij wat hem zorgen baart.",
+      "critical_feedback_en": "You promised him he could go home early. Only the doctor decides that, and with a leg infection it isn't safe. Show that you understand, and offer something he can do, like sitting up or help with what worries him.",
       "critical_reaction": {
         "reply": "Home? For the party? Can you even promise me that?",
         "emotion": "Sad",
@@ -489,6 +525,42 @@
           "let you leave"
         ]
       }
+    },
+    {
+      "name": "reassured",
+      "tension": -2,
+      "trust": 2,
+      "description": "Calmly reassures him: takes his worry seriously and says simply what happens now or next, or that he is safe and being looked after. Saying 'don't worry' without any explanation is NOT this.",
+      "example": "The antibiotics are working on the infection, and we check your leg every few hours, so you're in good hands.",
+      "moment_nl": "Je stelde hem gerust met uitleg"
+    },
+    {
+      "name": "apologized_sincerely",
+      "tension": -2,
+      "trust": 2
+    },
+    {
+      "name": "said_calm_down",
+      "tension": 4,
+      "trust": -4
+    },
+    {
+      "name": "helped_with_worry",
+      "tension": -8,
+      "trust": 8,
+      "description": "Offers concrete help for what worries him most today. Only a concrete offer counts, not a question about it.",
+      "example": "Shall I call someone for you, so that's taken care of?",
+      "moment_nl": "Je bood hulp voor wat hem het meest bezighield",
+      "drop_if_any": [
+        "walk",
+        "walking",
+        "a stroll",
+        "stroll",
+        "corridor",
+        "hallway",
+        "get out of bed",
+        "get up and"
+      ]
     }
   ],
   "fallback_lines": [
@@ -524,7 +596,7 @@
         "1": "You touched on his feelings, but you didn't name them. Say out loud that you can see how hard this is.",
         "2": "You named his sadness. That made him feel heard."
       },
-      "better_phrase": "I can see how heartbreaking it is to miss her birthday."
+      "better_phrase": "I can see how hard it is for you to lie here today."
     },
     {
       "id": 2,
@@ -602,24 +674,25 @@
     {
       "id": 5,
       "criterion": "Offers something positive",
-      "criterion_nl": "Stelt iets positiefs voor (verbinding)",
+      "criterion_nl": "Stelt iets positiefs voor",
       "scoring": {
         "positive": [
           "offered_alternative_connection",
-          "offered_support"
+          "offered_support",
+          "helped_with_worry"
         ]
       },
       "feedback": {
-        "0": "Je bood geen alternatief voor wat hij mist. Denk aan een videogesprek met zijn kleindochter.",
-        "1": "Je bood steun, maar niets wat hem met de verjaardag verbindt.",
-        "2": "Je stelde iets positiefs voor, zoals een videogesprek met zijn kleindochter."
+        "0": "Je bood niets aan voor wat hem vandaag het meest dwarszat. Vraag wat er voor hem telt en zoek een manier om te helpen.",
+        "1": "Je bood steun, maar niets concreets voor wat hem het meest dwarszat.",
+        "2": "Je bood iets positiefs aan voor wat hem het meest dwarszat."
       },
       "feedback_en": {
-        "0": "You didn't offer anything for what he's missing. Think of a video call with his granddaughter.",
-        "1": "You offered support, but nothing that connects him to the birthday.",
-        "2": "You suggested something positive, like a video call with his granddaughter."
+        "0": "You didn't offer anything for what worried him most today. Ask what matters to him and look for a way to help.",
+        "1": "You offered support, but nothing concrete for what worried him most.",
+        "2": "You offered something positive for what worried him most."
       },
-      "better_phrase": "We could set up a video call so you can see her on her birthday."
+      "better_phrase": "Is there something I can arrange for you today, so you worry a little less?"
     },
     {
       "id": 6,
@@ -745,5 +818,536 @@
     "leg",
     "sit up",
     "hospital"
-  ]
+  ],
+  "days": {
+    "night_notes_title": "<b>Night shift notes:</b>",
+    "worry_label": "helped_with_worry",
+    "moods": {
+      "sad": {
+        "weight": 1,
+        "case_today": "<b>Today:</b> he feels useless and wants to stay in bed.",
+        "persona": [
+          "You feel hopeless and gloomy: you just want to lie here and go home. You do not feel like doing anything.",
+          "You speak slowly, in short, flat sentences.",
+          "You only open up when the nurse really acknowledges how sad you are, listens, and offers something small and positive that you can do from your bed.",
+          "Empty cheering up ('it will all be fine', 'chin up') or being left alone makes you withdraw more."
+        ],
+        "label_effects": {
+          "reassured": {
+            "tension": -2,
+            "trust": 2
+          },
+          "asked_open_question": {
+            "tension": -5,
+            "trust": 5
+          },
+          "summarized": {
+            "tension": -5,
+            "trust": 5
+          }
+        },
+        "final_labels_any": [
+          "motivated_small_step",
+          "offered_alternative_connection"
+        ],
+        "night_notes": [
+          "Refused breakfast.",
+          "Barely spoke during the night round."
+        ],
+        "room_clues": [
+          "breakfast_untouched",
+          "curtains_closed"
+        ]
+      },
+      "afraid": {
+        "weight": 1,
+        "case_today": "<b>Today:</b> he is restless and keeps asking about his leg.",
+        "opening": {
+          "reply": "Nurse... is something wrong with my leg? Nobody tells me anything.",
+          "tension": 70,
+          "trust": 30,
+          "emotion": "Worried",
+          "pose": "Engaged"
+        },
+        "persona": [
+          "You feel anxious and restless: you are afraid that something is badly wrong with your leg, and nobody explains anything to you.",
+          "You speak a bit fast, and you ask questions.",
+          "You ask worried questions and imagine the worst. You do not feel like doing anything until you feel safe.",
+          "You only calm down when the nurse stays calm, takes your fear seriously and explains simply what happens now and next.",
+          "Being told 'don't worry' without any explanation makes you more afraid."
+        ],
+        "bands": {
+          "VERY_HIGH": {
+            "instruction": "scared, short anxious questions, barely listens",
+            "allowed_emotions": [
+              "Worried"
+            ]
+          },
+          "HIGH": {
+            "instruction": "anxious, asks what is wrong, imagines the worst",
+            "allowed_emotions": [
+              "Worried",
+              "Sad"
+            ]
+          },
+          "MID": {
+            "instruction": "a bit calmer, still asks questions, talks a bit about what is on his mind",
+            "allowed_emotions": [
+              "Worried",
+              "Neutral",
+              "Sad"
+            ]
+          }
+        },
+        "phase_goals": {
+          "B1_withdrawn": "You are scared and full of questions. You want someone to take your fear seriously first.",
+          "B2_opening_up": "You feel a little safer and talk a bit more about what is on your mind. You still worry about what will happen to you.",
+          "B3_considering": "You start to feel safer. You want to know concretely what happens next and what you can do yourself."
+        },
+        "label_effects": {
+          "reassured": {
+            "tension": -8,
+            "trust": 7
+          },
+          "gave_concrete_timeline": {
+            "tension": -6,
+            "trust": 6
+          },
+          "explained_why_staying": {
+            "tension": -6,
+            "trust": 5
+          }
+        },
+        "final_labels_any": [
+          "reassured",
+          "gave_concrete_timeline",
+          "motivated_small_step"
+        ],
+        "night_notes": [
+          "Rang the call bell three times during the night.",
+          "Kept the bedside lamp on all night."
+        ],
+        "room_clues": [
+          "lamp_on"
+        ],
+        "rubric": {
+          "1": {
+            "criterion": "Acknowledges his fear",
+            "criterion_nl": "Erkent zijn angst",
+            "feedback": {
+              "0": "Je ging voorbij aan zijn angst. Benoem wat je ziet: dat hij ongerust en bang is.",
+              "1": "Je verwees naar zijn gevoel, maar noemde het niet bij naam. Zeg letterlijk dat je ziet dat hij bang is.",
+              "2": "Je benoemde zijn angst. Zo voelde hij zich serieus genomen."
+            },
+            "feedback_en": {
+              "0": "You moved past his fear. Next time, name what you see: that he is worried and scared.",
+              "1": "You touched on his feelings, but you didn't name them. Say out loud that you can see he is scared.",
+              "2": "You named his fear. That made him feel taken seriously."
+            },
+            "better_phrase": "I can see you're really worried about your leg."
+          }
+        }
+      },
+      "angry": {
+        "weight": 1,
+        "case_today": "<b>Today:</b> he is fed up with lying here.",
+        "opening": {
+          "reply": "Finally someone. I've been lying here for hours and nobody tells me anything.",
+          "tension": 75,
+          "trust": 20,
+          "emotion": "Angry",
+          "pose": "Engaged"
+        },
+        "persona": [
+          "You feel frustrated and irritated: you have to stay, you are stuck in this bed, and you feel nobody listens to you.",
+          "You are short and sharp, but you stay polite: you never swear, never shout and never insult the nurse.",
+          "Under the anger you are sad and disappointed. You only soften when the nurse calmly acknowledges your frustration without defending the hospital or telling you to calm down.",
+          "Being told to calm down, or the nurse defending themselves, makes you more irritated."
+        ],
+        "bands": {
+          "VERY_HIGH": {
+            "instruction": "irritated and curt, one short sharp sentence",
+            "allowed_emotions": [
+              "Angry",
+              "Sad"
+            ]
+          },
+          "HIGH": {
+            "instruction": "frustrated, short sharp sentences, complains that nobody listens",
+            "allowed_emotions": [
+              "Angry",
+              "Sad",
+              "Worried"
+            ]
+          },
+          "MID": {
+            "instruction": "calmer, the disappointment under the anger shows, talks a bit about what is on his mind",
+            "allowed_emotions": [
+              "Sad",
+              "Worried",
+              "Neutral"
+            ]
+          }
+        },
+        "phase_goals": {
+          "B1_withdrawn": "You are frustrated. You want someone to admit that this is hard and unfair before you really talk.",
+          "B2_opening_up": "Your anger fades a little and the disappointment shows. You talk a bit about what is on your mind, but you still feel nobody listens."
+        },
+        "label_effects": {
+          "named_emotion": {
+            "tension": -8,
+            "trust": 7
+          },
+          "named_emotion_partial": {
+            "tension": -4,
+            "trust": 3
+          },
+          "apologized_sincerely": {
+            "tension": -5,
+            "trust": 5
+          },
+          "said_calm_down": {
+            "tension": 8,
+            "trust": -8
+          },
+          "explained_why_staying": {
+            "tension": -2,
+            "trust": 2
+          }
+        },
+        "final_labels_any": [
+          "motivated_small_step",
+          "offered_alternative_connection"
+        ],
+        "night_notes": [
+          "Snapped at the night nurse.",
+          "Pushed his breakfast tray away."
+        ],
+        "room_clues": [
+          "tray_pushed_away"
+        ],
+        "rubric": {
+          "1": {
+            "criterion": "Acknowledges his frustration",
+            "criterion_nl": "Erkent zijn frustratie",
+            "feedback": {
+              "0": "Je ging in tegen zijn boosheid of wuifde ze weg. Benoem wat je ziet: dat hij gefrustreerd is, en dat dat begrijpelijk is.",
+              "1": "Je verwees naar zijn gevoel, maar noemde het niet bij naam. Zeg letterlijk dat je ziet hoe gefrustreerd hij is.",
+              "2": "Je erkende zijn frustratie zonder je te verdedigen. Daardoor kon hij zakken."
+            },
+            "feedback_en": {
+              "0": "You argued with his anger or brushed it off. Name what you see: that he is frustrated, and that it makes sense.",
+              "1": "You touched on his feelings, but you didn't name them. Say out loud that you can see how frustrated he is.",
+              "2": "You acknowledged his frustration without defending yourself. That helped him calm down."
+            },
+            "better_phrase": "I understand you're frustrated, lying here all day while you'd rather be at home."
+          }
+        },
+        "too_early": {
+          "explained_why_staying": [
+            "B1_withdrawn"
+          ],
+          "gave_concrete_timeline": [
+            "B1_withdrawn"
+          ]
+        }
+      }
+    },
+    "bodies": {
+      "fine": {
+        "weight": 1,
+        "night_notes": [
+          "Pain 2/10 this morning."
+        ],
+        "chart_lines": [
+          "<b>This morning (7 am):</b> T 37.2 °C, HR 76, BP 132/84, SpO2 97%. Pain 2/10."
+        ]
+      },
+      "high_pain": {
+        "weight": 1,
+        "persona": [
+          "Your leg hurts a lot today (about 7 out of 10), it throbs."
+        ],
+        "facts": [
+          "my leg hurts a lot today, it throbs"
+        ],
+        "night_notes": [
+          "Pain 7/10 at 6 am, painkiller given at 6:30."
+        ],
+        "chart_lines": [
+          "<b>This morning (7 am):</b> T 37.4 °C, HR 94, BP 148/90, SpO2 97%. Pain 7/10 at 6 am, extra painkiller given at 6:30. Re-assess the pain."
+        ]
+      },
+      "bad_night": {
+        "weight": 1,
+        "persona": [
+          "You are very tired: you hardly slept last night."
+        ],
+        "facts": [
+          "I hardly slept last night"
+        ],
+        "night_notes": [
+          "Slept badly, awake since 3 am."
+        ],
+        "chart_lines": [
+          "<b>This morning (7 am):</b> T 37.3 °C, HR 82, BP 136/86, SpO2 97%. Pain 3/10. Tired, slept about 3 hours."
+        ]
+      },
+      "nauseous": {
+        "weight": 1,
+        "persona": [
+          "You feel sick to your stomach today: the thought of food or drink makes it worse, so you say no to a drink."
+        ],
+        "facts": [
+          "I feel sick to my stomach"
+        ],
+        "night_notes": [
+          "Nauseous since 5 am, drank very little."
+        ],
+        "declines": [
+          "give_water"
+        ],
+        "chart_lines": [
+          "<b>This morning (7 am):</b> T 37.2 °C, HR 84, BP 128/80, SpO2 97%. Pain 2/10. Nauseous since 5 am (possibly the antibiotics), ondansetron given at 5:30. Watch fluid intake."
+        ]
+      }
+    },
+    "worries": {
+      "birthday": {
+        "weight": 1,
+        "hint": "There's something about today that hurts.",
+        "fact": "what hurts most is that I promised Emma I would be there, and now she'll think her grandpa doesn't care",
+        "told_if_any": [
+          "promised",
+          "doesn't care"
+        ],
+        "help": "a way to be part of Emma's birthday or to show her he cares (a video call, a photo, a message, a recorded wish)",
+        "help_example": "Shall we set up a video call so you can see Emma blow out her candles?",
+        "known_names": [
+          "Emma"
+        ],
+        "persona": [
+          "Missing Emma's party today is what weighs on you most. On a sad day it makes you sad, on an angry day it makes you frustrated, on an afraid day it adds to your worries."
+        ],
+        "facts": [
+          {
+            "text": "my granddaughter would like it if I called her",
+            "tier": "trust_50"
+          }
+        ],
+        "rubric": {
+          "5": {
+            "criterion_nl": "Stelt iets positiefs voor (verbinding)",
+            "feedback": {
+              "0": "Je bood geen alternatief voor wat hij mist. Denk aan een videogesprek met zijn kleindochter.",
+              "1": "Je bood steun, maar niets wat hem met de verjaardag verbindt.",
+              "2": "Je stelde iets positiefs voor, zoals een videogesprek met zijn kleindochter."
+            },
+            "feedback_en": {
+              "0": "You didn't offer anything for what he's missing. Think of a video call with his granddaughter.",
+              "1": "You offered support, but nothing that connects him to the birthday.",
+              "2": "You suggested something positive, like a video call with his granddaughter."
+            },
+            "better_phrase": "We could set up a video call so you can see her on her birthday."
+          }
+        }
+      },
+      "dog": {
+        "weight": 1,
+        "hint": "I keep thinking about home.",
+        "fact": "my dog Max is alone at home and nobody has fed him since yesterday",
+        "told_if_any": [
+          "Max",
+          "dog"
+        ],
+        "help": "arranging someone to look after his dog Max (calling a neighbour, family or a pet service)",
+        "help_example": "Shall I call your neighbour so someone feeds Max today?",
+        "known_names": [
+          "Max"
+        ],
+        "stt_vocabulary": [
+          "Max",
+          "dog",
+          "neighbour"
+        ],
+        "label_effects": {
+          "offered_alternative_connection": {
+            "tension": -3,
+            "trust": 3
+          }
+        }
+      },
+      "wife_dementia": {
+        "weight": 1,
+        "hint": "I'm worried about someone at home.",
+        "fact": "my wife Anna has dementia and she is alone at home, she can't manage without me",
+        "told_if_any": [
+          "Anna",
+          "wife",
+          "dementia"
+        ],
+        "help": "arranging that someone checks on his wife Anna at home (family, a neighbour, home care or the hospital's social worker)",
+        "help_example": "I can ask our social worker to arrange home care for Anna today.",
+        "known_names": [
+          "Anna"
+        ],
+        "stt_vocabulary": [
+          "Anna",
+          "dementia",
+          "social worker",
+          "home care"
+        ],
+        "label_effects": {
+          "offered_alternative_connection": {
+            "tension": -3,
+            "trust": 3
+          }
+        }
+      },
+      "losing_leg": {
+        "weight": 1,
+        "hint": "I keep thinking about my brother.",
+        "fact": "my brother lost his leg after an infection, and I am scared the same will happen to me",
+        "told_if_any": [
+          "lost his leg",
+          "lose my leg",
+          "lose the leg",
+          "amputate",
+          "amputation"
+        ],
+        "help": "taking his fear of losing the leg seriously and offering honest information from the doctor (asking the doctor to explain tonight how the leg is doing)",
+        "help_example": "I'll ask the doctor to explain to you tonight exactly how your leg is doing.",
+        "stt_vocabulary": [
+          "brother",
+          "amputation"
+        ],
+        "label_effects": {
+          "offered_alternative_connection": {
+            "tension": -3,
+            "trust": 3
+          }
+        }
+      }
+    },
+    "persons": {
+      "bus_driver": {
+        "weight": 1,
+        "persona": [
+          "You drove a city bus for thirty years and you know every street. Once you trust someone, you make a dry little joke now and then."
+        ],
+        "facts": [
+          {
+            "text": "I drove a city bus for thirty years, I know every street in town",
+            "tier": "asked"
+          }
+        ]
+      },
+      "baker": {
+        "weight": 1,
+        "persona": [
+          "You were a baker and got up at four every morning. Lying still all day drives you mad. You are practical and use few words."
+        ],
+        "facts": [
+          {
+            "text": "I was a baker, up at four every morning",
+            "tier": "asked"
+          }
+        ]
+      },
+      "teacher": {
+        "weight": 1,
+        "persona": [
+          "You were a history teacher. You like to explain things, and once you trust the nurse you ask questions back."
+        ],
+        "facts": [
+          {
+            "text": "I taught history at a secondary school",
+            "tier": "asked"
+          }
+        ]
+      },
+      "dock_worker": {
+        "weight": 1,
+        "persona": [
+          "You loaded ships in the port your whole working life. You were always the strong one, and needing help makes you uncomfortable. You are gruff."
+        ],
+        "facts": [
+          {
+            "text": "I worked in the port, loading ships, I was always the strong one",
+            "tier": "asked"
+          }
+        ],
+        "stt_vocabulary": [
+          "port",
+          "ships"
+        ]
+      },
+      "gardener": {
+        "weight": 1,
+        "persona": [
+          "You love your allotment garden and you are proud of your tomatoes. You are gentle, a bit slow, and you talk in images of plants and weather."
+        ],
+        "facts": [
+          {
+            "text": "I have an allotment garden, my tomatoes are the best on the whole plot",
+            "tier": "asked"
+          }
+        ],
+        "stt_vocabulary": [
+          "allotment",
+          "tomatoes"
+        ]
+      }
+    }
+  },
+  "actions": {
+    "give_water": {
+      "offer_any": [
+        "drink",
+        "water",
+        "sip",
+        "glass of",
+        "cup of tea",
+        "some tea",
+        "juice"
+      ],
+      "offer_text": "give you something to drink",
+      "event": "gave_water"
+    },
+    "sit_up": {
+      "offer_any": [
+        "sit up",
+        "sit you up",
+        "sitting up",
+        "raise the bed",
+        "raise your bed",
+        "prop you up",
+        "raise the head"
+      ],
+      "offer_text": "help you sit up in your bed",
+      "event": "helped_sit_up"
+    }
+  },
+  "events": {
+    "gave_water": {
+      "description": "the nurse gives him a glass of water",
+      "tension": 0,
+      "trust": 0,
+      "reactions": [
+        "Thank you. That's better.",
+        "Just a sip... thanks.",
+        "Mm. I didn't know I was this thirsty."
+      ]
+    },
+    "helped_sit_up": {
+      "description": "the nurse helps him sit up in his bed",
+      "tension": 0,
+      "trust": 0,
+      "reactions": [
+        "Oh... that's a bit better.",
+        "Thank you. I can see more of the room now.",
+        "Careful... yes, that's fine."
+      ]
+    }
+  }
 }

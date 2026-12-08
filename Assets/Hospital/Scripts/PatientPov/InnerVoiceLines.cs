@@ -8,6 +8,9 @@ namespace ProCommVR.Hospital.PatientPov
     /// <summary>
     /// What the patient thinks when the player steps into his head, one line per emotion (voice: patientA, Piper
     /// en_US-norman, slower). Edit the text and clips in Assets/Hospital/Data/PatientPov/InnerVoiceLines.asset.
+    /// patient-view-follows-day: <see cref="Worries"/> holds one set per hidden worry of the day; <see cref="Lines"/> are
+    /// the neutral thoughts without a day. The texts come from InnerVoiceByWorry.json (PatientPovSetup fills them once),
+    /// the clips from Tools/AiServer/tools/gen_inner_voice.py.
     /// </summary>
     [CreateAssetMenu(menuName = "ProCommVR/Patient POV/Inner Voice Lines", fileName = "InnerVoiceLines")]
     public class InnerVoiceLines : ScriptableObject
@@ -34,9 +37,35 @@ namespace ProCommVR.Hospital.PatientPov
             new Line { Emotion = Emotion.Joy, Text = "Maybe I can still see her today." },
         };
 
-        public Line Get(Emotion emotion)
+        [Serializable]
+        public class WorrySet
         {
-            foreach (var line in Lines)
+            [Tooltip("The worry id of the day (birthday, dog, wife_dementia, losing_leg).")]
+            public string Worry;
+            public List<Line> Lines = new List<Line>();
+        }
+
+        public List<WorrySet> Worries = new List<WorrySet>();
+
+        public Line Get(Emotion emotion) => Find(Lines, emotion);
+
+        /// <summary>The thought of the day's worry for this emotion, else the neutral one.</summary>
+        public Line Get(Emotion emotion, string worry)
+        {
+            if (!string.IsNullOrEmpty(worry))
+            {
+                foreach (var set in Worries)
+                {
+                    if (set != null && set.Worry == worry)
+                        return Find(set.Lines, emotion) ?? Get(emotion);
+                }
+            }
+            return Get(emotion);
+        }
+
+        private static Line Find(List<Line> lines, Emotion emotion)
+        {
+            foreach (var line in lines)
             {
                 if (line != null && line.Emotion == emotion)
                     return line;

@@ -7,7 +7,7 @@ namespace ProCommVR.Hospital.PatientPov
     /// <summary>
     /// v2: the granddaughter's birthday card on the nightstand starts CLOSED (only "HAPPY BIRTHDAY" on the front), the way
     /// the closing card of the debrief tells it ("The birthday card is still closed"). It opens when the student gives him
-    /// a reason to read it again: one of the <see cref="_openOnLabels"/> (a video call, a small step) or a conversation
+    /// a reason to read it again: one of the <see cref="_openOnLabels"/> (a video call, a small step, help for the worry of the day) or a conversation
     /// that ends well. A new conversation (Restart) closes it again. Before, the card stood open from the start, so the
     /// debrief said "still closed" about a card the player had seen open.
     /// </summary>
@@ -28,7 +28,7 @@ namespace ProCommVR.Hospital.PatientPov
         [SerializeField, Min(0.05f)] private float _openSeconds = 1.2f;
 
         [Header("When it opens")]
-        [SerializeField] private string[] _openOnLabels = { "offered_alternative_connection", "motivated_small_step" };
+        [SerializeField] private string[] _openOnLabels = { "offered_alternative_connection", "motivated_small_step", "helped_with_worry" };
         [Tooltip("End reasons of the AI server that open it.")]
         [SerializeField] private string[] _openOnEnd = { "resolved" };
 

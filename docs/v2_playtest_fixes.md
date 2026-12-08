@@ -1,6 +1,7 @@
 # Scenario 1, v2: verbeterpunten uit de playtest
 
 Branch `feature/liam/full-loop-v2`, vanaf `full-loop-infectedLegSchene` (`acb7514`). Worktree `Project_v2`.
+Sinds 2026-11-30 op GitHub als branch `debrief_v2` (met `README.md` en `ARCHITECTURE.md` sectie 23).
 Testen: open `Assets/_Project/Scenes/Prototype1.unity` en druk op Play (de AI-server start vanzelf).
 
 | Playtest | Oorzaak in v1 | Oplossing in v2 |

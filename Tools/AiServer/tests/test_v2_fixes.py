@@ -55,6 +55,7 @@ class FakeLlm:
 def main() -> None:
     llm = FakeLlm()
     eng = Engine(llm, HERE / "scenarios")
+    eng.vary = False
 
     # 1. leaving / discharge
     for text in ["I may not let you leave, only the doctor may decide that.",
@@ -113,6 +114,8 @@ def main() -> None:
     eng.run_turn(s, "I can see how sad you are about missing her birthday.")
     llm.next_labels = ["asked_open_question"]
     eng.run_turn(s, "What would you like to do for her?")
+    llm.next_labels = ["summarized"]  # less-scripted-patient: an offer in B1 is too early, so first reach B2
+    eng.run_turn(s, "So you feel stuck here, and that hurts.")
     llm.next_labels = ["offered_alternative_connection", "motivated_small_step"]
     eng.run_turn(s, "Shall I help you sit up and we set up a video call?")
     d = run_debrief(llm, s)

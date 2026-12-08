@@ -32,6 +32,10 @@ namespace ProCommVR.Hospital.AiTalk
                  "verwacht deze naam. Leeg: de naam uit 'I'm ...' in het gesprek.")]
         public string nurseName = "";
 
+        [Tooltip("Scenario's met een \"days\"-blok (bv. disappointed_patient): leeg = elke playthrough een willekeurige dag. " +
+                 "Vast voor tests en demo's: mood+body+worry, bv. angry+nauseous+dog (een deel mag random zijn).")]
+        public string forceDay = "";
+
         [Tooltip("Lokaal antwoord bij een fout of als de server de opname niet verstond.")]
         public string fallbackReply = "Sorry, what did you say?";
 

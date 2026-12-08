@@ -49,6 +49,7 @@ namespace ProCommVR.Editor.Testing
 
             Check(!hud.IsVisible, "in the lobby the talk status HUD is hidden");
             menu.Choose(SessionModeKind.Regular);
+            ProCommVR.Hospital.AiTalk.NurseName.Set("Tester"); // nurse-name-entry: the shift needs a name
             startButton.Press();
             yield return 0.5f;
             Check(!hud.IsVisible, "after the start, still in the lobby, the HUD is hidden (no conversation yet)");

@@ -1653,3 +1653,251 @@ Jalils testbestanden zijn niet veranderd):
   de delta in een eigen ScriptableObject.
 - Jalils placeholder-geluid voor Fear heeft zelf al een zachte hartslag; met `HeartbeatFeedback` erbij kan dat te veel zijn.
 - Niet getest op de Quest 3: fps, leesbaarheid van de kaart in de headset, haptics op echte controllers.
+
+## 23. Scenario 1 v2 en de nabespreking v2 (Liam, branch `debrief_v2`)
+
+Bouwt verder op sectie 20 tot 22, na de playtest van 2026-11-23. Scene: `Assets/_Project/Scenes/Prototype1.unity`.
+Overzicht per playtestpunt: `docs/v2_playtest_fixes.md`. Hieronder wat er technisch veranderde.
+
+### 23.1 Volledige loop
+
+1. **Balie:** klembord met de taken van vandaag, de plattegrond toont kamer 1A, een groene lijn op de muur leidt door de gang,
+   naast de deur hangt het dossier van meneer X (geïnfecteerd been, mist de verjaardag van zijn kleindochter).
+2. **Gesprek in kamer 1A:** gewoon praten (open microfoon, `VoiceActivityTalk`), **Y** voor de patient view, **B** 1,2 s
+   ingedrukt houden om af te ronden. De AI-server rondt ook zelf af (opgelost of een kritieke fout).
+3. **"Conversation ended"**, de pieper en de fade naar de briefingruimte.
+4. **Nabespreking bij de hoofddokter** (sectie 21): wat voelde hij, de emotielijn met paaltjes, feedback met plakbriefjes,
+   de herinnering in grijs, het gevolg-kaartje, de score als stempel en daarna *Try again* of *Finish shift*.
+5. **"Shift finished"** met de totale score (max 18).
+
+### 23.2 Score en nabespreking
+
+- Twee nieuwe rubric-items in `Tools/AiServer/scenarios/disappointed_patient.json`: 8 *Built his trust*
+  (`trust_final`: vertrouwen eindigt op 55 of meer = 2, minstens 10 gestegen = 1) en 9 *Lifted his mood*
+  (`tension_final`: spanning eindigt op 46 of lager = 2, minstens 8 gedaald = 1). Maximum **18** (was 14). De grenzen
+  staan in de JSON, niet in code. De dokter heeft voor beide items eigen stemlijnen en plakbriefjes.
+- **Wat voelde hij?** Het juiste antwoord is de emotie die hij **het meest** voelde over het hele gesprek (`felt_emotion`
+  van de server; zonder dat veld geteld over de opgenomen beurten), niet enkel de emotie na de laatste beurt.
+  `Surprised` telt niet meer als `Fear`: de patiënt houdt dan zijn vorige emotie. De reactie op een kritieke fout is `Sad`.
+- EditMode-test `FeltEmotion_IsWhatHeFeltMost_NotOnlyTheLastTurn`.
+
+### 23.3 Labels en spraakherkenning (AI-server)
+
+- Ontkenning wordt herkend ("can't / not allowed / may not ... let you go") en "only the doctor ..." geeft het nieuwe
+  label `deferred_to_doctor` (telt mee voor *Stays within the nursing role*). "I can't promise ..." is geen valse belofte.
+- Een kritieke fout wordt voor het einde nog eens met een ja/nee-vraag aan het model gecontroleerd.
+- Whisper krijgt de woordenlijst van het scenario (`stt_vocabulary`) en de naam van de student als hint. Een onzekere
+  transcriptie (onder `stt_min_confidence`, standaard -1.0) laat de patiënt om herhaling vragen, zonder dat vertrouwen of
+  spanning veranderen.
+- De patiënt spreekt de student aan met zijn naam en nooit met "X" of een andere naam; een antwoord dat dat toch doet,
+  wordt afgekeurd en opnieuw gevraagd.
+- Tests: `Tools/AiServer/tests/test_v2_fixes.py` (zonder Ollama) en `test_engine_rules.py`.
+
+### 23.4 Instellingen (`Assets/Hospital/Data/AiTalkSettings.asset`)
+
+| Veld | Waarde | Wat |
+| --- | --- | --- |
+| `nurseName` | `Liam` | De naam van de student. Unity stuurt hem mee bij de start; leeg = de naam uit "I'm ..." in het gesprek. |
+| `debriefTimeoutSeconds` | 180 | Timeout voor de aanvraag van de nabespreking. |
+| `autoStartServerInEditor` | aan | Enkel in de editor: start Ollama en `Tools/AiServer/server.py` bij Play als ze nog niet draaien (`AiServerLauncher`). |
+| `serverStartWaitSeconds` | 120 | Enkel in de editor: hoe lang de eerste sessie wacht tot de server opgewarmd is. |
+| `editorTargetFrameRate` | 72 | Enkel in de editor: fps-limiet in Play mode, zodat de AI-server op dezelfde GPU niet trager wordt. |
+
+In Prototype1 typt de student zijn naam op het klembord (sectie 27); `nurseName` geldt enkel nog in scenes zonder dat naamscherm.
+
+### 23.5 Verhaal-objecten
+
+De verjaardagskaart (`BirthdayCard`) staat dicht op het nachtkastje. Ze gaat open zodra de student een videogesprek of een
+kleine stap voorstelt, of als het gesprek goed eindigt. *Try again* sluit ze weer, zodat het gevolg-kaartje ("de kaart is
+nog dicht") klopt met wat de student in de kamer zag.
+
+### 23.6 Getest en open punten
+
+- Getest: Python-tests (ook live met Ollama), EditMode 11/11, Play mode smoke tests (`RunMemoryReplay` faalt soms op de
+  gekende instabiele GC-meting in de editor), plus een volledige playthrough in de editor op 2026-11-30 (26 beurten,
+  vertrouwen 25 naar 97, score 11 / 18).
+- Bij de eerste Y na het starten van Play kan de patient view even egaal blauw zijn terwijl Unity de shaders van de
+  kamer nog compileert ("Compiling shader" onderaan de editor); daarna toont hij de grijze kamer met regen. Gezien in
+  opnames uit de editor; in een build nog niet gecontroleerd.
+- Nog niet getest op de Quest 3 zelf: de AI-server draait op de laptop, spelen gaat via Quest Link.
+- De teksten en grenzen van item 8 en 9 moeten nog nagelezen worden door de inhoudsexpert.
+
+## 24. Een dag per playthrough (Liam, change `varied-patient-day`, roadmap 5)
+
+Patiënt X is niet meer elke keer dezelfde. Bij elke playthrough loot de AI-server een **dag**: een stemming, een lichaam
+en een verborgen zorg. Alles staat als data in het blok `days` van `Tools/AiServer/scenarios/disappointed_patient.json`
+(uitleg per veld: `Tools/AiServer/README.md`, sectie Scenarios).
+
+| Deel | Opties | Wat het verandert |
+| --- | --- | --- |
+| Stemming (`moods`) | `sad`, `afraid`, `angry` | Openingszin, hoe hij praat (`persona`, `bands`, `phase_goals`), welke labels het meest helpen (`label_effects`), welke stap het gesprek afrondt (`final_labels_any`), de zin "Today" en rubric-item 1 (verdriet, angst of frustratie) |
+| Lichaam (`bodies`) | `fine`, `high_pain`, `bad_night`, `nauseous` | Extra feiten en persona-regels; `declines` (misselijk: geen water, voor `bedside-actions`) |
+| Verborgen zorg (`worries`) | `birthday`, `dog`, `wife_dementia`, `losing_leg` | Een feit dat pas vrijkomt na een open vraag of benoemde emotie **en** vertrouwen 45 (tier `worry`); daarvoor enkel één vage `hint`. Het label `helped_with_worry` krijgt per dag de beschrijving van wat helpt |
+
+Elke optie heeft een `weight` (standaard 1, 0 = nooit). Elke optie kan ook `night_notes` (voor het klembord) en
+`room_clues` (ids van objecten in de kamer) hebben.
+
+Playtest 2026-12-07: hij praatte elke dag over zijn kleindochter en klonk elke dag verdrietig. Sindsdien is de verjaardag
+**enkel nog een zorg**: persona, feiten, fasen, banden en de zin "Today" noemen ze niet meer. Op andere dagen kent hij ze
+alleen via één feit (tier `asked_about_family`) dat vrijkomt als de student naar de kaart of zijn familie vraagt. Hoe hij
+praat (traag en vlak, gejaagd en vragend, kortaf) komt van de stemming. Een boze dag met de verjaardag kan: dan is hij
+gefrustreerd over het feest. De kaart, foto en ballon in Unity en de nabespreking blijven zoals ze waren.
+
+### 24.1 Verloop
+
+1. De briefing op het klembord (`ScenarioBriefing`, Jalil) haalt `GET /scenarios/disappointed_patient/meta?day=random`.
+   De server loot de dag, zet de nachtnotities onder de case en stuurt `day` (id `mood+body+worry`, `room_clues`,
+   `declines`) mee. `AiTalkClient` bewaart de dag in `PatientDayState` (statisch, per scenario).
+2. `PatientDayClues` in kamer 1A hoort `PatientDayState.DayChanged` en toont de aanwijzingen van de dag.
+3. Bij de start van het gesprek stuurt `AiTalkClient` dezelfde `day` naar `/session/start`. De opening heeft de dag en een
+   meta met dezelfde case-tekst.
+4. *Try again* (`AiNpc.Restart`) roept `PatientDayState.StartNew`: de server loot een nieuwe dag met `avoid_worry` (nooit
+   twee keer na elkaar dezelfde zorg). Het klembord volgt via de meta van de nieuwe opening, de kamer via `DayChanged`.
+5. Het sessielog en de nabespreking bevatten `day`, `worry_discovered` (beurt waarin de zorg vrijkwam) en `worry_told`
+   (beurt waarin hij ze vertelde).
+
+Vaste dag voor tests en demo's: `AiTalkSettings.forceDay`, bv. `angry+nauseous+dog` (een deel mag `random` zijn).
+Zonder `day` (of `day=none`) gebruikt de engine het scenario zoals vroeger; scenario's zonder `days` negeren de dag.
+
+### 24.2 Aanwijzingen in kamer 1A (`PatientDayCluesSetup`, vanuit `LiamPrototype1Setup`)
+
+| id | Object (`Patient Day Clues (Room_1A)`) | Stemming |
+| --- | --- | --- |
+| `breakfast_untouched` | bedtafel met een vol ontbijtdienblad over zijn benen | verdrietig |
+| `curtains_closed` | gordijnen voor het raam dicht (anders open aan de zijkanten) | verdrietig |
+| `lamp_on` | leeslamp boven het bed brandt (puntlicht zonder schaduw, anders uit) | bang |
+| `tray_pushed_away` | dienblad op de bezoekersstoel, kopje omver | boos |
+
+Alles wordt gemeten uit de kamer (bed, stoel, `Window_1A_1`), zonder vaste coördinaten. Materialen in
+`Assets/Hospital/Art/PatientDay/`. De scene wordt bewaard zonder aanwijzingen (gordijnen open, lamp uit).
+
+### 24.3 Klembord
+
+De doelen zijn algemeen, zonder volgorde en zonder het antwoord (geen "sit up? a drink?", geen lijst van stemmingen):
+voorstellen, zien hoe hij is en het zeggen, luisteren, eerlijk zijn over waarom hij blijft, en uitzoeken wat hem vandaag
+het meest dwarszit. De nachtnotities noemen nooit de stemming of de zorg.
+
+### 24.4 Tests
+
+- `Tools/AiServer/tests/test_engine_rules.py` (zonder Ollama): overlay per dag, zorg vergrendeld, loten, `avoid_worry`.
+- `Tools/AiServer/tests/run_label_tests.py`: `reassured` en `helped_with_worry` per zorg (regels met `"day"`).
+- `Tools/AiServer/test_conversation_length.py` (live): een goed gesprek op een bange en een boze dag, gesloten vragen
+  verraden de zorg niet, de boze patiënt vloekt niet, op een hond-dag begint hij niet zelf over de verjaardag, een boze
+  verjaardagsdag eindigt goed.
+- `test_engine_rules.py` ook: niets duwt de verjaardag op een andere dag, herhaling, te vroeg, variatie, personen.
+- EditMode `ProCommVR.Hospital.AiTalk.Tests.PatientDayTests`; Play mode `RunScenario1Patient` (aanwijzingen per
+  stemming, de kaart gaat open bij `helped_with_worry`) en `RunPatientDayLive` (met de AI-server).
+- De teksten van de stemmingen, zorgen, nachtnotities en feedback zijn door Claude geschreven en moeten nog nagelezen
+  worden door de inhoudsexpert.
+
+### 24.5 Minder recept, meer persoon (Liam, change `less-scripted-patient`, roadmap 7)
+
+Playtest 2026-12-07: "het voelt gestaged, na een paar keer weet je wat je moet zeggen". Drie regels in `rules` van de
+scenario-JSON en een vierde deel van de dag (uitleg: `Tools/AiServer/README.md`):
+
+| Regel | Waarde nu | Wat het doet |
+| --- | --- | --- |
+| `repeat_factors` | `[1, 0.5, 0]` | Dezelfde techniek opnieuw helpt half zo veel, de derde keer niet meer (enkel het helpende deel). Dan mag hij zeggen dat het als een trucje voelt |
+| `too_early` | kleine stap, verbinding en hulp voor de zorg in fase B1; op een boze dag ook uitleg en een tijdstip | Geen effect, telt niet voor de fase, hij reageert dat de verpleegkundige nog niet luistert. Geen straf |
+| `variation` | 4 punten, 1 beurt | Per sessie schuiven de grenzen van elke fase een beetje; een fase kan één beurt langer duren |
+| `days.persons` | buschauffeur, bakker, leraar geschiedenis, havenarbeider, tuinier | Wie hij is en hoe hij praat; vertelt het als je naar hem vraagt. Dag-id `mood+body+worry+person` |
+
+Per stemming een andere sleutel (`label_effects`): verdrietig open vragen en samenvatten, bang uitleg en geruststelling,
+boos erkennen (uitleg helpt pas later). Unity verandert niet: `Force Day` met drie delen loot de persoon.
+
+## 25. Acties aan het bed (Liam, change `bedside-actions`, roadmap 5)
+
+Twee acties in kamer 1A: **water geven** en **rechtop helpen zitten**. Een actie werkt pas als de student ze in een zin
+aanbiedt **en** de patiënt ja zegt. Ze tellen niet mee voor de score, maar staan in het sessielog (later voor de rubric
+van roadmap 4).
+
+### 25.1 Server (`Tools/AiServer`, data in `disappointed_patient.json`)
+
+- `actions`: per actie `offer_any` (woorden die een aanbod maken; ontkend = geen aanbod), `offer_text`, `event`.
+- Elke beurt heeft `offered_action` (`give_water`, `sit_up` of leeg) en `accepts`. De acteur beslist (`accepts` in
+  `ActorOutput`); vanaf vertrouwen `actions_trust_min` (50) krijgt hij de opdracht een klein aanbod te aanvaarden.
+  Python heeft het laatste woord: geen aanbod, een actie in `declines` van de dag (misselijk: geen water), de band
+  `VERY_HIGH` of een antwoord dat met "no" begint, is nee.
+- `events` `gave_water` en `helped_sit_up`: spanning en vertrouwen 0, met `reactions`. `/session/{id}/event` geeft een
+  reactiezin met zijn stem terug (nooit twee keer na elkaar dezelfde) en logt het event als beurt (`kind: "event"`).
+
+### 25.2 Unity (`Assets/Hospital/Scripts/BedsideActions`, gebouwd door `BedsideActionsSetup` vanuit `LiamPrototype1Setup`)
+
+| Object (`Bedside Actions (Room_1A)`) | Wat |
+| --- | --- |
+| `Water Cart` met `Water Cup` (`WaterCup`, `XRGrabInteractable`) | Kar aan het voeteneinde (kant van de stoel). Na een aanvaard aanbod licht er een blauwe ring onder de beker op; vastnemen (grip) en naar zijn rechterhand brengen (30 cm). Hij houdt de beker vast. Elders loslaten: de beker gaat terug naar de kar. |
+| `Sit Up Button` (`SitUpAction`, `XRSimpleInteractable`) | Blauwe knop "Help him sit up" boven het voeteneinde, enkel na een aanvaard aanbod. Trigger: hij gaat rechtop op de rand van zijn bed zitten (kant van het nachtkastje), in de `Sitting`-state; `AiNpc.PoseOverride` houdt die houding tijdens de rest van het gesprek. |
+| `BedsideActions` | Ontgrendelt een actie bij `accepts`, stuurt het event één keer (`AiNpc.SendEvent`, reactie via `ActionReacted`, niet via `TurnApplied`), en zet bij een nieuw gesprek (Try again) alles terug: beker op de kar, knop weg, patiënt weer liggend. |
+
+### 25.3 Tests
+
+`test_engine_rules.py` (aanbod, ontkenning, aanvaarden, misselijk, `VERY_HIGH`, event zonder effect op de score),
+`test_conversation_length.py` (live: water op een gewone dag aanvaard, op een misselijke dag nooit), EditMode
+`BedsideTurnTests`, Play mode `RunBedsideActions` (zonder server) en `RunBedsideActionsLive` (met de AI-server).
+Grijpen met een echte controller is enkel in de headset te testen.
+
+## 26. Patiënt X ligt recht en het verband zit rond zijn been (Liam, change `patient-1a-look`)
+
+- `LyingPoseFit` (`Assets/Hospital/Editor/UWard`): de `Laying`-clip ligt schuin (hoofd lager dan de heupen). De fit legt
+  het lichaam langs het bed, kantelt het zodat het hoofd 9 graden hoger ligt dan de heupen (op het kussen) en tilt het
+  tot geen enkel punt onder het matras zit. `UWardBuilder.LayOnBed` gebruikt dit (de U-afdeling is op 2026-12-04 opnieuw
+  gebouwd; enkel 1A ligt, 2A en 3A zitten op een stoel, 3C op de bedrand), en `LiamPrototype1Setup` past het ook toe op
+  Patiënt X na de wissel van personage.
+- Het verband (`PatientPovSetup.AddBandage`): de dikte van het scheenbeen wordt gemeten op de huid (vertices van het
+  onderbeen, 95e percentiel bij de knie en bij de enkel), het verband is een taps buisje 1,18 keer zo breed, aan het
+  scheenbeen gehangen, met een kleine donkerrode bloedvlek vooraan. Een oudere `PatientX_Scenario1.prefab` wordt ter
+  plaatse bijgewerkt (zelfde GUID, de andere scenes blijven werken). Meshes in `Assets/Hospital/Art/PatientPov/`.
+
+## 27. Naam ingeven op het klembord (Liam, change `nurse-name-entry`)
+
+Elke student speelt onder zijn eigen naam. Bij de start toont het klembord in de linkerhand eerst **"What is your name?"**:
+een leeg veld, een toetsenbord (Q tot M, `<-`, `space`) en OK, met de laser en de trigger (in de editor met de laser van de
+XR-simulator; het computertoetsenbord wordt niet gebruikt, want WASD, C, E, F, R en spatie doen al iets). OK met een leeg
+veld geeft "Type your name first". Na OK verdwijnt het scherm en zie je de pagina's van het klembord zoals voordien.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `NurseName` | `Assets/Hospital/Scripts/AiTalk/` | Statisch: de naam van deze run (opgeschoond: letters, spatie, `'` en `-`, max. 20, elk woord met een hoofdletter). Leeg bij elke Play en elke start van de build, niets wordt onthouden. `For(settings)`: de ingegeven naam, anders `AiTalkSettings.nurseName` |
+| `NurseNameEntry` | idem | Het scherm: `Type(letter)`, `Space`, `Backspace`, `Confirm`; teksten in de inspector |
+| `NurseNameEntrySetup` | `Assets/Hospital/Editor/AiTalk/` | Bouwt het scherm als laatste kind op het canvas van Jalils `DevClipboard` (een papieren vlak dat de laser tegenhoudt) en zet `_requireNurseName` aan op de startcomputer. Aangeroepen vanuit `LiamPrototype1Setup`; Jalils `DevClipboardSetup` blijft ongewijzigd |
+| `AiShiftStartButton` (Jalil) | `Assets/_Project/Scripts/AiTalk/` | Optioneel `_requireNurseName`: zonder naam toont de computer "Enter your name first, on your clipboard". Eerst de modus, dan de naam |
+| `AiTalkClient` | `Assets/Hospital/Scripts/AiTalk/` | Stuurt `NurseName.For(settings)` als `nurse_name` naar `/session/start` |
+
+Tests: EditMode `ProCommVR.Hospital.AiTalk.Tests.NurseNameTests`; `RunPrototype1` controleert het naamscherm, de weigering
+zonder naam en de start na OK (screenshot `prototype1-clipboard-name`). De andere smoke tests van Prototype1 zetten eerst
+een naam (`NurseName.Set("Tester")`). Een toets is ongeveer 2,5 cm op het klembord; of dat goed te raken is met de laser,
+kan enkel in de headset getest worden.
+
+## 28. De patient view volgt de dag (Liam, change `patient-view-follows-day`)
+
+Playtest 2026-12-07: in het gesprek ging het over zijn broer, in de patient view dacht hij aan het feest van zijn
+kleindochter. De kaart, foto, ballon en feestklok en de slotkaart van de nabespreking vertelden elke dag het
+verjaardagsverhaal, en waren daardoor ook een hint.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `InnerVoiceLines.Worries` | `Assets/Hospital/Scripts/PatientPov/` | Per verborgen zorg (`birthday`, `dog`, `wife_dementia`, `losing_leg`) een gedachte per emotie; `Lines` zijn nu neutrale gedachten zonder dag. `Get(emotion, worry)` |
+| `InnerVoice` | idem | Leest de zorg van de dag uit `PatientDayState` (`_scenarioId`), een nieuwe dag mag elke gedachte opnieuw spelen |
+| `InnerVoiceByWorry.json` | `Assets/Hospital/Data/PatientPov/` | De teksten (door Claude geschreven, na te lezen door de inhoudsexpert). `PatientPovSetup.FillWorryThoughts` zet ze eenmaal in het asset (als `Worries` leeg is) |
+| `gen_inner_voice.py` | `Tools/AiServer/tools/` | Maakt de 20 clips `thought_<zorg>_<emotie>.wav` met Piper `en_US-norman-medium` (length scale 1.2) |
+| `PatientPovSetup.AddToWardRoom(storyProps)` | `Assets/Hospital/Editor/PatientPov/` | `false` in Prototype1: geen kaart, foto, ballon of feestklok in kamer 1A. Andere scenes houden ze |
+| `DebriefDirector._showConsequence`, `DoctorSpeaker._showSubtitle` | `Assets/Hospital/Scripts/Debrief/` | Uit in Prototype1 (`DebriefSetup`): geen slotkaart, geen tekstballon voor de dokter. De testscene van de dokter houdt de ondertitel |
+| `VoiceActivityTalk._endSilenceSeconds` (Jalil) | `Assets/_Project/Scripts/AiTalk/` | 0,9 naar 1,5 s stilte voor het einde van een zin: zinnen werden halverwege afgeknipt |
+| Scenario-JSON | `Tools/AiServer/scenarios/disappointed_patient.json` | Geen feit meer over de kaart op het nachtkastje; Emma is enkel een gekende naam op een verjaardagsdag |
+
+Tests: EditMode `ProCommVR.Hospital.PatientPov.Tests.InnerVoiceWorryTests`; `RunScenario1Patient` controleert dat de props
+weg zijn en de gedachten per zorg er zijn; de debrieftests dat er geen slotkaart en geen ondertitel is.
+
+## 29. Het patiëntendossier op het klembord (Liam, change `patient-file-page`)
+
+Na "Case" heeft het klembord een pagina **Patient**: het dossier in vaktaal (diagnose cellulitis rechteronderbeen,
+behandeling IV flucloxacilline, wonde, verloop met CRP en koorts, plan, mobiliteit, allergieën) en de status van vanochtend
+van de geloten dag (parameters, pijn, misselijkheid). Waarden zijn fictief, door Claude geschreven, na te lezen door de
+inhoudsexpert. Het dossier noemt nooit de verborgen zorg of het beroep van de dag.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `chart`, `days.bodies.*.chart_lines` | `Tools/AiServer/scenarios/disappointed_patient.json` | De tekst. `with_day` voegt de status van vandaag toe, de meta stuurt `chart` (`title`, `text`) |
+| `AiScenarioMeta.chart` | `Assets/Hospital/Scripts/AiTalk/AiTalkData.cs` | Het dossier in Unity |
+| `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Toont `ScenarioBriefing.Meta.chart`, volgt een nieuwe dag |
+| `PatientFilePageSetup` | `Assets/Hospital/Editor/AiTalk/` | Kopieert de pagina Case van Jalils klembord en voegt ze in na Case (Tasks, Case, Patient, Guide, Dev). Vanuit `LiamPrototype1Setup` |

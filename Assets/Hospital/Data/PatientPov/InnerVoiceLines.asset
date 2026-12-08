@@ -17,14 +17,71 @@ MonoBehaviour:
   SubtitleHold: 0.8
   Lines:
   - Emotion: 3
-    Clip: {fileID: 8300000, guid: e704b43a28a8aaa4183463c9ed3fa292, type: 3}
-    Text: She turns eight today. And I'm stuck in this bed.
+    Clip: {fileID: 8300000, guid: d7cccd8acc90102478e527de3ea52f92, type: 3}
+    Text: Another day in this bed. What's the point?
   - Emotion: 1
-    Clip: {fileID: 8300000, guid: 27000684070831d44839597fd826f1ed, type: 3}
+    Clip: {fileID: 8300000, guid: 43fe2d2bac0a3474c8be27f76e4abbbf, type: 3}
     Text: Nobody listens. Nobody even asks.
   - Emotion: 2
-    Clip: {fileID: 8300000, guid: ba508b7cbe1fa084585587435660d6f8, type: 3}
+    Clip: {fileID: 8300000, guid: cf80d6d881b713b42a30113c7c4509b3, type: 3}
     Text: What if this leg never gets better?
   - Emotion: 0
-    Clip: {fileID: 8300000, guid: 26c84339f05024c48a423f31c552abd5, type: 3}
-    Text: Maybe I can still see her today.
+    Clip: {fileID: 8300000, guid: 52d4f5051de9f6f428c19bca84728e10, type: 3}
+    Text: Maybe today won't be so bad after all.
+  Worries:
+  - Worry: birthday
+    Lines:
+    - Emotion: 3
+      Clip: {fileID: 8300000, guid: 822f20ebba3d5f64ab2cdf2f0e004b40, type: 3}
+      Text: She turns eight today. And I'm stuck in this bed.
+    - Emotion: 1
+      Clip: {fileID: 8300000, guid: 80603ed4190acf04e84724092a2998d4, type: 3}
+      Text: I promised her. And now I'm lying here.
+    - Emotion: 2
+      Clip: {fileID: 8300000, guid: 312bfd489dc359244b4ee88a4f1f0ca5, type: 3}
+      Text: What if she thinks I don't care?
+    - Emotion: 0
+      Clip: {fileID: 8300000, guid: 98f6463788190544db55d53f828f1b8a, type: 3}
+      Text: Maybe I can still see her today.
+  - Worry: dog
+    Lines:
+    - Emotion: 3
+      Clip: {fileID: 8300000, guid: acd30a7fa796fc94db40ba10b8a06f93, type: 3}
+      Text: Max is waiting by the door. And I can't go to him.
+    - Emotion: 1
+      Clip: {fileID: 8300000, guid: 94999bcd82faf5b46a2cb0d4b858f633, type: 3}
+      Text: Nobody asks who's at home. Nobody.
+    - Emotion: 2
+      Clip: {fileID: 8300000, guid: e580fbf7c70107c4394e4aea57f2993d, type: 3}
+      Text: What if nobody feeds him today?
+    - Emotion: 0
+      Clip: {fileID: 8300000, guid: 3488ad0e2a187a045a795f00ebdefd40, type: 3}
+      Text: Someone will look after Max. Good.
+  - Worry: wife_dementia
+    Lines:
+    - Emotion: 3
+      Clip: {fileID: 8300000, guid: 206f9c7f39df7f14bb4221b6cc16d2f7, type: 3}
+      Text: Anna is alone. She doesn't even know where I am.
+    - Emotion: 1
+      Clip: {fileID: 8300000, guid: 9dffc9d0e7eefb14f800c5549ad106f8, type: 3}
+      Text: I should be home with her, not lying here.
+    - Emotion: 2
+      Clip: {fileID: 8300000, guid: 2b4104c5751e54340b7c6201c4fc8457, type: 3}
+      Text: What if Anna leaves the stove on?
+    - Emotion: 0
+      Clip: {fileID: 8300000, guid: 6f1e95617bae538469376d94eb2a533c, type: 3}
+      Text: Someone will check on Anna. Good.
+  - Worry: losing_leg
+    Lines:
+    - Emotion: 3
+      Clip: {fileID: 8300000, guid: 34883663188b43f419f740e187683834, type: 3}
+      Text: My brother never walked again after that.
+    - Emotion: 1
+      Clip: {fileID: 8300000, guid: 9ae75204b10e15641a962ed43e8f4ff5, type: 3}
+      Text: Nobody tells me anything about my own leg.
+    - Emotion: 2
+      Clip: {fileID: 8300000, guid: 5665b91462dd14347a80b3050724344a, type: 3}
+      Text: What if they take my leg, like his?
+    - Emotion: 0
+      Clip: {fileID: 8300000, guid: 8dd427c2296efd445a97bf70fd9e6b9b, type: 3}
+      Text: Maybe the doctor will say it's healing.

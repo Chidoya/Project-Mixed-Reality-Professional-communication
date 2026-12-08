@@ -19,6 +19,9 @@ namespace ProCommVR.AiTalk
         [Tooltip("The mode chosen at the start of the game. Set: the shift only starts after a mode is chosen.")]
         [SerializeField] private ProCommVR.Session.SessionMode _sessionMode;
         [SerializeField] private string _chooseModeText = "Choose a mode first\n<size=60%>on the panel in front of you</size>";
+        [Tooltip("nurse-name-entry (Liam): the shift only starts after the student typed a name on the clipboard. Off in scenes without the name screen.")]
+        [SerializeField] private bool _requireNurseName;
+        [SerializeField] private string _enterNameText = "Enter your name first\n<size=60%>on your clipboard</size>";
         [SerializeField] private Color _idleColor = new Color(0.12f, 0.12f, 0.14f);
         [SerializeField] private Color _hoverColor = new Color(0.1f, 0.45f, 0.9f);
 
@@ -39,6 +42,13 @@ namespace ProCommVR.AiTalk
             _interactable.hoverExited.AddListener(OnHoverExited);
             if (_sessionMode != null)
                 _sessionMode.Chosen += OnModeChosen;
+            ProCommVR.Hospital.AiTalk.NurseName.Changed += OnNameChanged;
+        }
+
+        private void OnNameChanged(string name)
+        {
+            if (_shift != null && _shift.Stage == AiShift.ShiftStage.Lobby)
+                SetLabel(_startText, _idleColor);
         }
 
         private void OnDisable()
@@ -48,6 +58,7 @@ namespace ProCommVR.AiTalk
             _interactable.hoverExited.RemoveListener(OnHoverExited);
             if (_sessionMode != null)
                 _sessionMode.Chosen -= OnModeChosen;
+            ProCommVR.Hospital.AiTalk.NurseName.Changed -= OnNameChanged;
         }
 
         private void OnModeChosen(ProCommVR.Session.SessionModeKind mode)
@@ -66,6 +77,11 @@ namespace ProCommVR.AiTalk
             if (_sessionMode != null && !_sessionMode.IsChosen)
             {
                 SetLabel(_chooseModeText, _idleColor);
+                return;
+            }
+            if (_requireNurseName && !ProCommVR.Hospital.AiTalk.NurseName.IsSet)
+            {
+                SetLabel(_enterNameText, _idleColor);
                 return;
             }
             _shift.StartShift();
