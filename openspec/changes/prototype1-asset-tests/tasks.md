@@ -1,5 +1,9 @@
 # Tasks
 
+Not applied in the overnight run of 2026-12-08: skipped on Jalil's request (tests cost too many tokens), to run in a
+later session. Tests already written but not run: `RunJoyPlants` (passed once before the request), `RunWardNavigation`,
+`RunWardDoors`; see `HANDOFF.md` and `OVERNIGHT_REPORT.md`.
+
 ## 1. Patient X
 
 - [ ] 1.1 `CharacterClipping` available (from `blender-variation-assets` or made here) with obstacle and support-surface

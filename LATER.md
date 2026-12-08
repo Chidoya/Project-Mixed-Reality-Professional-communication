@@ -46,3 +46,30 @@ decides otherwise.
   builder. The building itself is never imported.
 - **Before any use:** the download came without a license file. Find the source page and check the license (and add it
   to `CREDITS.md`).
+
+## Assets update (2026-12-08): ideas from the overnight run
+
+Characters
+- A male variant of the new surgical nurse; more lobby staff from the catalog, picked at random per playthrough (needs
+  runtime swapping, now everything is build time).
+- Use the generated variations (`Gen_*`) for visitors and other patients (a builder or shift task picks them).
+- A real bald head for the older man; a sleeve hem for the short sleeves; more vertices around the nurse's lips for a
+  clearer smile; one Blender check image per variation instead of one 4 MB sheet.
+- Correct the 11 mm foot offset of the player avatar (only with a rebuild of every scene that holds the rig).
+
+Joy plants
+- Use the clusters in `Scenario01_PatientRoom`, `ShiftHospital` and `PatientViewTest` too; a brighter tint to match
+  Liam's pastel style; a small ground cover that spreads with Joy; sway per piece instead of per cluster.
+
+Map and GPS
+- A small sound or haptic cue when the target changes; GPS on/off on the Dev page; a pulse on the "You are here" dot;
+  the map and GPS in `ShiftHospital` (needs its own layout data).
+
+Doors
+- `WardDoorSetup` in `ShiftHospital` (and fix the hinge side of its `OpenDoor`); a simple door frame model; a haptic
+  pulse on the button; a door icon on the button; NPCs that open doors.
+
+Tests and tools
+- A smoke test for the six teleport areas of Prototype1.
+- Liam's `AiServerLauncher` could remember every server it started, so none is left running after Unity quits.
+- Git LFS (team decision): tonight's screenshots and generated models add about 20 MB without LFS.
