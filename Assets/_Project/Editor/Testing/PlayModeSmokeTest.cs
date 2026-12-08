@@ -94,6 +94,7 @@ namespace ProCommVR.Editor.Testing
                 case "character-variations": return CharacterVariationsTest();
                 case "generated-characters": return GeneratedCharactersTest();
                 case "joy-plants": return JoyPlantsTest();
+                case "ward-navigation": return WardNavigationTest();
                 default: return Fail($"Unknown test '{test}'.");
             }
         }

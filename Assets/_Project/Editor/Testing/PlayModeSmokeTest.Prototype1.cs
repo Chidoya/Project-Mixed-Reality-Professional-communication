@@ -233,10 +233,12 @@ namespace ProCommVR.Editor.Testing
                 $"the bar shows how far the conversation is ({progressBar?.Progress:0.00}, trust {npc.Trust}, tension {npc.Anger})");
 
             // The ward map at the lobby entrance and the murmur of people.
+            // ward-map-gps: the map is drawn from the ward data, with a live "You are here" dot and a target dot.
             var map = GameObject.Find("Ward Map (lobby entrance)");
-            Check(map != null && map.GetComponentsInChildren<SpriteRenderer>().Length >= 4
-                  && map.GetComponentsInChildren<SpriteRenderer>().All(r => r.color.r > 0.9f && r.color.b < 0.2f),
-                "the ward map hangs at the lobby entrance with orange points of interest");
+            var wardMap = map != null ? map.GetComponent<ProCommVR.Navigation.WardMap>() : null;
+            Check(wardMap != null && wardMap.PlayerDot != null && wardMap.TargetDot != null
+                  && Vector2.Distance(wardMap.PlayerDotPlan, wardMap.Navigation.PlayerPlan) < 1f,
+                $"the ward map hangs at the lobby entrance with the live dots (dot {wardMap?.PlayerDotPlan}, player {wardMap?.Navigation?.PlayerPlan})");
             if (map != null)
                 ObjectShot(map.transform.position + Vector3.back * 1.7f + Vector3.down * 0.1f, map.transform.position, "prototype1-map");
             var murmurs = Object.FindObjectsByType<ProCommVR.Atmosphere.AmbienceLoop>(FindObjectsSortMode.None)

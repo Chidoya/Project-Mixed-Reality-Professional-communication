@@ -1242,9 +1242,11 @@ echt eindigt, dan vol. Sinds 20.1 leest de balk de doelen uit het scenario (`met
   het vertrouwen terwijl hij vriendelijk antwoordde.
 - Test zonder Unity: `Tools/AiServer/test_conversation_length.py` (speelt een goed en een grof gesprek in tekst).
 
-**Plattegrond** (`Editor/WardMapAndAmbienceSetup.cs`): `Art/Map/UWardFloorPlan.png` (hetzelfde plan als `UWardLayout`, 42 x 28
-m, ongeveer 50 px per meter) hangt in de gang onder, op de muur van de medicatiekamer, net links van de ingang van de lobby.
-Oranje punten: *You are here*, kamer 1A (patiënt), de balie en de dokter (briefingruimte).
+**Plattegrond** (`Editor/WardMapAndAmbienceSetup.cs`): hangt in de gang onder, op de muur van de medicatiekamer, net links
+van de ingang van de lobby. Sinds 2026-12-08 (change `ward-map-gps`, zie 30.5) getekend uit de data van de afdeling in de
+kleuren van de HUD, met kamernummers, een legende, een live *You are here*-punt en een groen punt voor het doel van de shift.
+Daarbij een kleine GPS bovenaan het zicht. De oude afbeelding `Art/Map/UWardFloorPlan.png` staat nog in de repo, maar
+Prototype1 gebruikt ze niet meer.
 
 **Achtergrondgeluid:** `Audio/Ambience/HospitalBabble_A/B/C.wav` (elk 60 s, 11 kHz, loopt rond), gemaakt met
 `Tools/Ambience/make_babble.py`: twee Piper-stemmen van de AI-server (kristin en norman, op LibriVox-opnames), elk persoon
@@ -1383,7 +1385,7 @@ Minimaal, met wat al bestond (Liam's U-afdeling, `PrototypeFlow`, het klembord, 
    `ShiftStartButton`). Daarvoor loopt er niets: `PrototypeFlow` *Wait For Shift Start* (de patiënt praat niet, ook niet als je
    naast hem staat; er is geen timer).
 3. **Na de start:** de taak staat op *In progress*, aan de deur van 1A hangt een oranje bord "TASK 1: Mr. X" en op de
-   plattegrond staat "TASK 1" bij kamer 1A (`WardMapAndAmbienceSetup.AddMapNote`, nieuw). Wandelen of teleporteren (bestaande
+   plattegrond staat "TASK 1" bij kamer 1A (`WardMapAndAmbienceSetup.AddMapNote`, nieuw; sinds 30.5 onder het groene doelpunt). Wandelen of teleporteren (bestaande
    teleport-zones).
 4. **Gesprek:** start als de speler dicht bij de patiënt komt (zoals voordien). Y werkt zoals in stap 4.
 5. **Einde** (opgelost, geëscaleerd, kritieke fout of zelf afgerond met B): **altijd** een zwart scherm met de reden
@@ -2287,3 +2289,77 @@ uit de natuurkit, op de vloer binnen 2 cm. Gedraaid op 2026-12-08 vóór Jalils 
 compile-check. Screenshot: `docs/Screenshots/assets_update/prototype1-joy-plants.jpg` (vanachter de plek van de speler,
 zonder de kleurfilter van de patient view). **Niet getest** op de Quest 3 of via Quest Link: hoe het alpha clipping van
 het gras er in de headset uitziet (flikkeren op afstand, MSAA) en de frame-kost zijn nog te bekijken.
+
+### 30.5 Live plattegrond en GPS (change `ward-map-gps`)
+
+**Waarom.** De plattegrond op de muur was een vaste afbeelding met oranje punten: *You are here* stond waar het bord hangt,
+de kamernummers waren moeilijk te lezen en de stijl paste niet bij de HUD. Wie wegwandelde van het bord, had geen hulp meer
+om kamer 1A of de dokter te vinden.
+
+**Data** (`Scripts/Navigation/WardNavigationData.cs`, asset `Settings/Navigation/WardNavigation.asset`). Runtime-code kan
+Liam's `UWardLayout` (editor) niet lezen, dus `Editor/WardNavigationSetup.EnsureData` bakt het plan in een
+ScriptableObject, bij elke rebuild van Prototype1 opnieuw (verandert Liam de afdeling, dan volgt de kaart vanzelf):
+- 54 rechthoeken: de 15 patiëntkamers (nummer richting de buitenmuur), de kernruimtes met een Engelse naam (Lobby, Staff
+  room, Medication, Stairs, WC, Family room, Briefing room), de drie gangen, de balie en de liften (*Fixture*), alle deuren
+  en de doorgang van de hal naar de gang (*Door*).
+- De omrekening wereld naar plan (oorsprong en twee assen uit `UWardLayout.ToUnity`).
+- Drie doelen (id, label, punt), meegegeven door `Prototype1SceneBuilder`: `reception` = de startplek aan de balie (23,85 /
+  15,85), `room_1A` = de gespreksplek aan het voeteneind van het bed (3,05 / 9,67), `doctor` = de dokter (28,2 / 13,4).
+- Een routegraaf van 60 knopen en 186 lijnen: een knoop voor en achter elke deur die opengaat (op de middellijn van de gang),
+  de uiteinden en hoeken van de gangen, het midden van de lobby, de vier hoeken van de balie, twee punten van de doorgang
+  en de drie doelen. Lijnen enkel tussen knopen in dezelfde ruimte die niet door de balie of een lift gaan
+  (`LineClear`, 0,3 m marge).
+
+**Runtime** (namespace `ProCommVR.Navigation`):
+
+| Component | Wat |
+| --- | --- |
+| `WardNavigation` | Eén per scene. Het doel volgens de shift: *Lobby* de balie; *Running* de kamer van de taak (`room_` + `AiShiftTask.Room`); *ToDoctor* en *Debrief* de dokter; *Report*, *Finished* de balie. Enkel herberekend bij een `StageChanged` van `AiShift` of `PrototypeFlow`; `TargetChanged` enkel bij een echte wissel. Elke frame de positie en kijkrichting van de camera op het plan. |
+| `WardRoute` | Dijkstra één keer per doel, vanaf het doel (elke knoop kent zijn afstand en de volgende knoop). Tijdens het wandelen enkel de beste eerste knoop (in de ruimte van de speler, rechte lijn zonder balie of lift, plus de afstand tot het doel); de routepunten worden enkel herbouwd als die knoop wisselt. Alle buffers bij de start gemaakt: geen allocaties per frame. |
+| `WardPlanDrawing` | Tekent het plan als UI-rechthoeken (geen textuur, scherp in VR), voor de muurkaart en de minimap. |
+| `WardMap` | De live punten van de muurkaart: oranje *You are here* volgt de speler met `Vector2.SmoothDamp` (0,15 s; een sprong van meer dan 4 m, zoals een teleport, springt mee), het groene doelpunt en de naam van het doel in de legende wisselen met het doel. |
+| `GpsMinimap` | De GPS bovenaan het zicht (hieronder). |
+
+**Muurkaart** (`WardMapAndAmbienceSetup.AddMap`, zelfde plek in de builder). World-space canvas van 1,6 x 1,1 m (1 eenheid =
+1 mm) op dezelfde muur, midden op 1,62 m: donker paneel met afgeronde hoeken, titel *WARD MAP*, het plan op 28 eenheden per
+meter (1,18 x 0,78 m), patiëntkamers licht, gangen en de hal grijs, andere ruimtes donkerder, muren als donkere lijnen
+tussen de vlakken, deuren als openingen. Kamernummers vet op 40 eenheden (hoofdletters ongeveer 28 mm, leesbaar op 1,5 m),
+namen op 30. Legende rechts: oranje *You are here*, groen *Your target:* met de naam van het doel, *Patient rooms*,
+*Corridors*. De punten staan in een eigen canvas, zodat bewegen het plan niet opnieuw opbouwt. "TASK 1" staat nu in het
+groen onder het doelpunt in kamer 1A en is nog altijd enkel zichtbaar zolang de taak loopt (`AiShift`).
+
+**GPS** (`GpsMinimap`, gebouwd door `WardNavigationSetup.AddToScene`). World-space canvas van 150 x 112 mm op 1,1 m, met de
+overlay-materialen van de emotie-HUD (tekent boven de wereld). Donker afgerond paneel, een venster van 142 x 86 mm met het
+plan op 9 eenheden per meter (ongeveer 16 m breed), heading-up: het plan draait onder de speler, de oranje pijl wijst naar
+boven. De route als dunne groene lijnstukken; ligt het doel buiten het venster, dan wijst een groene chevron op de rand ernaar.
+De naam van het doel staat onder het venster.
+- Plaats: zolang de statuslijn (`TalkStatusHud`) zichtbaar is, hangt de GPS er vast onder (zelfde oriëntatie, 14 mm
+  tussenruimte), zodat ze nooit overlappen. Anders volgt hij het hoofd zelf op 13 graden boven het midden (onderrand
+  ongeveer 10 graden boven het midden, het gezicht van de patiënt blijft vrij).
+- Verborgen zolang het keuzepaneel Regular/Dev toont (hij zou op de titel ervan staan), in de patient view, tijdens een fade
+  of het zwarte eindscherm en tijdens de nabespreking (`GpsMinimap.ShouldShow`). Terwijl de patiënt spreekt: 40% alpha.
+- Knippen: de overlay-shader heeft geen `_ClipRect` (RectMask2D werkt niet), wel stencil. Het venster is daarom een gewone
+  `Mask` (stencil), dat ook met het draaiende plan werkt.
+- Per frame enkel transforms (draaien en verschuiven van het plan, het eerste lijnstuk vanaf de speler, de randpijl); teksten
+  enkel bij een nieuw doel.
+
+**Afwijkingen van het design (en waarom).**
+- 60 routeknopen in plaats van ongeveer 30: elke deur krijgt twee knopen, zodat de route vanuit elke kamer klopt. Dijkstra
+  draait enkel bij een nieuw doel, dus de kost blijft verwaarloosbaar.
+- De doelen zijn ook knopen, en de route kiest de eerste knoop met de kortste totale weg (niet de dichtste knoop): geen
+  stukje terug als de dichtste knoop achter de speler ligt.
+- Het doel *reception* is de startplek naast de balie (waar de computer staat), niet het midden van de balie.
+- De GPS hangt op 13 graden in plaats van ongeveer 9: zo zit hij net onder de statuslijn en verder van het midden van het zicht.
+- De randpijl is groen (de kleur van het doel in de legende), niet oranje (oranje is "jij").
+- Klippen met een stencil-`Mask` in plaats van code die rechthoeken verbergt.
+- Extra: verborgen zolang het keuzepaneel van de modus toont.
+
+**Tests.** Nieuwe smoke test `RunWardNavigation` (`Editor/Testing/PlayModeSmokeTest.WardNavigation.cs`, zonder AI-server):
+doel balie in de lobby, GPS verborgen bij het keuzepaneel en zichtbaar erna, punt binnen 0,5 m van de balie en van kamer 1A,
+na de start doel kamer 1A met een route die daar eindigt, het punt volgt tijdens het wandelen, geen garbage per frame (120
+frames wandelen tegen 120 frames stilstaan, mediaan binnen 512 B), GPS onder de statuslijn zonder overlap (ook na 70 graden
+draaien), verborgen in de patient view (enkel als de AI-server het gesprek laat starten, anders wordt de regel gecontroleerd),
+doel dokter na het gesprek en verborgen op het zwarte scherm. Screenshots `ward-map`, `ward-gps`. `RunPrototype1` controleert
+nu de muurkaart met live punten in plaats van oranje sprites. **Niet gedraaid** (op vraag van Jalil, 2026-12-08): enkel de
+compile-check en de builder (geen fouten of waarschuwingen; de routegraaf is buiten Unity nagerekend met een script).
+**Niet getest** op de Quest 3 of via Quest Link: de leesbaarheid van de GPS in de headset en of de stencil-mask er goed knipt.

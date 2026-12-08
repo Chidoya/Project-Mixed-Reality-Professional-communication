@@ -5,6 +5,7 @@ using ProCommVR.AiTalk;
 using ProCommVR.Emotions;
 using ProCommVR.Hospital;
 using ProCommVR.Hospital.AiTalk;
+using ProCommVR.Navigation;
 using ProCommVR.Pov;
 using ProCommVR.Scenarios;
 using ProCommVR.Session;
@@ -126,9 +127,7 @@ namespace ProCommVR.Editor
             Set(progress, "_camera", origin.Camera);
             Set(progress, "_imageMaterial", AssetDatabase.LoadAssetAtPath<Material>(EmotionHudSetup.ImageMaterialPath));
             Set(progress, "_textMaterial", AssetDatabase.LoadAssetAtPath<Material>(EmotionHudSetup.TextMaterialPath));
-            // The ward map at the lobby entrance and the murmur of people in the lobby and the corridors.
-            var map = WardMapAndAmbienceSetup.AddMap(prototype, new Vector2(15.0f, 20.3f));
-            var mapTask = WardMapAndAmbienceSetup.AddMapNote(map, new Vector2(3.0f, 9.7f), "TASK 1");
+            // The murmur of people in the lobby and the corridors (the ward map follows below, once the places are known).
             WardMapAndAmbienceSetup.AddAmbience(prototype);
 
             var emotions = patient.gameObject.AddComponent<EmotionHolder>();
@@ -152,6 +151,15 @@ namespace ProCommVR.Editor
             var lookAt = new GameObject("Patient Looks At (foot of the bed)").transform;
             lookAt.SetParent(places, false);
             lookAt.position = patientSpotPoint + Vector3.up * 1.2f;
+
+            // ---- The ward map at the lobby entrance (ward-map-gps): live dots, the targets of the shift as data ----
+            var navData = WardNavigationSetup.EnsureData(
+                new WardTarget { Id = "reception", Label = "Reception", Plan = ToPlan(start.position) },
+                new WardTarget { Id = $"room_{RoomLabel}", Label = $"Room {RoomLabel}", Plan = ToPlan(patientSpotPoint) },
+                new WardTarget { Id = "doctor", Label = "Doctor", Plan = DoctorPlan });
+            var map = WardMapAndAmbienceSetup.AddMap(prototype, navData);
+            // Under the target dot in room 1A, shown while the task runs (AiShift).
+            var mapTask = WardMapAndAmbienceSetup.AddMapNote(map, ToPlan(patientSpotPoint) + new Vector2(0f, 1.75f), "TASK 1");
 
             var pov = PovSetup.AddToScene(null, patient, origin);
             pov.name = $"POV Controller (Room {RoomLabel})";
@@ -240,7 +248,7 @@ namespace ProCommVR.Editor
             serializedFlow.FindProperty("_waitForShiftStart").boolValue = true; // nothing runs before the shift starts
             serializedFlow.ApplyModifiedPropertiesWithoutUndo();
             // Whose turn it is, at the top of the view during the conversation (nurse and patient view).
-            TalkStatusHudSetup.AddToScene(prototype, flow, npc, voice, origin.Camera);
+            var talkStatus = TalkStatusHudSetup.AddToScene(prototype, flow, npc, voice, origin.Camera);
 
             // ---- The shift: one task (data in the inspector of AiShift), started at the reception desk ----
             var doorTask = CreateSign(signs, "Door Task Sign",
@@ -295,7 +303,12 @@ namespace ProCommVR.Editor
             sessionMode.transform.SetParent(prototype, false);
             Set(devClipboard, "_sessionMode", sessionMode);
             Set(button, "_sessionMode", sessionMode);
-            BuildModeMenu(prototype, sessionMode, start);
+            var modeMenu = BuildModeMenu(prototype, sessionMode, start);
+
+            // ward-map-gps: the target of the shift (reception, room 1A, doctor), the route, and the GPS minimap at the top
+            // of the view, just under the talk status line; the wall map's live dots read the same navigation.
+            WardNavigationSetup.AddToScene(prototype, navData, map, shift, flow, pov, origin.Camera,
+                origin.Camera.GetComponentInChildren<ScreenFade>(true), endingCard, npc, talkStatus, modeMenu);
 
             ProCommVR.Hospital.Prototype1.Editor.LiamPrototype1Setup.AddToScene(prototype); // Liam: patient X with the infected leg, patient POV plus, doctor-led debrief
             // character-variations: task 1's patient look (MrX_51) on Patient X, the lobby staff as variations (after Liam's swap).
@@ -702,6 +715,9 @@ namespace ProCommVR.Editor
         }
 
         private static Vector3 Plan(Vector2 point) => UWardLayout.ToUnity(point.x, point.y);
+
+        /// <summary>A world point on the plan (the inverse of UWardLayout.ToUnity, height ignored).</summary>
+        private static Vector2 ToPlan(Vector3 world) => new Vector2(world.x + UWardLayout.Width / 2f, UWardLayout.Depth / 2f - world.z);
 
         private static Vector3 OnFloor(Vector3 point) => EmotionWorldSetup.OnFloor(point + Vector3.up * 0.6f, 0.4f, 2f);
 

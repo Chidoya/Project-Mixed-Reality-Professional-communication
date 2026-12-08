@@ -1,0 +1,1066 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87298773663324b47a202017faeb04fa, type: 3}
+  m_Name: WardNavigation
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Navigation.WardNavigationData
+  PlanSize: {x: 42, y: 28}
+  WorldOrigin: {x: -21, y: 0, z: 14}
+  WorldAxisX: {x: 1, y: 0, z: 0}
+  WorldAxisY: {x: 0, y: 0, z: -1}
+  Areas:
+  - Id: corridor_left
+    Label: 
+    Kind: 2
+    Rect:
+      serializedVersion: 2
+      x: 6
+      y: 0
+      width: 2.3999996
+      height: 22
+    LabelPlan: {x: 7.2, y: 11}
+  - Id: corridor_bottom
+    Label: 
+    Kind: 2
+    Rect:
+      serializedVersion: 2
+      x: 6
+      y: 19.6
+      width: 30
+      height: 2.3999996
+    LabelPlan: {x: 21, y: 20.8}
+  - Id: corridor_right
+    Label: 
+    Kind: 2
+    Rect:
+      serializedVersion: 2
+      x: 33.6
+      y: 0
+      width: 2.4000015
+      height: 22
+    LabelPlan: {x: 34.8, y: 11}
+  - Id: 1C
+    Label: 1C
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 6
+      height: 7.2
+    LabelPlan: {x: 1.1005001, y: 3.6}
+  - Id: 1A
+    Label: 1A
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 0
+      y: 7.2
+      width: 6
+      height: 4.9300003
+    LabelPlan: {x: 1.1005001, y: 9.665}
+  - Id: 1B
+    Label: 1B
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 0
+      y: 12.13
+      width: 6
+      height: 4.9399996
+    LabelPlan: {x: 1.1005001, y: 14.6}
+  - Id: 1D
+    Label: 1D
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 0
+      y: 17.07
+      width: 6
+      height: 4.9300003
+    LabelPlan: {x: 1.1005001, y: 19.535}
+  - Id: 3C
+    Label: 3C
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 36
+      y: 0
+      width: 6
+      height: 7.2
+    LabelPlan: {x: 40.8995, y: 3.6}
+  - Id: 3A
+    Label: 3A
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 36
+      y: 7.2
+      width: 6
+      height: 4.9300003
+    LabelPlan: {x: 40.8995, y: 9.665}
+  - Id: 3B
+    Label: 3B
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 36
+      y: 12.13
+      width: 6
+      height: 4.9399996
+    LabelPlan: {x: 40.8995, y: 14.6}
+  - Id: 3D
+    Label: 3D
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 36
+      y: 17.07
+      width: 6
+      height: 4.9300003
+    LabelPlan: {x: 40.8995, y: 19.535}
+  - Id: 2E
+    Label: 2E
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 0
+      y: 22
+      width: 8.4
+      height: 6
+    LabelPlan: {x: 4.2, y: 26.8995}
+  - Id: 2A
+    Label: 2A
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 8.4
+      y: 22
+      width: 4.5
+      height: 6
+    LabelPlan: {x: 10.65, y: 26.8995}
+  - Id: 2B
+    Label: 2B
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 12.9
+      y: 22
+      width: 4.5
+      height: 6
+    LabelPlan: {x: 15.15, y: 26.8995}
+  - Id: 2G
+    Label: 2G
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 17.4
+      y: 22
+      width: 7.200001
+      height: 6
+    LabelPlan: {x: 21, y: 26.8995}
+  - Id: 2C
+    Label: 2C
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 24.6
+      y: 22
+      width: 4.5
+      height: 6
+    LabelPlan: {x: 26.85, y: 26.8995}
+  - Id: 2D
+    Label: 2D
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 29.1
+      y: 22
+      width: 4.499998
+      height: 6
+    LabelPlan: {x: 31.349998, y: 26.8995}
+  - Id: 2F
+    Label: 2F
+    Kind: 0
+    Rect:
+      serializedVersion: 2
+      x: 33.6
+      y: 22
+      width: 8.400002
+      height: 6
+    LabelPlan: {x: 37.8, y: 26.8995}
+  - Id: Stairwell
+    Label: Stairs
+    Kind: 1
+    Rect:
+      serializedVersion: 2
+      x: 8.4
+      y: 0
+      width: 8.6
+      height: 7
+    LabelPlan: {x: 12.7, y: 3.5}
+  - Id: RestRoom
+    Label: Staff room
+    Kind: 1
+    Rect:
+      serializedVersion: 2
+      x: 8.4
+      y: 7
+      width: 8.6
+      height: 6.3
+    LabelPlan: {x: 12.7, y: 10.15}
+  - Id: MedicationRoom
+    Label: Medication
+    Kind: 1
+    Rect:
+      serializedVersion: 2
+      x: 8.4
+      y: 13.3
+      width: 8.6
+      height: 6.3
+    LabelPlan: {x: 12.7, y: 16.45}
+  - Id: Hall
+    Label: Lobby
+    Kind: 3
+    Rect:
+      serializedVersion: 2
+      x: 17
+      y: 0
+      width: 8
+      height: 19.6
+    LabelPlan: {x: 21, y: 9.5}
+  - Id: Toilet_Men
+    Label: WC
+    Kind: 1
+    Rect:
+      serializedVersion: 2
+      x: 25
+      y: 0
+      width: 8.599998
+      height: 4.6
+    LabelPlan: {x: 29.3, y: 2.3}
+  - Id: Toilet_Women
+    Label: WC
+    Kind: 1
+    Rect:
+      serializedVersion: 2
+      x: 25
+      y: 4.6
+      width: 8.599998
+      height: 3.4
+    LabelPlan: {x: 29.3, y: 6.3}
+  - Id: FamilyRoom
+    Label: Family room
+    Kind: 1
+    Rect:
+      serializedVersion: 2
+      x: 25
+      y: 8
+      width: 8.599998
+      height: 4.6000004
+    LabelPlan: {x: 29.3, y: 10.3}
+  - Id: BriefingRoom
+    Label: Briefing room
+    Kind: 1
+    Rect:
+      serializedVersion: 2
+      x: 25
+      y: 12.6
+      width: 8.599998
+      height: 7
+    LabelPlan: {x: 29.3, y: 16.1}
+  - Id: reception_desk
+    Label: Reception
+    Kind: 4
+    Rect:
+      serializedVersion: 2
+      x: 18.5
+      y: 15.6
+      width: 5
+      height: 2.3999996
+    LabelPlan: {x: 21, y: 16.8}
+  - Id: lift_1
+    Label: Lift
+    Kind: 4
+    Rect:
+      serializedVersion: 2
+      x: 17.6
+      y: 0.25
+      width: 3.1999989
+      height: 2.6
+    LabelPlan: {x: 19.2, y: 1.55}
+  - Id: lift_2
+    Label: Lift
+    Kind: 4
+    Rect:
+      serializedVersion: 2
+      x: 21.1
+      y: 0.25
+      width: 3.1999989
+      height: 2.6
+    LabelPlan: {x: 22.7, y: 1.55}
+  - Id: Door_1C
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 5.8
+      y: 2.6
+      width: 0.4
+      height: 1.3000002
+    LabelPlan: {x: 6, y: 3.25}
+  - Id: Door_1A
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 5.8
+      y: 10.58
+      width: 0.4
+      height: 1.3000002
+    LabelPlan: {x: 6, y: 11.23}
+  - Id: Door_1B
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 5.8
+      y: 15.52
+      width: 0.4
+      height: 1.2999992
+    LabelPlan: {x: 6, y: 16.17}
+  - Id: Door_1D
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 5.8
+      y: 20.45
+      width: 0.4
+      height: 1.2999992
+    LabelPlan: {x: 6, y: 21.1}
+  - Id: Door_3C
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 35.8
+      y: 2.6
+      width: 0.4
+      height: 1.3000002
+    LabelPlan: {x: 36, y: 3.25}
+  - Id: Door_3A
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 35.8
+      y: 10.58
+      width: 0.4
+      height: 1.3000002
+    LabelPlan: {x: 36, y: 11.23}
+  - Id: Door_3B
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 35.8
+      y: 15.52
+      width: 0.4
+      height: 1.2999992
+    LabelPlan: {x: 36, y: 16.17}
+  - Id: Door_3D
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 35.8
+      y: 20.45
+      width: 0.4
+      height: 1.2999992
+    LabelPlan: {x: 36, y: 21.1}
+  - Id: Door_2E
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 6.55
+      y: 21.8
+      width: 1.2999997
+      height: 0.4
+    LabelPlan: {x: 7.2, y: 22}
+  - Id: Door_2A
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 11.35
+      y: 21.8
+      width: 1.2999992
+      height: 0.4
+    LabelPlan: {x: 12, y: 22}
+  - Id: Door_2B
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 15.85
+      y: 21.8
+      width: 1.2999992
+      height: 0.4
+    LabelPlan: {x: 16.5, y: 22}
+  - Id: Door_2G
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 20
+      y: 21.8
+      width: 1.2999992
+      height: 0.4
+    LabelPlan: {x: 20.65, y: 22}
+  - Id: Door_2C
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 27.55
+      y: 21.8
+      width: 1.3000011
+      height: 0.4
+    LabelPlan: {x: 28.2, y: 22}
+  - Id: Door_2D
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 32.05
+      y: 21.8
+      width: 1.2999992
+      height: 0.4
+    LabelPlan: {x: 32.699997, y: 22}
+  - Id: Door_2F
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 34.15
+      y: 21.8
+      width: 1.2999992
+      height: 0.4
+    LabelPlan: {x: 34.800003, y: 22}
+  - Id: Door_Stairwell
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 16.8
+      y: 4.2
+      width: 0.4
+      height: 1.2000003
+    LabelPlan: {x: 17, y: 4.8}
+  - Id: Door_RestRoom
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 16.8
+      y: 9.6
+      width: 0.4
+      height: 1
+    LabelPlan: {x: 17, y: 10.1}
+  - Id: Door_MedicationRoom
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 16.8
+      y: 14
+      width: 0.4
+      height: 1
+    LabelPlan: {x: 17, y: 14.5}
+  - Id: Door_Toilet_Men
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 24.8
+      y: 3.5
+      width: 0.4
+      height: 0.8000002
+    LabelPlan: {x: 25, y: 3.9}
+  - Id: Door_Toilet_Women
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 24.8
+      y: 6.65
+      width: 0.4
+      height: 0.7999997
+    LabelPlan: {x: 25, y: 7.05}
+  - Id: Door_FamilyRoom_Hall
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 24.8
+      y: 9
+      width: 0.4
+      height: 1
+    LabelPlan: {x: 25, y: 9.5}
+  - Id: Door_FamilyRoom_Corridor
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 33.399998
+      y: 9.5
+      width: 0.4
+      height: 1
+    LabelPlan: {x: 33.6, y: 10}
+  - Id: Door_Briefing_Hall
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 24.8
+      y: 14
+      width: 0.4
+      height: 1
+    LabelPlan: {x: 25, y: 14.5}
+  - Id: Door_Briefing_Corridor
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 30.5
+      y: 19.4
+      width: 1
+      height: 0.4
+    LabelPlan: {x: 31, y: 19.6}
+  - Id: Passage_Hall
+    Label: 
+    Kind: 5
+    Rect:
+      serializedVersion: 2
+      x: 18
+      y: 19.4
+      width: 6
+      height: 0.4
+    LabelPlan: {x: 21, y: 19.6}
+  Targets:
+  - Id: reception
+    Label: Reception
+    Plan: {x: 23.849241, y: 15.852486}
+    Node: 57
+  - Id: room_1A
+    Label: Room 1A
+    Plan: {x: 3.0499992, y: 9.665}
+    Node: 58
+  - Id: doctor
+    Label: Doctor
+    Plan: {x: 28.2, y: 13.4}
+    Node: 59
+  Nodes:
+  - Id: Door_1C (in)
+    Plan: {x: 5.2, y: 3.25}
+  - Id: Door_1C (out)
+    Plan: {x: 7.2, y: 3.25}
+  - Id: Door_1A (in)
+    Plan: {x: 5.2, y: 11.23}
+  - Id: Door_1A (out)
+    Plan: {x: 7.2, y: 11.23}
+  - Id: Door_1B (in)
+    Plan: {x: 5.2, y: 16.17}
+  - Id: Door_1B (out)
+    Plan: {x: 7.2, y: 16.17}
+  - Id: Door_1D (in)
+    Plan: {x: 5.2, y: 21.1}
+  - Id: Door_1D (out)
+    Plan: {x: 7.2, y: 21.1}
+  - Id: Door_3C (in)
+    Plan: {x: 36.8, y: 3.25}
+  - Id: Door_3C (out)
+    Plan: {x: 34.8, y: 3.25}
+  - Id: Door_3A (in)
+    Plan: {x: 36.8, y: 11.23}
+  - Id: Door_3A (out)
+    Plan: {x: 34.8, y: 11.23}
+  - Id: Door_3B (in)
+    Plan: {x: 36.8, y: 16.17}
+  - Id: Door_3B (out)
+    Plan: {x: 34.8, y: 16.17}
+  - Id: Door_3D (in)
+    Plan: {x: 36.8, y: 21.1}
+  - Id: Door_3D (out)
+    Plan: {x: 34.8, y: 21.1}
+  - Id: Door_2E (in)
+    Plan: {x: 7.2, y: 22.8}
+  - Id: Door_2E (out)
+    Plan: {x: 7.2, y: 20.8}
+  - Id: Door_2A (in)
+    Plan: {x: 12, y: 22.8}
+  - Id: Door_2A (out)
+    Plan: {x: 12, y: 20.8}
+  - Id: Door_2B (in)
+    Plan: {x: 16.5, y: 22.8}
+  - Id: Door_2B (out)
+    Plan: {x: 16.5, y: 20.8}
+  - Id: Door_2G (in)
+    Plan: {x: 20.65, y: 22.8}
+  - Id: Door_2G (out)
+    Plan: {x: 20.65, y: 20.8}
+  - Id: Door_2C (in)
+    Plan: {x: 28.2, y: 22.8}
+  - Id: Door_2C (out)
+    Plan: {x: 28.2, y: 20.8}
+  - Id: Door_2D (in)
+    Plan: {x: 32.699997, y: 22.8}
+  - Id: Door_2D (out)
+    Plan: {x: 32.699997, y: 20.8}
+  - Id: Door_2F (in)
+    Plan: {x: 34.800003, y: 22.8}
+  - Id: Door_2F (out)
+    Plan: {x: 34.800003, y: 20.8}
+  - Id: Door_RestRoom (in)
+    Plan: {x: 16.2, y: 10.1}
+  - Id: Door_RestRoom (out)
+    Plan: {x: 18.2, y: 10.1}
+  - Id: Door_MedicationRoom (in)
+    Plan: {x: 16.2, y: 14.5}
+  - Id: Door_MedicationRoom (out)
+    Plan: {x: 18.2, y: 14.5}
+  - Id: Door_Toilet_Men (in)
+    Plan: {x: 25.8, y: 3.9}
+  - Id: Door_Toilet_Men (out)
+    Plan: {x: 23.8, y: 3.9}
+  - Id: Door_Toilet_Women (in)
+    Plan: {x: 25.8, y: 7.05}
+  - Id: Door_Toilet_Women (out)
+    Plan: {x: 23.8, y: 7.05}
+  - Id: Door_FamilyRoom_Hall (in)
+    Plan: {x: 25.8, y: 9.5}
+  - Id: Door_FamilyRoom_Hall (out)
+    Plan: {x: 23.8, y: 9.5}
+  - Id: Door_FamilyRoom_Corridor (in)
+    Plan: {x: 32.8, y: 10}
+  - Id: Door_FamilyRoom_Corridor (out)
+    Plan: {x: 34.8, y: 10}
+  - Id: Door_Briefing_Hall (in)
+    Plan: {x: 25.8, y: 14.5}
+  - Id: Door_Briefing_Hall (out)
+    Plan: {x: 23.8, y: 14.5}
+  - Id: Door_Briefing_Corridor (in)
+    Plan: {x: 31, y: 18.800001}
+  - Id: Door_Briefing_Corridor (out)
+    Plan: {x: 31, y: 20.800001}
+  - Id: Passage x 19.2 (hall)
+    Plan: {x: 19.2, y: 19}
+  - Id: Passage x 19.2 (corridor)
+    Plan: {x: 19.2, y: 20.8}
+  - Id: Passage x 22.8 (hall)
+    Plan: {x: 22.8, y: 19}
+  - Id: Passage x 22.8 (corridor)
+    Plan: {x: 22.8, y: 20.8}
+  - Id: Corridor left (end)
+    Plan: {x: 7.2, y: 1.2}
+  - Id: Corridor right (end)
+    Plan: {x: 34.8, y: 1.2}
+  - Id: Lobby
+    Plan: {x: 21, y: 9.5}
+  - Id: Desk (north west)
+    Plan: {x: 17.9, y: 15}
+  - Id: Desk (north east)
+    Plan: {x: 24.1, y: 15}
+  - Id: Desk (south west)
+    Plan: {x: 17.9, y: 18.6}
+  - Id: Desk (south east)
+    Plan: {x: 24.1, y: 18.6}
+  - Id: Target reception
+    Plan: {x: 23.849241, y: 15.852486}
+  - Id: Target room_1A
+    Plan: {x: 3.0499992, y: 9.665}
+  - Id: Target doctor
+    Plan: {x: 28.2, y: 13.4}
+  Edges:
+  - A: 0
+    B: 1
+  - A: 1
+    B: 3
+  - A: 1
+    B: 5
+  - A: 1
+    B: 7
+  - A: 1
+    B: 17
+  - A: 1
+    B: 50
+  - A: 2
+    B: 3
+  - A: 2
+    B: 58
+  - A: 3
+    B: 5
+  - A: 3
+    B: 7
+  - A: 3
+    B: 17
+  - A: 3
+    B: 50
+  - A: 4
+    B: 5
+  - A: 5
+    B: 7
+  - A: 5
+    B: 17
+  - A: 5
+    B: 50
+  - A: 6
+    B: 7
+  - A: 7
+    B: 15
+  - A: 7
+    B: 17
+  - A: 7
+    B: 19
+  - A: 7
+    B: 21
+  - A: 7
+    B: 23
+  - A: 7
+    B: 25
+  - A: 7
+    B: 27
+  - A: 7
+    B: 29
+  - A: 7
+    B: 45
+  - A: 7
+    B: 47
+  - A: 7
+    B: 49
+  - A: 7
+    B: 50
+  - A: 8
+    B: 9
+  - A: 9
+    B: 11
+  - A: 9
+    B: 13
+  - A: 9
+    B: 15
+  - A: 9
+    B: 29
+  - A: 9
+    B: 41
+  - A: 9
+    B: 51
+  - A: 10
+    B: 11
+  - A: 11
+    B: 13
+  - A: 11
+    B: 15
+  - A: 11
+    B: 29
+  - A: 11
+    B: 41
+  - A: 11
+    B: 51
+  - A: 12
+    B: 13
+  - A: 13
+    B: 15
+  - A: 13
+    B: 29
+  - A: 13
+    B: 41
+  - A: 13
+    B: 51
+  - A: 14
+    B: 15
+  - A: 15
+    B: 17
+  - A: 15
+    B: 19
+  - A: 15
+    B: 21
+  - A: 15
+    B: 23
+  - A: 15
+    B: 25
+  - A: 15
+    B: 27
+  - A: 15
+    B: 29
+  - A: 15
+    B: 41
+  - A: 15
+    B: 45
+  - A: 15
+    B: 47
+  - A: 15
+    B: 49
+  - A: 15
+    B: 51
+  - A: 16
+    B: 17
+  - A: 17
+    B: 19
+  - A: 17
+    B: 21
+  - A: 17
+    B: 23
+  - A: 17
+    B: 25
+  - A: 17
+    B: 27
+  - A: 17
+    B: 29
+  - A: 17
+    B: 45
+  - A: 17
+    B: 47
+  - A: 17
+    B: 49
+  - A: 17
+    B: 50
+  - A: 18
+    B: 19
+  - A: 19
+    B: 21
+  - A: 19
+    B: 23
+  - A: 19
+    B: 25
+  - A: 19
+    B: 27
+  - A: 19
+    B: 29
+  - A: 19
+    B: 45
+  - A: 19
+    B: 47
+  - A: 19
+    B: 49
+  - A: 20
+    B: 21
+  - A: 21
+    B: 23
+  - A: 21
+    B: 25
+  - A: 21
+    B: 27
+  - A: 21
+    B: 29
+  - A: 21
+    B: 45
+  - A: 21
+    B: 47
+  - A: 21
+    B: 49
+  - A: 22
+    B: 23
+  - A: 23
+    B: 25
+  - A: 23
+    B: 27
+  - A: 23
+    B: 29
+  - A: 23
+    B: 45
+  - A: 23
+    B: 47
+  - A: 23
+    B: 49
+  - A: 24
+    B: 25
+  - A: 25
+    B: 27
+  - A: 25
+    B: 29
+  - A: 25
+    B: 45
+  - A: 25
+    B: 47
+  - A: 25
+    B: 49
+  - A: 26
+    B: 27
+  - A: 27
+    B: 29
+  - A: 27
+    B: 45
+  - A: 27
+    B: 47
+  - A: 27
+    B: 49
+  - A: 28
+    B: 29
+  - A: 29
+    B: 41
+  - A: 29
+    B: 45
+  - A: 29
+    B: 47
+  - A: 29
+    B: 49
+  - A: 29
+    B: 51
+  - A: 30
+    B: 31
+  - A: 31
+    B: 33
+  - A: 31
+    B: 35
+  - A: 31
+    B: 37
+  - A: 31
+    B: 39
+  - A: 31
+    B: 43
+  - A: 31
+    B: 52
+  - A: 31
+    B: 53
+  - A: 31
+    B: 54
+  - A: 31
+    B: 55
+  - A: 32
+    B: 33
+  - A: 33
+    B: 35
+  - A: 33
+    B: 37
+  - A: 33
+    B: 39
+  - A: 33
+    B: 43
+  - A: 33
+    B: 52
+  - A: 33
+    B: 53
+  - A: 33
+    B: 54
+  - A: 33
+    B: 55
+  - A: 34
+    B: 35
+  - A: 35
+    B: 37
+  - A: 35
+    B: 39
+  - A: 35
+    B: 43
+  - A: 35
+    B: 52
+  - A: 35
+    B: 53
+  - A: 35
+    B: 54
+  - A: 35
+    B: 56
+  - A: 35
+    B: 57
+  - A: 36
+    B: 37
+  - A: 37
+    B: 39
+  - A: 37
+    B: 43
+  - A: 37
+    B: 52
+  - A: 37
+    B: 53
+  - A: 37
+    B: 54
+  - A: 37
+    B: 56
+  - A: 37
+    B: 57
+  - A: 38
+    B: 39
+  - A: 38
+    B: 40
+  - A: 39
+    B: 43
+  - A: 39
+    B: 52
+  - A: 39
+    B: 53
+  - A: 39
+    B: 54
+  - A: 39
+    B: 56
+  - A: 39
+    B: 57
+  - A: 40
+    B: 41
+  - A: 41
+    B: 51
+  - A: 42
+    B: 43
+  - A: 42
+    B: 44
+  - A: 42
+    B: 59
+  - A: 43
+    B: 52
+  - A: 43
+    B: 53
+  - A: 43
+    B: 54
+  - A: 43
+    B: 56
+  - A: 43
+    B: 57
+  - A: 44
+    B: 45
+  - A: 44
+    B: 59
+  - A: 45
+    B: 47
+  - A: 45
+    B: 49
+  - A: 46
+    B: 47
+  - A: 46
+    B: 48
+  - A: 46
+    B: 55
+  - A: 46
+    B: 56
+  - A: 47
+    B: 49
+  - A: 48
+    B: 49
+  - A: 48
+    B: 55
+  - A: 48
+    B: 56
+  - A: 52
+    B: 53
+  - A: 52
+    B: 54
+  - A: 53
+    B: 54
+  - A: 53
+    B: 55
+  - A: 54
+    B: 56
+  - A: 54
+    B: 57
+  - A: 55
+    B: 56
+  - A: 56
+    B: 57
