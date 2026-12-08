@@ -133,6 +133,26 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
   variation in Play mode and Patient X in the saved Prototype1 (contact point 0 to 30 mm above `Anchor_Laying`); a new
   variation is covered automatically. Screenshot numbering: 01 to 05 (Play mode), 11 to 14 (Prototype1, edit mode).
 
+### Notes from the main session for `blender-variation-assets` (extra task: the nurse's face)
+
+- `character-variations` broke Liam's `RunPatientPovPlus` (2 of 61 checks: "Joy: the nurse smiles", "Anger: ... stern",
+  both "no face"): the patient's view of the nurse (`PerceivedNurse`, Liam) needs a `FaceController` with blend shapes,
+  and the new surgical nurse has none. This is a regression of tonight's work, so fix it in this change, as an extra
+  task 4 in your `tasks.md` (Blender work, it fits here; add it there and tick it):
+  - In a Blender script in `Tools/Blender/`, add face shape keys to the generated nurse with Liam's names
+    (`FaceController.ShapeNames`: `Blink`, `EyesWide`, `EyesNarrow`, `LookDown`, `BrowsAngry`, `BrowsSad`, `BrowsRaise`,
+    `Smile`, `Frown`, `MouthOpen`, `MouthTight`, `Tears`, `EyesSqueeze`, `Grimace`) on the mesh that holds the face.
+    Read Liam's `blender/scripts/07_gezicht.py` and `docs/gezichten.md` for how he builds them (read only). Shapes may be
+    simple (vertex groups around the mouth corners, brows and eyelids found by position on the head); they must read as
+    a smile and a stern face from about 1 m, and stay within the triangle budget (shape keys add no triangles).
+  - Re-import, give the `NurseSurgical` prefab what Liam's `PatientPovSetup` / `PerceivedNurse` need (a `FaceController`
+    with his `FacePresets`; check `PatientPovSetup.cs` line ~210 for how it finds the face), rebuild the scenes whose
+    builders place the nurse, and run `RunPatientPovPlus` (must pass 61/61), `RunCharacterVariations`, `RunPlayerAvatar`.
+  - If after three serious attempts the face still fails, do not revert the rest of this change: record it in your
+    section; `prototype1-asset-tests` will then decide (for example Liam's nurse for the perceived nurse only).
+- Small open point from `character-variations`: the player avatar's feet are 11 mm under its root (the lobby builder
+  corrects it, `PlayerAvatarSetup` does not). Fix it if you touch `PlayerAvatarSetup` anyway, else leave it.
+
 ### Notes from the main session for `character-variations`
 
 - Feasibility probe (2026-12-08, main session): Blender's bundled parser reads the skin of the surgical nurse.
