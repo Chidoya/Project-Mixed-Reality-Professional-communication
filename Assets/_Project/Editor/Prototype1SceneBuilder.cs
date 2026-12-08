@@ -298,6 +298,8 @@ namespace ProCommVR.Editor
             BuildModeMenu(prototype, sessionMode, start);
 
             ProCommVR.Hospital.Prototype1.Editor.LiamPrototype1Setup.AddToScene(prototype); // Liam: patient X with the infected leg, patient POV plus, doctor-led debrief
+            // character-variations: task 1's patient look (MrX_51) on Patient X, the lobby staff as variations (after Liam's swap).
+            Prototype1CharacterSetup.AddToScene(shift);
 
             // Saved under a new path, last in the Build Settings: a headset build still starts with the shift.
             ScenarioTestSceneBuilder.SaveSceneInBuild(scene, ScenePath);

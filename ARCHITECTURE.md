@@ -797,6 +797,7 @@ telt hij mee); is dat te zwaar, dan kan Kenney's `bedSingle` (Liam's kamerbed) i
 | `RunScenario01PatientPov` | `Scenario01_PatientRoom` met de echte Scenario 1-data: Initial Emotion (vooral verdrietig), de scores ongewijzigd, en naar welke emotie elke optie leidt (beste: Joy, afwijzend: Anger, de andere twee: Sadness); de patiënt start op de Initial Emotion; beste optie met laser + trigger: emoties = initial + delta, Sadness daalt van 0,70 naar 0,35, Joy dominant, in de nurse view verandert de kamer niet; Y (gesimuleerde linkercontroller): de HUD toont Joy als dominant en de 4 getallen van de holder, de kamer toont Joy op volle sterkte met precies de Joy-effecten; Y terug: de kamer is exact zoals ervoor (alle getinte lichten, ambient, fog, post-processing), geen effecten, geen HUD, het gesprek staat nog open, de score is 3; daarna opnieuw met de afwijzende optie: Anger, het vuur brandt. Screenshots: patient view en een effect, per antwoord |
 | `RunScenario01PatientPovShift` | `ShiftHospital`, taak 1 in kamer 1A: één POV controller; vanuit de lobby (gesprek al open) weigert Y ("too far from the patient"); met de lift naar 1A, beste optie, dezelfde checks als hierboven (HUD, Joy in de kamer, de zon en de lichten die tot in 1A schijnen exact terug); "Finish" sluit het gesprek en Y doet niets meer ("no conversation"); eindscherm "3 / 3" |
 | `RunPrototype1` | `Prototype1` met de echte AI-server (zie sectie 20): briefing zonder gesprek (Y geweigerd); bij de patiënt start het AI-gesprek, vertrouwen en emotie volgen de openingsbeurt (laag vertrouwen, Sadness); Y: patient view met de vertrouwensmeter, regen binnen en plassen op de vloer; Joy: de planten staan op de vloer; Fear: donker; afronden: naar de dokter, de nabespreking opent; Opnieuw proberen: terug bij de patiënt, nieuw gesprek, 0 switches; Klaar: einde. Ook: handenvrij praten (een opgenomen zin tussen stiltes wordt vanzelf verstuurd en de AI hoort ze), het klembord start in de linkerhand, de oranje voortgangsbalk (zichtbaar, oranje, vol aan het einde), de plattegrond met oranje punten, het achtergrondgeluid (5 bronnen), Y werkt na meer dan 3 switches, de trust-aura per niveau en het dev-klembord (emotie, vertrouwen, *AI drives*, pagina's, Take en Put down). De spraak van de student zit niet in deze test |
+| `RunCharacterVariations` | Zonder AI-server (sectie 30.2). Eerst in edit mode de opgeslagen `Prototype1`: taak 1 noemt `MrX_51`, Patiënt X draagt die variatie, is nog Liam's `PatientX_Scenario1` met zijn verband, ligt op het matras (laagste punt in de Laying-pose 0 tot 30 mm erboven) en Liam's prefab is ongewijzigd; de lobby: elk personage uit de lijst draagt zijn variatie op het juiste basismodel, met de voeten op de vloer (vergeleken met Liam's dokter), de drie vrouwelijke collega's zijn de nieuwe verpleegkundige en geen twee dragen dezelfde variatie. Dan in Play mode (`XRTest`): de nieuwe verpleegkundige (geldige Humanoid-avatar, Liam's controller, schaal 1, geen schaduwen, hoogstens 3k driehoeken, losse delen, texturen hoogstens 1024); elke variatie uit de catalogus op een vers exemplaar: kleuren per slot, delen uit, lengte, gewicht op de heupen, hoogstens 3k driehoeken zichtbaar; Idle (voeten op de vloer, armen omlaag), `Talking` (het lichaam beweegt, de handschoenen blijven op de handen), `Sitting` (het hoofd zakt), de heupschaal blijft onder de Animator; een liggende patiënt houdt zijn steunpunt; opnieuw toepassen en `Restore`; Liam's materialen ongewijzigd; geen extra garbage per frame (mediaan binnen 512 B van de meting zonder variaties). Screenshots met `-smokeTestScreenshots` |
 | `RunPatientViewTest` | `PatientViewTest`: het testpaneel toont de status (emotie, view, of Y werkt); de knop Joy (laser + trigger) maakt Joy dominant; Y toont het in de patient view (HUD en kamer); de testbediening zet de patiënt daar op Anger (de kamer volgt) en op Neutral (alles 0); Y terug; de knop Restart herstart het gesprek (Initial Emotion, 0 switches) |
 | `RunEmotionWorld` | `Scenario01_PatientRoom`: budget (volume met Color Adjustments en Vignette, geen Bloom; per emotie een profiel, effect-anchors en hoogstens 1 extra licht; deeltjessystemen hoogstens 200 deeltjes; geen schaduwen); **nurse view**: elke emotie dominant maken verandert niets (licht, ambient, fog, post-processing, volume, anchors); na Y (gesimuleerde linkercontroller), **patient view**, per emotie (Joy, Anger, Fear, Sadness via `SetImmediate`): volle sterkte, volume en post-processing aan, saturatie en kleurfilter van het profiel, kamerlicht maal het profiel, precies de eigen effecten aan, deeltjes spelen, eigen geluid speelt; wissel Sadness naar Joy: via neutraal, nooit twee emoties of twee extra lichten tegelijk, geen sprongen; een mood-verandering van het kamerlicht tijdens de patient view blijft behouden; Y terug: de kamer is exact zoals ervoor. Screenshots per emotie (naar het raam en de kamer) |
 
@@ -885,9 +886,19 @@ van de `EmotionHolder`; **Current** (grijs) volgt. Zo kan elk effect van de late
 **Wat:** het lichaam van de speler, een verpleegkundige, enkel bedoeld om van buitenaf gezien te worden (in de patient
 view, sectie 14). Vanuit het eigen hoofd zie je je eigen hoofd nooit.
 
-**Model:** Liam's `Nurse_Female_Scrubs` (470 driehoeken, Humanoid-rig, Animator in Idle). Wij gebruiken een **prefab
-variant**, `Assets/_Project/Prefabs/Player/PlayerAvatar_Nurse.prefab`, met de component `PlayerAvatar`, zonder schaduwen
-en zonder root motion. Liam's prefab blijft ongewijzigd.
+**Model (sinds 2026-12-08, change `character-variations`, sectie 30.2):** de nieuwe chirurgische verpleegkundige
+`Assets/_Project/Prefabs/Characters/NurseSurgical.prefab` (2.853 driehoeken met alle delen, Humanoid met Liam's 25 botten,
+Liam's Animator Controller van `Nurse_Female_Scrubs`) met de variatie **`Nurse_NoCap_Blond`**: geen muts, geen
+mondmasker en geen handschoenen (de patiënt ziet haar gezicht), blond haar en lichtblauwe kleren, 2.327 driehoeken
+zichtbaar. Daarvoor was het Liam's `Nurse_Female_Scrubs` (531 driehoeken). Wij gebruiken een **prefab variant**,
+`Assets/_Project/Prefabs/Player/PlayerAvatar_Nurse.prefab`, met de component `PlayerAvatar`, de variatie (als overrides:
+materialen, delen uit) en zonder schaduwen of root motion. De prefab van de verpleegkundige blijft ongewijzigd.
+
+**Gevolg voor Liam's `PerceivedNurse`:** de nieuwe verpleegkundige heeft geen blendshapes in het gezicht (een non-goal van
+de change), dus geen `FaceController`. In de patient view van `Scenario01_PatientRoom`, `PatientViewTest` en
+`ShiftHospital` wordt ze nog groter, kleiner, grijzer of donkerder en leunt ze, maar ze lacht of fronst niet meer. Liam's
+`RunPatientPovPlus` faalt daarom op twee checks ("Joy: the nurse smiles", "Anger: ... stern"). In Prototype1 speelt dat
+niet: daar is ze de witte figuur met de trust-aura.
 
 **In de rig:** de avatar zit als kind `Player Avatar (Nurse)` in `XR Origin (ProCommVR).prefab`. Elke scene met de rig
 heeft hem dus één keer, zonder iets per scene. Bij de start van de scene **koppelt hij zich los** van de rig (naar de
@@ -900,8 +911,8 @@ root van de scene), zodat hij kan blijven staan als de rig verhuist (de POV-swit
 - `FollowHead` (standaard aan): elke frame (`LateUpdate`) staat het lichaam onder de XR-camera, 0,1 m achter de ogen,
   enkel gedraaid met de yaw van het hoofd, rechtop, met de voeten op de vloer van de XR Origin. Uit: de avatar blijft
   staan waar hij is.
-- **Eigen hoofd verborgen:** het personage is één skinned mesh (hoofd, haar en lichaam in één renderer), dus een aparte
-  layer voor het hoofd kan niet. Daarom wordt het `Head`-bot naar schaal 0 gezet zolang de camera binnen *Hide Head
+- **Eigen hoofd verborgen:** het hoofd zit in dezelfde skinned mesh als het lichaam (bij de nieuwe verpleegkundige zijn
+  haar, muts en masker aparte meshes, maar enkel aan `Head` gewogen), dus een aparte layer voor het hoofd kan niet. Daarom wordt het `Head`-bot naar schaal 0 gezet zolang de camera binnen *Hide Head
   Distance* (0,6 m) van het hoofd is: hoofd en haar klappen weg. Verder weg is het hoofd gewoon zichtbaar. Dit geldt
   voor alle camera's tegelijk; op de Quest is er maar één.
 
@@ -918,8 +929,10 @@ verpleegkundige blijft staan.
 geen loopanimatie.
 
 **Uitbreiden:**
-- Een ander model: verander `SourceCharacterPath` in `Editor/PlayerAvatarSetup.cs` (bv. `Nurse_Male_Scrubs`) en draai de
-  setup opnieuw. Het model moet een Humanoid-rig hebben (voor het `Head`-bot).
+- Een andere look: verander `AvatarVariationId` in `Editor/PlayerAvatarSetup.cs` (een variatie van de nieuwe
+  verpleegkundige uit de catalogus) of `SourceCharacterPath` (een ander model, Humanoid voor het `Head`-bot) en draai de
+  setup opnieuw. Daarna `Scenario01_PatientRoom`, `PatientViewTest`, `ShiftHospital` en `Prototype1` opnieuw bouwen: hun
+  builders hangen componenten aan de avatar, en een nieuwe avatar in de rig maakt die verwijzingen ongeldig.
 - Armen of handen die de controllers volgen: later met IK (Animator IK of Animation Rigging), in een aparte stap.
 
 ## 16. POV switch
@@ -1984,3 +1997,127 @@ als poort 8765 nog niet luistert, ook als de vorige nog aan het opwarmen is, en 
 stoppen (gezien bij de EditMode-tests: drie starts, één stop). Stop zo'n server eerst.
 
 **Niet getest** op de Quest 3 of via Quest Link: enkel de editor in batchmode (gesimuleerde headset en controllers).
+
+### 30.2 Variaties van personages en de nieuwe chirurgische verpleegkundige (change `character-variations`)
+
+**Waarom.** Elke patiënt en elke collega was één van Liam's 18 vaste personages, dus dezelfde verpleegkundige stond twee
+keer in de lobby. Nu is hoe een personage eruitziet data: een basismodel plus kleuren, delen, lengte en gewicht. De
+inventaris (Liam's personages met driehoeken, slots en lengte, de download, wat de avatar leest) staat in `HANDOFF.md`,
+sectie `character-variations`.
+
+**De nieuwe verpleegkundige (Blender).** `Tools/Blender/nurse_surgical.py` (uitleg en argumenten in
+`Tools/Blender/README.md`) maakt van de download `nurse-surgical-rigged/` (35.512 driehoeken, niet in Git) het model
+`Assets/_Project/Art/Generated/Characters/NurseSurgical/NurseSurgical.fbx`:
+- **Gewichten uit het bestand zelf:** Blender's FBX-import laat de skin van deze download vallen (de botten zijn
+  `Null`-nodes). Het script leest de `Cluster`-deformers met Blender's eigen parser (`io_scene_fbx.parse_fbx`) en maakt er
+  vertex groups van. Het skelet is dat van Liam (25 botten, `mixamorig:`-namen, dezelfde hiërarchie), met de koppen op de
+  plaats van de botten van de download; gewichten van botten die Liam niet heeft (vingers, `Biped`) gaan naar het
+  dichtste bot dat wel bestaat. De bind pose van de download ligt op zijn rug: het script zet hem rechtop.
+- **Budget (hoogstens 3.000 driehoeken, gehaald: 2.853):** Body 1.176, Hands 215, Hair 294, Top 244, Bottom 214, Shoes
+  126, Hat 146, Mask 106, Gloves 274. Ogen, wimpers, tanden en tong zijn weg (de ogen zijn geschilderd in de textuur van
+  het gezicht), huid onder de kleren is weg, het gezicht krijgt een beschermd deel van het budget (anders smelt het weg),
+  het gat van de mond wordt gesloten. Hoogstens 4 gewichten per vertex. Lengte 1,748 m.
+- **Haar:** de download heeft ongeveer 100 haarkaartjes met alpha; die vallen uit elkaar bij het reduceren. In de plaats
+  maakt het script een **haarschelp**: de hoofdhuid onder de muts plus de kruin, afgesneden op een haarlijn, met een knotje,
+  8 mm opgeblazen en met een gegenereerde streng-textuur (256 px). De kleur komt uit het materiaal.
+- **Losse delen:** `Body`, `Hands`, `Hair`, `Top`, `Bottom`, `Shoes`, `Hat`, `Mask`, `Gloves`. De handen zijn een apart
+  deel omdat de handschoenen erover liggen: met handschoenen gaan de handen uit, zonder handschoenen de handschoenen.
+  Haar, muts en masker hangen enkel aan `Head` (zodat `PlayerAvatar` ze met het hoofd wegklapt).
+- **Texturen:** enkel de diffuse kaart, `Skin` 1024 px, de rest 512 of kleiner. `Top`, `Bottom`, `Hat` en `Hair` zijn
+  grijze detailkaarten: de kleur komt uit het materiaal, zodat een variatie ze kan herkleuren.
+- **Controle in Blender:** driehoeken, elke vertex gewogen, en een pose-check (de linkerarm 60 graden omlaag: mouw,
+  handschoen en hand bewegen mee). Beeld: `docs/Screenshots/assets_update/nurse_surgical_blender_check.png`.
+
+**Unity (`ProCommVR > Setup > Character Variations`, batchmode `ProCommVR.Editor.CharacterVariationsSetup.Run`).**
+`Assets/_Project/Editor/CharacterVariationsSetup.cs` importeert de FBX (meters, assen zoals Liam's FBX, geen animaties,
+geen blendshapes), maakt de URP Lit-materialen in `Assets/_Project/Materials/Characters/NurseSurgical/` (standaardkleuren
+uit `NurseSurgical.json`), zet de import op **Humanoid** met de botmapping van Liam's `Nurse_Female_Scrubs`, en maakt de
+prefab `Assets/_Project/Prefabs/Characters/NurseSurgical.prefab` met Liam's Animator Controller (verwezen, niet
+gekopieerd), zonder root motion en zonder schaduwen. Daarna de variaties en de catalogus. Opnieuw draaien verandert
+niets en maakt geen dubbele materialen (gecontroleerd: tweede run, 0 gewijzigde bestanden).
+
+Valkuil die we tegenkwamen: Mecanim leest het skelet van een Humanoid-beschrijving als een T-pose die naar +Z kijkt. De
+bind pose van de FBX kijkt naar -Z (zoals bij Liam; Unity's eigen avatar-setup draaide zijn skelet om). Met het skelet
+zoals het in de FBX staat, speelde ze `Idle` met de rug naar voren en de armen omhoog. Daarom draait de setup in de
+beschrijving enkel de heupen 180 graden om de verticale as (`TurnSkeletonToFaceForward`); de rest van het skelet draait
+mee. De smoke test controleert dat ze in `Idle` naar voren kijkt met de armen omlaag.
+
+**Datamodel** (`Assets/_Project/Scripts/Characters/`, namespace `ProCommVR.Characters`):
+
+| Klasse | Wat |
+| --- | --- |
+| `CharacterVariation` (ScriptableObject) | `Id`, `Notes`, `BasePrefab`, `Category` (Patient, Staff, Visitor), `AgeGroup`, `Gender`, `HeightScale` (0,9 tot 1,1), `Weight` (0,85 tot 1,2), kleuren per slot (`Colors`: slotnaam en kleur), `HiddenParts` (objectnamen), `AllowedPoses` (Standing, Sitting, Lying), `AllowedInRoom1A` |
+| `CharacterVariationCatalog` (ScriptableObject) | `Assets/_Project/Settings/Characters/CharacterVariations.asset`: de lijst, `Find(id)`, `AllowedInRoom1A()`, `OfCategory()` |
+| `CharacterVariationApplier` (static) | `Apply(personage, variatie)`: delen uit, kleuren, lengte, gewicht; `ApplyAroundPivot` (houdt een punt op zijn plaats), `Restore`, de pivots `FeetPivot`, `HipsPivot`, `LyingContactPivot` |
+| `AppliedCharacterVariation` (component) | Welke variatie het exemplaar draagt, en hoe het eruitzag ervoor (schaal, heupschaal, materialen, uitgezette delen), zodat opnieuw toepassen of `Restore` van het basismodel vertrekt. Geen `Update`: een variatie kost niets per frame |
+
+- **Slot:** het stuk van de materiaalnaam na de laatste underscore (`NurseSurgical_Top` en `Nurse_Male_White_Top`: `Top`).
+  Zo werkt dezelfde variatie op Liam's modellen en op de nieuwe verpleegkundige. Liam's slots verschillen per personage
+  (`Gown`, `Cap`, `Coat`...), dus een slot is een vrije tekst die de setup tegen het basismodel controleert.
+- **Kleuren:** in de editor een materiaal-asset per variatie en slot in `Assets/_Project/Materials/Characters/Variations/`
+  (`<Id>_<origineel>.mat`, één keer gemaakt en daarna hergebruikt; nu 23), zodat scenes nooit ingebedde kopieën bewaren.
+  In Play mode één gecachete kopie per bronmateriaal en kleur. Liam's materialen veranderen nooit.
+- **Lengte:** uniforme schaal van de root. **Gewicht:** een schaal van het `Hips`-bot dwars op de wervelkolom (de as naar
+  `Spine` blijft 1). Dat werkt even goed voor een staand als een liggend personage, en wat aan de botten hangt (het verband
+  van Mr. X) schaalt mee. Afwijking van het design (dat zei: x en z van de root): x en z van de root zouden bij een liggende
+  patiënt zijn lengte en dikte verwarren.
+- **Pivot:** staand blijven de voeten op de vloer (schaal rond de root); liggend blijft het steunpunt op het matras
+  (`LyingContactPivot`: onder de heupen, op de hoogte van het laagste punt van de mesh in de huidige pose).
+
+**De eerste set (11 variaties, `Assets/_Project/Settings/Characters/Variations/`):**
+
+| Id | Basis | Wat | In 1A |
+| --- | --- | --- | --- |
+| `Nurse_CapMask_Blue` | nieuwe verpleegkundige | muts, masker en handschoenen, blauw | nee |
+| `Nurse_Cap_Green` | nieuwe verpleegkundige | muts zonder masker, groen | nee |
+| `Nurse_NoCap_Blond` | nieuwe verpleegkundige | geen muts, masker of handschoenen, blond haar, lichtblauw (de speler) | nee |
+| `Nurse_Tall_Teal` | nieuwe verpleegkundige | 1,06 lang, blauwgroen, donkerbruin haar zonder muts | nee |
+| `MaleNurse_Navy` | Liam's `Nurse_Male_White` | marineblauwe kleren, bruin haar | nee |
+| `Surgeon_Male_Green` | Liam's `Surgeon_Male` | groene schort, muts en broek | nee |
+| `MrX_51` | Liam's `PatientX_Scenario1` | grijzend donker haar, gewicht 1,05 | ja |
+| `MrX_51_Heavier` | idem | gewicht 1,12 | ja |
+| `MrX_51_Taller` | idem | lengte 1,05 | ja |
+| `Patient_OlderWoman` | Liam's `Patient_Female_Old` | grijswit haar, lila top | nee |
+| `Patient_YoungerMan` | Liam's `Patient_Male` | zwart haar, olijfgroene top, gewicht 0,95 | nee |
+
+`Nurse_Cap_Green` heeft een donkere haarkleur, maar haar haar zit onder de muts (het haar is dan uit, anders steekt de
+schelp door de muts): de kleur geldt pas als iemand de muts uitzet.
+
+**Een variatie toevoegen zonder code:** in `Assets/_Project/Settings/Characters/Variations/` een asset dupliceren (of
+*Create > ProCommVR > Characters > Character Variation*), `Id`, basismodel, kleuren, delen, lengte en gewicht invullen en
+het asset aan de lijst van `CharacterVariations.asset` toevoegen. Een shift-taak of builder kan het dan kiezen. (Voeg je
+het toe in `SetupVariations` van de setup, dan maakt de setup het ook opnieuw na een reset.) Budget: elk basismodel
+hoogstens 3.000 driehoeken; Liam's modellen hebben er 531 tot 699.
+
+**In de scenes:**
+- **Speler:** sectie 15 (`Nurse_NoCap_Blond`).
+- **Prototype1, taak 1:** `AiShiftTask.PatientVariation` (een veld van de taak in `AiShift`, leeg = de look van het
+  personage in de scene). `Prototype1CharacterSetup` (`Assets/_Project/Editor/`), aangeroepen door
+  `Prototype1SceneBuilder` na `LiamPrototype1Setup.AddToScene`, zet `MrX_51` in taak 1 en past ze toe op Patiënt X, liggend,
+  met het steunpunt op het matras (gemeten op een kopie in de Laying-pose, zoals Liam's `LyingPoseFit`). Zijn verband,
+  gezicht, AI en patient view blijven: de variatie verandert enkel kleuren, lengte en gewicht.
+- **Prototype1, lobby:** een lijst in `Prototype1CharacterSetup.LobbyStaff` (Liam's objectnaam naar variatie):
+  `Lobby_Surgeon_Female` wordt `Nurse_CapMask_Blue`, `Lobby_Nurse_Female_Scrubs` wordt `Nurse_Cap_Green`,
+  `Lobby_Nurse_Female_White` wordt `Nurse_Tall_Teal` (vervangen door de nieuwe verpleegkundige met Liam's `SwapCharacter`:
+  zelfde plek, rotatie en `CharacterPose`, nieuwe naam `Lobby_<variatie>`); `Lobby_Surgeon_Male` draagt
+  `Surgeon_Male_Green` en `Lobby_Nurse_Male_White` draagt `MaleNurse_Navy` (enkel herkleurd). Voeten op de vloer, gemeten
+  in hun eigen pose. Dokters, patiënten, de portier en bezoekers blijven. Bij een vervanging komen Liam's
+  gezichtscomponenten mee; de nieuwe verpleegkundige heeft geen blendshapes, dus `FaceController`, `FaceFromAnimator` en
+  `TearDrops` gaan weg, en `HeadLookAt` (het hoofd draait naar de speler) krijgt de kijkrichting van haar eigen hoofd-bot.
+- Alles gebeurt bij het bouwen: de opgeslagen scene toont het, en in Play mode draait er niets extra.
+
+**Tests (2026-12-08, batchmode):** compile-check zonder fouten; `RunCharacterVariations` geslaagd (alle checks, ook de
+GC-meting: mediaan 10 kB per frame met de variaties tegen 24 kB zonder, dus niets extra); `RunPlayerAvatar`,
+`RunPovSwitch`, `RunEmotionHud`, `RunPatientViewTest`, `RunScenario01PatientPov`, `RunScenario01PatientPovShift`,
+`RunShiftLoop`, `RunPrototype1` (echte AI-server, 112 checks), Liam's `RunScenario1Patient`, `RunPatientPovPlayThrough`
+en `RunPatientPovPlusShift` geslaagd. Liam's `RunPatientPovPlus` faalt op de twee gezichtschecks van de verpleegkundige
+(zie sectie 15). Screenshots in `docs/Screenshots/assets_update/`: `01-variations-nurses.png` (de vier
+verpleegkundigen naast Liam's mannelijke verpleegkundige), `02-variations-nurse-close.png`, `03-variations-sitting.png`,
+`04-variations-mrx-lying.png`, `05-variations-all.png`, `11-prototype1-patient-x-mrx51.png` en de drie
+lobby-beelden `12-` tot `14-prototype1-lobby-*.png` (in edit mode; in die beelden staat de avatar van de speler in T-pose
+bij de balie: in Play mode is hij onzichtbaar).
+
+**Beperkingen en stijl:** de verpleegkundige is getextureerd en realistisch, Liam's personages zijn vlak en low-poly:
+het team moet beoordelen of dat samen past. Van dichtbij is de reductie te zien (gezicht, haarschelp). Geen
+gezichtsuitdrukkingen of knipperen. In `Idle` staan haar voeten 11 mm onder de root (Liam's modellen 2 mm); in de lobby
+meet de builder dat en zet hij haar op de vloer. **Niet getest** op de Quest 3 of via Quest Link.

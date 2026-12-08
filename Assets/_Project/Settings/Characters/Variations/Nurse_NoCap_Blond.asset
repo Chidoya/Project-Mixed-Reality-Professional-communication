@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: Nurse_NoCap_Blond
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: Nurse_NoCap_Blond
+  _notes: Ward nurse without cap, mask or gloves, blond hair in a bun, light blue
+    scrubs. The player's own body (PlayerAvatar_Nurse).
+  _basePrefab: {fileID: 4441420510036170213, guid: 5c9ec81d614e87648b3063669095485f, type: 3}
+  _category: 1
+  _ageGroup: 1
+  _gender: 0
+  _heightScale: 1
+  _weight: 1
+  _colors:
+  - Slot: Top
+    Color: {r: 0.5, g: 0.68, b: 0.86, a: 1}
+  - Slot: Bottom
+    Color: {r: 0.42, g: 0.58, b: 0.78, a: 1}
+  - Slot: Hair
+    Color: {r: 0.82, g: 0.68, b: 0.42, a: 1}
+  _hiddenParts:
+  - Hat
+  - Mask
+  - Gloves
+  _allowedPoses: 3
+  _allowedInRoom1A: 0

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: Nurse_Tall_Teal
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: Nurse_Tall_Teal
+  _notes: Taller ward nurse without cap, mask or gloves, teal scrubs, dark brown
+    hair.
+  _basePrefab: {fileID: 4441420510036170213, guid: 5c9ec81d614e87648b3063669095485f, type: 3}
+  _category: 1
+  _ageGroup: 2
+  _gender: 0
+  _heightScale: 1.06
+  _weight: 1
+  _colors:
+  - Slot: Top
+    Color: {r: 0.12, g: 0.5, b: 0.52, a: 1}
+  - Slot: Bottom
+    Color: {r: 0.1, g: 0.42, b: 0.45, a: 1}
+  - Slot: Hair
+    Color: {r: 0.22, g: 0.13, b: 0.08, a: 1}
+  _hiddenParts:
+  - Hat
+  - Mask
+  - Gloves
+  _allowedPoses: 3
+  _allowedInRoom1A: 0

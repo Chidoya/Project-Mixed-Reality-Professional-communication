@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee9f84103a395f542a1e4a699b3ff812, type: 3}
+  m_Name: CharacterVariations
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariationCatalog
+  _variations:
+  - {fileID: 11400000, guid: bab8e2cf5bf6d0a4e9b40faeddcb1413, type: 2}
+  - {fileID: 11400000, guid: 13e0c6aefd594c648a6e9f93449b3096, type: 2}
+  - {fileID: 11400000, guid: 689b353e026f7b94aa1b5c3a0cd6340e, type: 2}
+  - {fileID: 11400000, guid: 949944310922645439e5d5227f76335f, type: 2}
+  - {fileID: 11400000, guid: a85e0d6787f14f64aa26d0f8bf22e97e, type: 2}
+  - {fileID: 11400000, guid: 7ce61e3ea3e7f7448a02aa870cb5e1d6, type: 2}
+  - {fileID: 11400000, guid: 6befde9e108703f4397cd6f22009d643, type: 2}
+  - {fileID: 11400000, guid: 1a44402bb4a5934479f09843a0871a08, type: 2}
+  - {fileID: 11400000, guid: a038db6cc4d6f4a46a0dd750d60b49b4, type: 2}
+  - {fileID: 11400000, guid: 5591b5120d289c24e9b88fcfd766779d, type: 2}
+  - {fileID: 11400000, guid: f773a3b84c212484c9e61640d8e19aa3, type: 2}
