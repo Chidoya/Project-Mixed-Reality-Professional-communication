@@ -84,9 +84,17 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
 
 (Updated by every apply.)
 
-- Last finished change: `joy-new-plants` (0ba183d and its docs commit; before it `blender-variation-assets`,
-  `character-variations` and `merge-liam-rebuild-ward`: commits 7a034fc, aa44eb5, d76229d and its docs commit). Not
-  pushed.
+- Last finished change: `ward-map-gps` (6d363b3 and its docs commit; before it `joy-new-plants` 0ba183d,
+  `blender-variation-assets`, `character-variations` and `merge-liam-rebuild-ward`: commits 7a034fc, aa44eb5, d76229d
+  and their docs commits). Not pushed.
+- For `working-doors` (from `ward-map-gps`): the wall map now hangs as a world-space UI canvas (no colliders) at plan
+  x 14.2..15.8, y 19.6 (corridor face of the medication room wall, 1.07 to 2.17 m high): keep doors and buttons off that
+  wall stretch. The route graph (`Settings/Navigation/WardNavigation.asset`, rebuilt by every Prototype1 build from
+  `UWardLayout`) has a node 0.8 m behind and 1.2 m in front of every door that is not locked, and draws every door of
+  `UWardLayout.Doors()` as an opening on the maps; a door that becomes locked or moves only needs a Prototype1 rebuild.
+  The GPS (`GpsMinimap`) is a ZTest-always overlay canvas at the top of the view (13 degrees up, or right under the talk
+  status line); door labels or prompts in the view should stay below about 9 degrees up so they do not sit under it.
+  `RunPrototype1` now checks the map through `WardMap` (no SpriteRenderers any more).
 - **Testing changed on Jalil's request (2026-12-08, during `joy-new-plants`):** no more Play mode smoke tests in this
   run (Jalil tests next time himself). Only the batchmode compile check before each commit, and the builder run when a
   builder changes. Leave test tasks unticked with the note "not run: skipped on Jalil's request (2026-12-08), to test
@@ -528,3 +536,54 @@ Template for every apply:
 - Ideas for LATER.md: use the clusters in `Scenario01_PatientRoom`, `ShiftHospital` and `PatientViewTest` too; a
   slightly brighter base colour or a tint per cluster to match Liam's pastel style; a small ground-cover patch of
   clover that spreads with Joy; per-piece sway (now the whole cluster tilts).
+
+### ward-map-gps
+- Subagent: model opus (Claude Opus 5.5), effort high, both set by the main session. The run was interrupted once by the
+  usage limit (after the route helper) and resumed; nothing was lost.
+- Done: tasks 1.1, 2.1, 4.1 (as ARCHITECTURE.md 30.5, plus the map paragraph of 20 and a note in 20.6), 4.2. Tasks 3.1
+  and 3.2: test code written (`RunWardNavigation`) and the map check of `RunPrototype1` updated, left unticked with "not
+  run: skipped on Jalil's request (2026-12-08), to test next time".
+- Decisions (and why):
+  1. **Wall map as a world-space UI canvas** (UI rectangles, TMP UGUI text), drawn by a shared runtime helper
+     (`WardPlanDrawing`) that the builder uses for the wall map and `GpsMinimap` uses in Awake: one drawing code, no
+     texture (crisp in VR), follows `UWardLayout`. 1.6 x 1.1 m, plan at 28 units per metre, room numbers 40 units (caps
+     about 28 mm). Old PNG code removed from `WardMapAndAmbienceSetup` (the PNG and its two materials stay as files).
+  2. **Targets are graph nodes** and Dijkstra runs once per target from the target; per frame only the best first node
+     (player's area, straight line not through the desk or a lift, plus distance to the target). 60 nodes / 186 edges
+     instead of ~30 (two per door so every room works). Checked outside Unity with
+     `scratchpad/ward_route_check.py` (routes from 7 places to the 3 targets go through the corridors and the passage).
+  3. **Reception target = the start spot** next to the desk (23.85, 15.85, where the computer is), room_1A = the
+     conversation spot, doctor = the doctor (DoctorPlan). The target name is shown in the legend ("Your target:") and under
+     the GPS, not as a floating label; "TASK 1" stays, now green under the target dot in 1A.
+  4. **GPS clipping with a stencil `Mask`**: the overlay shader has no `_ClipRect` (RectMask2D would not clip) but has
+     the stencil block. Heading-up, about 16 m across, 150 x 112 mm at 1.1 m.
+  5. **GPS position:** rigidly under the talk status line while it shows (same rotation, 14 mm gap, runs after it with
+     `DefaultExecutionOrder(100)`), so they can never overlap; otherwise 13 degrees up (design: about 9) so it sits close
+     under the status line and away from the patient's face.
+  6. **Extra:** the GPS is hidden while the Regular/Dev mode panel shows (it would sit on the panel's title). Edge arrow
+     green (target colour), not orange (orange is "you" in the legend). Wall dot snaps on jumps over 4 m (teleports).
+- Files touched: new `Assets/_Project/Scripts/Navigation/WardNavigationData.cs`, `WardRoute.cs`, `WardNavigation.cs`,
+  `WardPlanDrawing.cs`, `WardMap.cs`, `GpsMinimap.cs`, `Assets/_Project/Editor/WardNavigationSetup.cs`,
+  `Editor/Testing/PlayModeSmokeTest.WardNavigation.cs`, `Settings/Navigation/WardNavigation.asset`; changed
+  `WardMapAndAmbienceSetup.cs`, `Prototype1SceneBuilder.cs`, `PlayModeSmokeTest.cs` (one case),
+  `PlayModeSmokeTest.Prototype1.cs` (map check), `Prototype1.unity` (rebuilt), `ARCHITECTURE.md`, `tasks.md`.
+- Tests (command, result, duration): compile check (`-Compile`) after the last code edit: exit 0, no `error CS`, no
+  warnings in the new files (0.3 min). `Prototype1SceneBuilder.BuildScene`: exit 0, 0.3 min, log "Ward navigation data:
+  54 areas, 3 targets, 60 route nodes, 186 edges", no warnings (no node without an edge), no errors.
+  `openspec validate ward-map-gps --strict`: valid.
+- **Not run** (Jalil's request): `RunWardNavigation` (new), `RunPrototype1`, `RunTalkStatusHud`, any EditMode test or
+  other smoke test. Nothing of this change has run in Play mode yet.
+- Not tested / open problems: not tested on the Quest 3 or via Quest Link: readability of the GPS (labels 15 mm at
+  1.1 m), whether the stencil mask clips correctly in the headset, the 40% fade while the patient speaks. The patient-view
+  part of `RunWardNavigation` only runs when the AI server lets the conversation start (else it checks the rule). The
+  route's first leg from the player is a straight line (can cross a wall when the player stands in a spot outside every
+  room rectangle). Scene diff of `Prototype1.unity` is large as usual (fileIDs).
+- Commits: 6d363b3 (feat: live ward map and GPS minimap in Prototype1), then the docs commit with this section.
+- Proposed CLAUDE.md changes: Status 2026-12-08: "Nachtrun stap 4 (`ward-map-gps`): de plattegrond in Prototype1 is
+  getekend uit de data van de afdeling (HUD-kleuren, kamernummers, legende) met een live punt voor de speler en een groen
+  doelpunt (balie, kamer 1A, dokter); nieuwe GPS bovenaan het zicht onder de statuslijn met route; enkel compile-check en
+  builder, tests op Jalils vraag niet gedraaid; niet op de Quest 3 getest." Beslissing: "2026-12-08 | Kaart en GPS uit
+  data (`WardNavigation.asset`, gebakken uit `UWardLayout`), geen afbeelding | scherp in VR, volgt Liam's afdeling".
+- Ideas for LATER.md: a small voice or haptic cue when the target changes; the GPS on/off in the Dev page; route
+  avoidance of the briefing table; a pulse on the wall map's "You are here" dot; use the map and GPS in `ShiftHospital`
+  (needs its own layout data).
