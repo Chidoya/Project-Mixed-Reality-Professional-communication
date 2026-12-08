@@ -84,8 +84,8 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
 
 (Updated by every apply.)
 
-- Last finished change: `character-variations` (before it `merge-liam-rebuild-ward`: commits 7a034fc, aa44eb5, d76229d
-  and its docs commit). Not pushed.
+- Last finished change: `blender-variation-assets` (before it `character-variations`, and before that
+  `merge-liam-rebuild-ward`: commits 7a034fc, aa44eb5, d76229d and its docs commit). Not pushed.
 - `jalil` contains `origin/Liam` (64fe322). The committed `liam_u_afdeling.unity` and `Prototype1.unity` are what the
   builders make today (only serialization noise differs); `ShiftHospital` was not rebuilt (`RunShiftLoop` passes).
 - Test baseline after change 1 (batchmode, `-nographics`): compile check clean; EditMode 43/43; `RunShiftLoop`,
@@ -101,8 +101,35 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
   done; the next changes use 30.3 to 30.7 where their tasks say 23.3 to 23.7.
 - `character-variations` finished (see its apply log; commit hashes in the line below). Not pushed. Commits:
   a8de8f6 (feat: character variations and the new surgical nurse) and the docs commit with this HANDOFF update.
-- After `character-variations`: `RunPatientPovPlus` (Liam) fails 2 face checks of the nurse by design (no face shape
-  keys on the new nurse); every other test listed in the apply log passes.
+- After `character-variations`: `RunPatientPovPlus` (Liam) failed 2 face checks of the nurse (no face shape keys).
+  **Fixed by `blender-variation-assets`**: it passes 61/61 again.
+- `blender-variation-assets` finished: 70306c7 and its docs commit. Not pushed. New: 7 generated models and 8
+  `Gen_*` variations (catalog only, no scene uses them), the nurse's face, `CharacterClipping`, `RunGeneratedCharacters`.
+- Do not rerun `PlayerAvatarSetup` without rebuilding the scenes that hold the rig: it rewrites
+  `XR Origin (ProCommVR).prefab` with a new avatar instance and orphans the scene overrides (`PatientViewTest` then
+  fails `RunPatientPovPlus`).
+
+### Notes from `blender-variation-assets` for `joy-new-plants` and `prototype1-asset-tests`
+
+- **Clipping helper** (`Assets/_Project/Editor/Testing/CharacterClipping.cs`, namespace `ProCommVR.Editor.Testing`,
+  editor only, works in Play and edit mode):
+  - `ClipResult CharacterClipping.Check(GameObject character, IEnumerable<ClipObstacle> obstacles, float tolerance = 0.02f)`:
+    bakes every enabled `SkinnedMeshRenderer` (and enabled `MeshFilter`+`MeshRenderer`, e.g. Mr. X's bandage) in the
+    current pose, world space. `ClipResult`: `Passed`, `VerticesChecked`, `VerticesOver`, `WorstDepth`, `WorstObstacle`,
+    `WorstPoint`, `PerObstacle[name] = (Count, Depth)`, `Summary()` (one line for the log).
+  - Obstacles: `ClipObstacle.Floor(y)`; `ClipObstacle.Support(name, surfaceY, worldFootprintBounds, maxDepth)` or
+    `Support(name, surfaceY, frameTransform, localFootprint, maxDepth)` (seat, mattress: a vertex over the footprint and
+    lower than the surface by at most `maxDepth`); `ClipObstacle.Solid(name, worldBounds)` or
+    `Solid(name, frameTransform, localBounds)`; `ClipObstacle.FromCollider(collider)`;
+    `ClipObstacle.PartsAbove(furniture, heightY, name, cell = 0.04f)` (mesh parts above a height, e.g. backrest,
+    headboard, footboard, each as its own box in the furniture's frame). Helpers: `CharacterClipping.WorldVertices(go)`,
+    `LowestOver(go, footprint)`, `RendererBounds(go)`, `Release()` (frees the bake mesh at the end of a test).
+  - Example in `PlayModeSmokeTest.GeneratedCharacters.cs` (Liam's `PatientRoom_Single`: seat 0.45 m with `maxDepth`
+    0.06, mattress 0.50 m with 0.15, `PartsAbove` 3 cm above each). For Patient X in Prototype1: `Support("mattress",
+    Anchor_Laying.y, bed bounds, 0.15f)` plus `PartsAbove(bed, mattress + 0.03f, "bed")`. A plant check could use
+    `Solid(name, plantRenderer.bounds)` against the patient or the player avatar.
+- Screenshot numbering: `RunGeneratedCharacters` uses 20 and up (names `generated_*`), `RunCharacterVariations` 01 to 05
+  and 11 to 14.
 
 ### Notes from `character-variations` for `blender-variation-assets`
 
@@ -358,3 +385,79 @@ Template for every apply:
 - Ideas for LATER.md: face shape keys (Blink, Happy, Angry at least) on the new nurse so `PerceivedNurse` works again;
   correct the 11 mm foot offset of the player avatar; a male variant of the new nurse model; more lobby staff from the
   catalog at random per playthrough (needs runtime swapping, now everything is build time).
+
+### blender-variation-assets
+- Subagent: model opus (Claude Opus 5.5, same as the main session), effort high, both set by the main session. The run
+  was compacted once (context summary) and resumed; nothing was lost.
+- Done: all tasks 1.1 to 3.3 and the extra task 4 (4.1 to 4.3, added to `tasks.md`). Blender worked on the first
+  attempt for the variation models; the nurse's face needed two rounds (see decision 6).
+- Decisions (and why):
+  1. **No shared base mesh** (task 1.1): Liam's characters have 329 to 401 vertices in different orders, so the script
+     works per model, with regions from the bone weights (belly and hips most; head, hands and feet never move).
+     Bases: `Patient_Male_Old`, `Patient_Male`, `Patient_Female`, `Patient_Female_Old`, `Nurse_Male_Scrubs`; short sleeves
+     only for `Patient_Male` and `Patient_Female` (the male nurse already has short sleeves, the older patients keep long).
+  2. **Liam's avatar and materials, no copies** (deviation from design 2.1 "materials as URP Lit"): the generated FBX are
+     imported as Humanoid with *Copy From Other Avatar* = Liam's avatar of the base (so the skeleton must be his) and his
+     material remaps (they already are URP Lit). The setup compares bones, rest pose, bind poses (1 mm), height (1 cm)
+     and blend shape count with Liam's model and stops otherwise.
+  3. **Prefab variants of Liam's prefabs** (`Assets/_Project/Prefabs/Characters/Generated/<Model>.prefab`): only the
+     skinned renderer's mesh changes, so his Animator, face components and materials stay; the poses match his model to
+     0.0 mm in the test.
+  4. **Weight on a generated model = body blend shape, hips unchanged**: 1.0 none, 1.2 = `Body_Heavy` 100, 0.85 =
+     `Body_Thin` 100, linear (`CharacterVariationApplier.BodyShapeWeights`). Other models keep the hips scale. A
+     `Body_Heavy`/`Body_Thin` in the variation's `BlendShapes` list wins over the weight.
+  5. **Patient X stays Liam's `PatientX_Scenario1`** (bandage, his look); no generated variation is `AllowedInRoom1A`,
+     and none is placed in a scene yet (catalog only). Prototype1 content is unchanged except the nurse's face.
+  6. **Nurse face** (`Tools/Blender/nurse_face.py`): Liam's `blender/scripts/07_gezicht.py` is not in this repo (not in
+     Git, not on `origin/Liam`), only `docs/gezichten.md`, which was read. The landmarks are measured on her head (eyeballs,
+     nose tip, the red of the lips in the skin texture). First round: Blink dragged the brows and did not close the eyes,
+     brows barely moved (the painted brow sits right above the eye, 1.2 cm, not where a generic face has it). Second round:
+     lids and brow band measured from the eyeball top, eyeballs flattened for Blink/Narrow/Squeeze; now Happy reads as a
+     (modest) smile and Angry as stern, in Blender and in Unity's patient view.
+  7. **Face components on the nurse prefab** (`CharacterVariationsSetup.AddFaceComponents`): Liam's `FaceController`
+     (his `FacePresets`), `FaceFromAnimator`, `HeadLookAt` and `TearDrops` (both baked on her face), as his
+     `CharacterSetup` does. Blend shapes are imported without their own normals (as Liam's).
+  8. **`PlayerAvatarSetup` not rerun**: running it rewrote `XR Origin (ProCommVR).prefab` with a new nested avatar
+     instance, which orphaned the overrides in `PatientViewTest` (RunPatientPovPlus then found no parts). Reverted; the
+     avatar variant inherits the face components from the nurse prefab without a rerun. The 11 mm feet offset of the
+     player avatar is therefore not fixed (HANDOFF said: only if touching `PlayerAvatarSetup` anyway).
+  9. **Prototype1 rebuilt** (`Prototype1SceneBuilder.BuildScene`): the three lobby nurses had `HeadLookAt` as an added
+     component (from `SwapCharacter`); with the prefab having its own, the saved scene would hold two.
+  10. `Gen_OldWoman_FullHair` uses `Hair_Full` 70: at 100 her curls look spiky.
+- Files touched: new `Tools/Blender/character_variants.py`, `Tools/Blender/nurse_face.py`,
+  `Assets/_Project/Art/Generated/Characters/Variants/*` (7 FBX, `Variants.json`),
+  `Assets/_Project/Editor/GeneratedCharactersSetup.cs`, `Editor/Testing/CharacterClipping.cs`,
+  `Editor/Testing/PlayModeSmokeTest.GeneratedCharacters.cs`, `Prefabs/Characters/Generated/*` (7), 8 variation assets
+  and their colour materials, screenshots `docs/Screenshots/assets_update/generated_*.png`, `nurse_face_*_unity.png`,
+  `nurse_surgical_blender_check_faces.png`; changed `Tools/Blender/nurse_surgical.py`, `Tools/Blender/README.md`,
+  `NurseSurgical.fbx` (+ meta, json), `NurseSurgical.prefab`, `CharacterVariation.cs`, `CharacterVariationApplier.cs`,
+  `AppliedCharacterVariation.cs`, `CharacterVariationsSetup.cs`, `PlayModeSmokeTest.cs` (one case),
+  `PlayModeSmokeTest.CharacterVariations.cs`, the catalog and the 11 existing variation assets (new empty field),
+  `Prototype1.unity`, `ARCHITECTURE.md` (30.2 note, 30.3), `tasks.md`.
+- Tests (batchmode, `run-unity.ps1`): Blender: `character_variants.py` (all checks passed, 7 files) and
+  `nurse_surgical.py` (all checks passed, textures byte-identical, 2,853 triangles). Compile check clean (last one after
+  the last code edit). `CharacterVariationsSetup.Run` (generated models compared with Liam's: same bones, bind poses,
+  heights equal). Final run after the Prototype1 rebuild: `RunGeneratedCharacters` passed (113 checks, 0.3 min; with
+  screenshots in a separate run), `RunCharacterVariations` passed (279, 0.4), Liam's `RunPatientPovPlus` passed (61/61,
+  1.0; "Joy: the nurse smiles (Happy)", "Anger: ... stern (Angry)"), `RunPlayerAvatar` passed (22, 0.3),
+  `RunPrototype1` (real AI server) passed (112, 2.6; also passed once before the rebuild). `openspec validate blender-variation-assets --strict`: valid.
+- Not tested / open problems: not tested on the Quest 3 or via Quest Link. Visual quality, honestly: on 531 triangles
+  a heavier body is mostly belly and hips, faceted from the side; `Hair_Full` on the older woman is spiky (70 used);
+  `Hair_Short` on the older man never reaches his skull (his hair is a thin layer), bald works through the hair colour
+  = skin colour; the short sleeves end at the existing mesh edge above the elbow, no hem. The nurse's smile is modest
+  and the lips deform a little (few vertices around the mouth); Angry reads clearly. `HeadLookAt` on the player avatar
+  turns its (in first person hidden) head toward the camera; in the patient view she looks at the patient. The
+  generated models are not used in any scene yet. `generated_blender_check.png` is 4 MB.
+- Commits: 70306c7 (feat: Blender-made character variations (body, hair, sleeves)), then the docs commit with this
+  section (`docs: handoff for blender-variation-assets`).
+- Proposed CLAUDE.md changes: Status 2026-12-08: "Nachtrun stap 2b (`blender-variation-assets`): Blender-script maakt
+  van kopieën van 5 personages van Liam modellen met zwaarder/dunner lichaam, kort/vol haar (blendshapes) en korte
+  mouwen; 8 nieuwe variaties in de catalogus; de chirurgische verpleegkundige heeft Liam's 14 gezichtsvormen, Liam's
+  `RunPatientPovPlus` slaagt weer (61/61); nieuwe clipping-check voor tests; niet op de Quest 3 getest." Beslissingen:
+  "2026-12-08 | Gewicht op een gegenereerd model is een blendshape (`Body_Heavy`/`Body_Thin`) | geen uitgerekt model,
+  heupen blijven" and "2026-12-08 | Gegenereerde modellen zijn prefab variants van Liam's prefabs met enkel een andere
+  mesh | zijn animaties, gezicht en materialen blijven".
+- Ideas for LATER.md: use the generated variations for visitors and other patients (a builder or shift task picks
+  them); a real bald head model for the older man; a sleeve hem (a few extra triangles) for the short sleeves; better
+  mouth topology on the nurse (more vertices around the lips) for a clearer smile; a Blender check image per variation
+  instead of one 4 MB sheet.
