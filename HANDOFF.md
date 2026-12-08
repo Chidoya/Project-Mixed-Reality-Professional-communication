@@ -84,9 +84,17 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
 
 (Updated by every apply.)
 
-- Last finished change: `ward-map-gps` (6d363b3 and its docs commit; before it `joy-new-plants` 0ba183d,
-  `blender-variation-assets`, `character-variations` and `merge-liam-rebuild-ward`: commits 7a034fc, aa44eb5, d76229d
-  and their docs commits). Not pushed.
+- Last finished change: `working-doors` (b507254 and its docs commit; before it `ward-map-gps` 6d363b3,
+  `joy-new-plants` 0ba183d, `blender-variation-assets`, `character-variations` and `merge-liam-rebuild-ward`: commits
+  7a034fc, aa44eb5, d76229d and their docs commits). Not pushed.
+- For `prototype1-asset-tests` (from `working-doors`): the door of room 1A is now **closed at the start** of Prototype1
+  (a `SwingDoor` with a blocker collider); so are both briefing room doors. `PrototypeFlow` teleports the player, so the
+  flow is not blocked, but a test that walks or raycasts from the corridor into 1A must open the door first
+  (`SwingDoor.Open()`, or `SetOpenImmediate(1f)`, or press the `DoorButton`). The open leaf now swings around the side
+  away from the handle (+x of the holder, plan y 10.58 for 1A), not around -x as the old `OpenDoor` did. Joy plants are on
+  the same spots (the builder opens the door while placing the effects). `RunJoyPlants` checks "no plant in front of the
+  door" against the door's renderer center, which is now the closed leaf in the doorway (not run). New untested test
+  `RunWardDoors` (case `ward-doors`, screenshots from index 60).
 - For `working-doors` (from `ward-map-gps`): the wall map now hangs as a world-space UI canvas (no colliders) at plan
   x 14.2..15.8, y 19.6 (corridor face of the medication room wall, 1.07 to 2.17 m high): keep doors and buttons off that
   wall stretch. The route graph (`Settings/Navigation/WardNavigation.asset`, rebuilt by every Prototype1 build from
@@ -587,3 +595,62 @@ Template for every apply:
 - Ideas for LATER.md: a small voice or haptic cue when the target changes; the GPS on/off in the Dev page; route
   avoidance of the briefing table; a pulse on the wall map's "You are here" dot; use the map and GPS in `ShiftHospital`
   (needs its own layout data).
+
+### working-doors
+- Subagent: model opus (Claude Opus 5.5), effort high, both set by the main session.
+- Done: tasks 1.1, 1.2, 2.1, 2.2, 4.1 (as ARCHITECTURE.md 30.6, plus a line in section 20), 4.2. Tasks 3.1 and 3.2: test
+  code written (`RunWardDoors`), left unticked with "not run: skipped on Jalil's request (2026-12-08), to test next time".
+- Decisions (and why):
+  1. **No split model** (design decision 5, the fallback): `Tools/Blender/door_split.py` finds that Liam's door has no
+     frame. It is one leaf (1.21 x 2.10 m in the scene) with a vision panel (his material `Frame` is the frame of the
+     glass, inside the leaf), the glass and four handle parts. Nothing exported, no `Art/Generated/Doors/` folder; the
+     whole model turns around the hinge. The split path of the script was checked once on a synthetic door with a jamb
+     (Frame and Leaf exported, leaf origin on the hinge). Check image `door_split_blender_check.jpg` (8 KB).
+  2. **Hinge measured from the handle**, not assumed at -x: the `Handle` submesh of Liam's model sits at -x of the holder,
+     so the hinge is at +x. The old `OpenDoor` (Prototype1 and `ShiftHospitalSceneBuilder`) and the comment in Liam's
+     `UWardSceneTests.DoorsSwingIntoTheirRoom` assume -x, so those doors turned around their handle side. Prototype1 is
+     fixed through `WardDoorSetup`; `ShiftHospital` and Liam's test are not touched (out of scope, his file).
+  3. **Button spot is searched**: handle side 0.25 m from the opening at 1.1 m; if a collider (partition wall, card) or a
+     renderer without collider (a sign) is in the way, closer to the opening (down to 4 cm), else the hinge side. Room 1A
+     inside: the 1A/1B partition is 17 cm from the opening, so the button sits 0.10 m from it. All other buttons at 0.25 m.
+     A `ButtonHeight` field was added to the list entry (not in the design) for doors where 1.1 m does not fit.
+  4. **Route check in the builder** (`WardDoorSetup.AddDoorsOnRoute`, routes reception to room_1A, reception to doctor,
+     room_1A to doctor over the GPS graph): crosses only `Door_1A` and `Door_Briefing_Hall`; no door added.
+     `Door_Briefing_Corridor` stays in the list (the design names it).
+  5. **Joy plants unchanged**: the builder opens door 1A while it places the effects in the room (the swing area stays
+     free as before) and closes it after; the log shows the same three positions as the committed scene.
+  6. Button = surface-mounted box 12 x 20 x 3.5 cm (in front of the 2 cm accent stripe), 7.5 cm button, the whole plate
+     catches the laser; colours through a property block (no material copies). Sounds ADPCM, decompress on load, mono.
+  7. `SwingDoor.Close()` refuses while the player is in the doorway (timer restarts), and a closing door opens again when
+     the player steps in, so a door never closes on the player.
+- Files touched: new `Tools/Blender/door_split.py`, `Tools/Audio/make_door_sounds.py`,
+  `Assets/_Project/Audio/Placeholder/Door_Open.wav`, `Door_Close.wav`, `Scripts/Navigation/SwingDoor.cs`,
+  `DoorButton.cs`, `WardDoorList.cs`, `Editor/WardDoorSetup.cs`, `Editor/Testing/PlayModeSmokeTest.WardDoors.cs`,
+  `Materials/Doors/DoorButton.mat`, `DoorButtonPlate.mat`, `Settings/Navigation/WardDoors.asset`,
+  `docs/Screenshots/assets_update/door_split_blender_check.jpg`; changed `Prototype1SceneBuilder.cs` (`OpenDoor`
+  removed), `PlayModeSmokeTest.cs` (one case), `Prototype1.unity` (rebuilt), `Tools/Blender/README.md`,
+  `ARCHITECTURE.md` (20, 30.6), `tasks.md`.
+- Tests (command, result, duration):
+  - Blender `door_split.py` on Liam's door: `RESULT no-split`, exit 0, a few seconds. On a synthetic door: `RESULT split`.
+  - `python -I Tools/Audio/make_door_sounds.py`: two files, peak -6.0 dBFS, the same bytes on a second run.
+  - Compile check (`-Compile`) after the runtime code, after the setup and test, and before the commit: exit 0, no
+    `error CS`, no warnings in the new files (0.2 to 0.3 min).
+  - `Prototype1SceneBuilder.BuildScene` (three runs, the last after the last code edit): exit 0, 0.3 min, no warnings;
+    log: 3 working doors, all buttons on a free spot, 3 Joy plants at the committed positions.
+  - `openspec validate working-doors --strict`: valid.
+- **Not run** (Jalil's request): `RunWardDoors` (new), `RunPrototype1`, `RunWardNavigation`, `RunJoyPlants`, any EditMode
+  test or other smoke test. Nothing of this change has run in Play mode yet.
+- Not tested / open problems: not tested on the Quest 3 or via Quest Link (hitting the button with the laser, the 3D
+  sound, the look of the swing). The sounds were never listened to (only levels per 100 ms checked). The door model has
+  no frame, so an open doorway shows the bare wall edge, as before. `ShiftHospital` keeps the old `OpenDoor` (around the
+  handle side). Liam's `UWardSceneTests` comment says the hinge is at -x (his file, reported, not changed).
+- Commits: b507254 (feat: working doors with buttons on the Prototype1 path), then the docs commit with this section.
+- Proposed CLAUDE.md changes: Status 2026-12-08: "Nachtrun stap 5 (`working-doors`): in Prototype1 gaan de deur van
+  kamer 1A en de twee deuren van de briefingruimte open met een knop ernaast (laser + trigger), sluiten vanzelf na 6 s of
+  bij een tweede druk, nooit op de speler, en houden enkel dicht tegen; gegenereerde geluiden; Liam's deurmodel heeft geen
+  kozijn (het hele model draait); enkel compile-check en builder, tests op Jalils vraag niet gedraaid; niet op de Quest 3
+  getest." Beslissing: "2026-12-08 | Welke deuren werken is data (`WardDoors.asset`), één setup voor elke builder |
+  een deur toevoegen zonder code".
+- Ideas for LATER.md: use `WardDoorSetup` in `ShiftHospital` (and fix its `OpenDoor` hinge side); a simple door frame
+  (jamb) model so an open doorway looks finished; a small haptic pulse on the button press; a "door" icon instead of the
+  word on the button; NPCs that open doors; let the route check also add doors for future tasks (other rooms).
