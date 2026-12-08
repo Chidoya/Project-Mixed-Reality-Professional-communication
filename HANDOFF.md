@@ -99,6 +99,24 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
 - `ARCHITECTURE.md`: this run's section is **30** (23 to 29 are Liam's, they came with the merge). 30.1 is done; the
   next changes use 30.2 to 30.7 where their tasks say 23.2 to 23.7.
 
+### Notes from the main session for `character-variations`
+
+- Feasibility probe (2026-12-08, main session): Blender's bundled parser reads the skin of the surgical nurse.
+  `from io_scene_fbx import parse_fbx; root, version = parse_fbx.parse(path)` gives FBX 7400 with 10 `Skin` deformers
+  and 132 `Cluster` deformers; every cluster is connected (`OO` connection, cluster as parent of the model) to a `Model`
+  of type `Null` named like Mixamo without prefix (`Neck`, `Head`, `Spine`, `Spine1`, `Spine2`, `LeftShoulder`,
+  `LeftArm`, `RightShoulder`, `RightArm`, `LeftUpLeg`, `RightUpLeg`, and `Biped` as the root/hips cluster), with
+  `Indexes` and `Weights` arrays (e.g. `Head`: 4,650 indexes). Skins: 52, 12, 1, 1, 36, 2, 2, 3, 8 and 15 clusters.
+  Each skin connects to one `Geometry`; names in the parse come out empty (`b''`), so match geometry to Blender's
+  meshes by the control point count. Blender's importer meshes: `Body008` 9,262 verts, `Bottoms002` 1,028,
+  `Eyelashes002` 98, `Eyes002` 764, `Gloves002` 1,088, `Hair002` 4,202, `Hats002` 672, `Masks002` 461, `Shoes002` 1,040,
+  `Tops002` 808. Blender vertex counts can differ from FBX control points when the importer splits by normals or UVs:
+  compare and map through the import's vertex order if they differ. Probe script:
+  `C:\Users\Reavu\AppData\Local\Temp\claude\s\837176234520\scratchpad\fbx_clusters_probe.py`.
+- Liam's Patient X in Prototype1 is placed by his `LiamPrototype1Setup` (`SwapCharacter`, `LyingPoseFit`): change the
+  look of Mr. X from Jalil's builder after that call, do not edit Liam's setup.
+- In batchmode the left-hand clipboard is inactive: test lookups need `FindObjectsInactive.Include`.
+
 ## Apply log
 
 Template for every apply:
