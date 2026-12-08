@@ -49,6 +49,37 @@ Unity side: `ProCommVR > Setup > Character Variations` imports the FBX (Humanoid
 materials and the prefab `Assets/_Project/Prefabs/Characters/NurseSurgical.prefab` with Liam's face components. See
 `ARCHITECTURE.md` sections 30.2 and 30.3.
 
+## nurse_surgical_lod.py
+
+The surgical nurse again, now with three levels of detail and close to the original (2026-12-09, after Jalil's review:
+the 3,000-triangle nurse above looked broken up close). Same download, same skeleton and weights as
+`nurse_surgical.py` (it imports its helpers), but nothing is rebuilt: no hair shell, no generated face shapes. The look is
+the download as it is: cap, mask, gloves.
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/nurse_surgical_lod.py -- `
+  nurse-surgical-rigged `
+  Assets/_Project/Art/Generated/Characters/NurseSurgicalLOD `
+  docs/Screenshots/nurse_lod
+```
+
+Output: `NurseSurgical_LOD.fbx` with the rig and three meshes `NurseSurgical_LOD0` (17,668 triangles),
+`NurseSurgical_LOD1` (7,239) and `NurseSurgical_LOD2` (2,730); each LOD is one skinned mesh with at most two materials
+(`NurseSurgical_LOD_Opaque`: one atlas for skin, eyes and clothes; `NurseSurgical_LOD_Cutout`: hair and eyelashes,
+LOD0 only). Textures: `NurseSurgical_LOD_Albedo.jpg` (2048), `NurseSurgical_LOD_Normal.jpg` (1024),
+`NurseSurgical_LOD_Cutout.png` (1024, alpha). `NurseSurgical_LOD.json`: triangles per LOD and part.
+
+Of the 35,512 source triangles only 21,151 can be seen in this look: the script first removes the skin under the
+scrubs, shoes and gloves, the hair cards under the cap and the inside of the mouth. LOD0 then only reduces the trousers,
+shoes and gloves a little and keeps the face almost whole. With a screenshot folder it renders the source and every LOD
+(front, side, face) and a lineup (JPG).
+
+Unity side: `ProCommVR > Setup > Nurse Surgical LOD` (`ProCommVR.Editor.NurseSurgicalLodSetup.Run`) imports it
+(Humanoid, Liam's bone mapping), makes the two URP materials and the prefab
+`Assets/_Project/Prefabs/Characters/NurseSurgical_LOD.prefab` with a `LODGroup` (LOD0 up to about 3 m, LOD1 up to about
+8 m, LOD2 beyond). `NurseSurgicalLodSetup.RenderPreviews` (with graphics) renders it in Unity into the same screenshot
+folder (`unity_*.jpg`). Not used in any scene yet.
+
 ## nurse_face.py
 
 A module, not run on its own: `nurse_surgical.py` imports it (the scripts folder is on `sys.path`, no `__pycache__` is

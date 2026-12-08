@@ -219,7 +219,7 @@ namespace ProCommVR.Editor
         /// the retargeting mirrors the body: she faced backwards with her arms up in Idle. Only the hips entry changes:
         /// the other bones are local to it and turn along.
         /// </summary>
-        private static void TurnSkeletonToFaceForward(HumanDescription description, GameObject model)
+        internal static void TurnSkeletonToFaceForward(HumanDescription description, GameObject model)
         {
             var hipsName = description.human.First(h => h.humanName == "Hips").boneName;
             var hips = model.GetComponentsInChildren<Transform>(true).First(t => t.name == hipsName);
