@@ -84,7 +84,8 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
 
 (Updated by every apply.)
 
-- Last finished change: `merge-liam-rebuild-ward` (commits 7a034fc, aa44eb5, d76229d and its docs commit). Not pushed.
+- Last finished change: `character-variations` (before it `merge-liam-rebuild-ward`: commits 7a034fc, aa44eb5, d76229d
+  and its docs commit). Not pushed.
 - `jalil` contains `origin/Liam` (64fe322). The committed `liam_u_afdeling.unity` and `Prototype1.unity` are what the
   builders make today (only serialization noise differs); `ShiftHospital` was not rebuilt (`RunShiftLoop` passes).
 - Test baseline after change 1 (batchmode, `-nographics`): compile check clean; EditMode 43/43; `RunShiftLoop`,
@@ -96,8 +97,41 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
   `AiServerLauncher` can leave a server running after a batchmode run (see the apply log).
 - Every test run rewrites the TMP fallback atlas (`Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF -
   Fallback.asset`): restore it with `git checkout --` before a commit, never commit it.
-- `ARCHITECTURE.md`: this run's section is **30** (23 to 29 are Liam's, they came with the merge). 30.1 is done; the
-  next changes use 30.2 to 30.7 where their tasks say 23.2 to 23.7.
+- `ARCHITECTURE.md`: this run's section is **30** (23 to 29 are Liam's, they came with the merge). 30.1 and 30.2 are
+  done; the next changes use 30.3 to 30.7 where their tasks say 23.3 to 23.7.
+- `character-variations` finished (see its apply log; commit hashes in the line below). Not pushed. Commits:
+  a8de8f6 (feat: character variations and the new surgical nurse) and the docs commit with this HANDOFF update.
+- After `character-variations`: `RunPatientPovPlus` (Liam) fails 2 face checks of the nurse by design (no face shape
+  keys on the new nurse); every other test listed in the apply log passes.
+
+### Notes from `character-variations` for `blender-variation-assets`
+
+- **Variation asset format:** `ProCommVR.Characters.CharacterVariation` (ScriptableObject, menu *Create > ProCommVR >
+  Characters > Character Variation*), assets in `Assets/_Project/Settings/Characters/Variations/<Id>.asset`. Fields:
+  `Id`, `Notes`, `BasePrefab`, `Category` (Patient, Staff, Visitor), `AgeGroup`, `Gender`, `HeightScale` (0.9 to 1.1),
+  `Weight` (0.85 to 1.2), `Colors` (slot string + colour; a slot is the material-name suffix after the last `_`),
+  `HiddenParts` (child object names), `AllowedPoses` (flags Standing, Sitting, Lying), `AllowedInRoom1A`. The editor setup
+  (`CharacterVariationsSetup.SetupVariations`, menu *ProCommVR > Setup > Character Variations*, batchmode
+  `ProCommVR.Editor.CharacterVariationsSetup.Run`) creates or updates them from code and validates slots and parts
+  against the base prefab: add new variations there (or as assets plus the catalog list).
+- **Catalog:** `Assets/_Project/Settings/Characters/CharacterVariations.asset` (`CharacterVariationCatalog`: `Variations`,
+  `Find(id)`, `AllowedInRoom1A()` = `MrX_51`, `MrX_51_Heavier`, `MrX_51_Taller`, `OfCategory()`).
+- **Applier:** `CharacterVariationApplier.Apply(go, variation)` (static, edit and Play mode, never on a prefab asset):
+  hides parts, recolours (edit mode: material assets via `CharacterVariationsSetup.VariationMaterial`, Play mode: cached
+  copies), height = root scale, weight = `Hips` bone scale across the spine. `ApplyAroundPivot(go, v, pivot)` keeps a
+  point in place (`FeetPivot`, `HipsPivot`, `LyingContactPivot`); `Restore(go)`. The record is the component
+  `AppliedCharacterVariation` (`VariationId`, `Variation`, `BaseScale`, `WeightBone`, `HiddenObjects`). Builder helpers in
+  `Assets/_Project/Editor/CharacterVariationEditorTools.cs`: `ApplyKeepingPoint` (measures on a probe copy sampled in the
+  character's `CharacterPose` state), `SwapToVariation`, `SampledPoint`, `RecordModifications` (prefab overrides).
+  A blend-shape based weight (design "later") would plug into `Reshape` in the applier.
+- **Where Mr. X's variation is applied:** `Assets/_Project/Editor/Prototype1CharacterSetup.cs`, called by
+  `Prototype1SceneBuilder.BuildScene` right after `LiamPrototype1Setup.AddToScene`. It sets task 1's
+  `AiShiftTask.PatientVariation` (`_tasks[0]` of `AiShift`, default `MrX_51`) and applies it to the `AiNpc`'s character
+  (Patient_1A, Liam's `PatientX_Scenario1`) with `ApplyKeepingPoint(..., LyingContactPivot)`. To try `MrX_51_Heavier` or
+  `_Taller`, change `PatientVariationId` there and rebuild Prototype1. The lobby list is `LobbyStaff` in the same file.
+- `RunCharacterVariations` (`Editor/Testing/PlayModeSmokeTest.CharacterVariations.cs`) already checks every catalog
+  variation in Play mode and Patient X in the saved Prototype1 (contact point 0 to 30 mm above `Anchor_Laying`); a new
+  variation is covered automatically. Screenshot numbering: 01 to 05 (Play mode), 11 to 14 (Prototype1, edit mode).
 
 ### Notes from the main session for `character-variations`
 
@@ -198,3 +232,109 @@ Template for every apply:
   AI model in `config.json` is now `qwen3.5:9b` (after Liam confirms).
 - Ideas for LATER.md: a smoke test that checks the six teleport areas of Prototype1; `AiServerLauncher` could remember
   every pid it started (or wait for the first one) so no server is left running.
+
+### character-variations
+- Inventory (task 1.1, 2026-12-08, measured in Blender with `scratchpad/cv_inventory.py`):
+  - Liam's 18 characters (`Assets/Character/<name>/<name>.fbx`): each one skinned mesh, the same 25 Mixamo bones
+    (`mixamorig:Hips` ... `HeadTop_End`, `Left/RightToe_End`, no fingers), 15 face shape keys (`Blink` and the
+    expressions `FaceController` drives), Humanoid import, one Animator Controller per character (states `Idle`,
+    `Talking`, `Sitting`, `Laying`, `Sad`, `Angry`, `Crying`). Materials per slot, the slot is the suffix of the material
+    name.
+
+    | Character | Triangles | Slots | Height (m) |
+    | --- | --- | --- | --- |
+    | Doctor_Female | 699 | Bottom, Coat, Shirt, Skin, Hair, Shoes, Face | 1.71 |
+    | Doctor_Male | 671 | as Doctor_Female + Tie | 1.80 |
+    | Nurse_Female_Scrubs | 531 | Bottom, Top, Skin, Hair, Shoes, Face | 1.68 |
+    | Nurse_Female_White | 583 | as Nurse_Female_Scrubs | 1.67 |
+    | Nurse_Male_Scrubs / Nurse_Male_White | 531 / 531 | as Nurse_Female_Scrubs | 1.88 / 1.80 |
+    | Patient_Boy / Patient_Girl | 531 / 571 | Bottom, Top, Skin, Hair, Shoes, Face | 1.30 / 1.21 |
+    | Patient_Female / Patient_Female_Old | 571 / 651 | idem | 1.69 / 1.61 |
+    | Patient_Male / Patient_Male_Old | 531 / 531 | idem | 1.82 / 1.80 |
+    | Porter | 543 | as Patient + Badge | 1.80 |
+    | Surgeon_Female / Surgeon_Male | 654 / 654 | Gown, Skin, Mask, Cap, Bottom, Gloves, Shoes, Face | 1.67 / 1.89 |
+    | Visitor_Daughter | 607 | Bottom, Cardigan, Shirt, Skin, Hair, Shoes, Bag, Face | 1.69 |
+    | Visitor_Son | 531 | as Patient | 1.82 |
+    | Visitor_Wife | 667 | Skirt, Vest, Shirt, Skin, Hair, Legs, Shoes, Face | 1.63 |
+
+    The slot names differ per character (Coat, Gown, Cardigan, Vest, Skirt...), so a variation names its colour slots as
+    strings (material-name suffixes), checked against the base prefab, not as a fixed list.
+  - The download `nurse-surgical-rigged/` (Sketchfab, author and license still to check): `source/Nurse_Woman_FBX.fbx`
+    (FBX 7400, Z-up, centimeters), 10 meshes, about 35,000 triangles (`Body008` 18,306 with face, eyes and teeth;
+    `Hair002` 5,600 in ~100 alpha cards; `Tops002` 1,612; `Bottoms002` 1,984; `Shoes002` 1,984; `Hats002` 1,306;
+    `Masks002` 926; `Gloves002` 2,168; `Eyes002` 1,520; `Eyelashes002`), a 52-bone skin (Mixamo names without prefix,
+    `Biped` as the hips, fingers) whose bind pose lies on its back, and PBR textures at 2048
+    (`textures/Nurse Woman1_<part>_<diffuse|normal|specular|gloss|opacity>.png`).
+  - What reads the avatar: `PlayerAvatar` (the Animator's Head bone, which it scales to 0 near the camera; all
+    renderers, inactive included, which it toggles with `renderer.enabled`; the Animator, which it toggles), Liam's
+    `PerceivedNurse` (renderers and the `_BaseColor` of their shared materials in `Awake`, an optional `FaceController`
+    in the children, the root's `localScale`), `ReputationAura` (replaces every material of the avatar's renderers with
+    `AvatarWhite.mat`) and Liam's `MemoryReplay` (copies the avatar as a white ghost, resets the Head scale). Liam's
+    `RunPatientPovPlus` checks the expression of the avatar's `FaceController`.
+- Subagent: model opus (Claude Opus 5.5, same as the main session), effort xhigh, both set by the main session. The run
+  was interrupted once by the usage limit (during the ARCHITECTURE.md edits) and resumed; nothing was lost.
+- Done: all tasks 1.1 to 5.2. The Blender rig worked on the first attempt (no fallback needed).
+- Decisions (and why):
+  1. **Rig from the FBX clusters** (design decision 1) with Liam's 25 bones; the bind pose of the download lies on its
+     back, the script stands it up. Budget per part (Body 1,176, Hands 215, Hair 294, Top 244, Bottom 214, Shoes 126,
+     Hat 146, Mask 106, Gloves 274 = 2,853 triangles). The face gets a protected share of the decimation budget (a
+     weight-0 vertex group with `invert_vertex_group`), the mouth interior is removed by visibility rays and the hole
+     filled, skin under the clothes is removed.
+  2. **Hair shell instead of the hair cards:** the ~100 alpha cards fell apart when decimated. The shell is the scalp
+     under the cap plus the crown, cut at a hairline, with a bun, inflated 8 mm, with a generated strand texture.
+  3. **`Hands` is a separate part** (split from the body under the gloves): variations with gloves hide `Hands`,
+     variations without hide `Gloves`. Variations with the cap hide `Hair` (the shell would poke through the cap), so the
+     "dark hair" colour of `Nurse_Cap_Green` only shows if someone turns the cap off.
+  4. **Skeleton turned to face +Z in the Humanoid description** (`CharacterVariationsSetup.TurnSkeletonToFaceForward`):
+     Mecanim reads the description skeleton as a T-pose facing +Z; the FBX bind pose faces -Z (as Liam's; Unity's own
+     setup turned his skeletons around). Without it she played Idle backwards with her arms up. Found by the new smoke
+     test, fixed on the first try.
+  5. **Weight scales the `Hips` bone across the spine** (axis to `Spine` stays 1), not x/z of the root as the design said:
+     it works the same for a standing and a lying character, and the bandage on Mr. X's leg scales along. Lying pivot:
+     `LyingContactPivot` (under the hips, at the lowest mesh point in the sampled Laying pose), measured on a probe copy.
+  6. **Edit-mode colours are material assets** per variation and slot (`Materials/Characters/Variations/`, 23, reused;
+     a second setup run changes 0 files), so scenes never embed material copies; Play mode uses one cached copy per
+     source material and colour. Liam's materials never change (the smoke test compares all 38).
+  7. **Player avatar = `Nurse_NoCap_Blond`** (face visible to the patient). Consequence: the new nurse has no face blend
+     shapes (non-goal), so Liam's `PerceivedNurse` cannot smile or frown and **Liam's `RunPatientPovPlus` fails 2 of its
+     61 checks** ("Joy: the nurse smiles", "Anger: ... stern", both "no face"). Not hidden or worked around: needs face
+     shape keys on the new nurse (see the notes for `blender-variation-assets`) or Liam's decision.
+  8. **Lobby swap** with Liam's `SwapCharacter`; it copies his face components to the new nurse. `FaceController`,
+     `FaceFromAnimator` and `TearDrops` are removed there (no blend shapes, they would only warn); `HeadLookAt` stays and
+     gets its face direction re-baked from the nurse's own Head bone (`CharacterVariationEditorTools.FitFaceComponents`).
+  9. **Rebuilt scenes:** `PlayerAvatarSetup` puts a fresh avatar instance in the rig, which orphans the avatar overrides
+     in scenes, so `Scenario01_PatientRoom`, `PatientViewTest`, `ShiftHospital` (and `Prototype1`) were rebuilt by their
+     builders (large fileID diffs, as with every builder run). Liam's scenes do not reference the avatar.
+  10. The builder run of `Scenario01SceneBuilder` left an unreferenced `Materials/PatientRoom/Kit_Door.mat` (no scene or
+      prefab uses its guid): deleted, not committed.
+- Files touched: new `Tools/Blender/nurse_surgical.py`, `Tools/Blender/README.md`,
+  `Assets/_Project/Art/Generated/Characters/NurseSurgical/*`, `Assets/_Project/Scripts/Characters/*` (4 classes),
+  `Assets/_Project/Editor/CharacterVariationsSetup.cs`, `CharacterVariationEditorTools.cs`, `Prototype1CharacterSetup.cs`,
+  `Editor/Testing/PlayModeSmokeTest.CharacterVariations.cs`, `Materials/Characters/NurseSurgical/*`,
+  `Materials/Characters/Variations/*`, `Prefabs/Characters/NurseSurgical.prefab`, `Settings/Characters/*` (catalog and 11
+  variations), 10 screenshots in `docs/Screenshots/assets_update/`; changed `AiShift.cs` (`PatientVariation`),
+  `PlayerAvatarSetup.cs`, `Prototype1SceneBuilder.cs`, `PlayModeSmokeTest.cs` (one case), `PlayerAvatar_Nurse.prefab`,
+  `XR Origin (ProCommVR).prefab`, the four scenes, `CREDITS.md`, `ARCHITECTURE.md` (13, 15, 30.2), `tasks.md`.
+- Tests (batchmode, `run-unity.ps1`): compile check clean (also after the last edit). `RunCharacterVariations` passed
+  (187 checks, 0.5 min, with screenshots); `RunPlayerAvatar` (0.4), `RunPovSwitch` (0.6), `RunEmotionHud` (0.5),
+  `RunPatientViewTest` (0.6), `RunScenario01PatientPov` (0.6), `RunScenario01PatientPovShift` (0.8), `RunShiftLoop` (2.0),
+  `RunPrototype1` (real AI server, 112 checks, 2.8), `RunPrototype1DevMode` (0.4), `RunTalkStatusHud` (0.4), Liam's
+  `RunScenario1Patient` (0.5), `RunPatientPovPlayThrough` (0.9), `RunPatientPovPlusShift` (0.4), `RunMemoryReplay` (1.2,
+  GC check included), `RunDebriefReflection` (0.4): all passed. Liam's `RunPatientPovPlus`: failed, 2 checks (decision
+  7). Setup rerun idempotent. `openspec validate character-variations --strict`: valid.
+- Not tested / open problems: not tested on the Quest 3 or via Quest Link. Style mismatch (textured realistic nurse next
+  to Liam's flat low-poly people) for the team to judge; the reduction shows up close (face, hair shell). The nurse's
+  feet are 11 mm under her root in Idle (Liam's 2 mm); the lobby builder measures and corrects it, the player avatar
+  does not (only seen in the patient view). Sketchfab author and license of the download still to check (CREDITS.md).
+  In edit mode the rig's avatar stands in T-pose at the start (as before with Liam's nurse; hidden in Play mode).
+- Commits: a8de8f6 (feat), then the docs commit with this section (`docs: handoff for character-variations`).
+- Proposed CLAUDE.md changes: Status 2026-12-08: "Nachtrun stap 2 (`character-variations`): nieuwe chirurgische
+  verpleegkundige (Blender-script, 2.853 driehoeken, Liam's skelet en animaties), variaties als data (catalogus, 11
+  variaties), avatar van de speler is de nieuwe verpleegkundige, lobby van Prototype1 met variaties, Patiënt X draagt
+  `MrX_51`; alle tests geslaagd behalve 2 gezichtschecks in Liam's `RunPatientPovPlus`; niet op de Quest 3 getest."
+  Beslissingen: "2026-12-08 | Hoe een personage eruitziet is data (`CharacterVariation`), toegepast bij het bouwen | geen
+  vaste modellen meer, nieuwe looks zonder code" and "2026-12-08 | Gewicht via de heupen, niet via de root | werkt
+  staand en liggend". Open vragen: author and license of `nurse-surgical-rigged`; face shape keys for the new nurse.
+- Ideas for LATER.md: face shape keys (Blink, Happy, Angry at least) on the new nurse so `PerceivedNurse` works again;
+  correct the 11 mm foot offset of the player avatar; a male variant of the new nurse model; more lobby staff from the
+  catalog at random per playthrough (needs runtime swapping, now everything is build time).
