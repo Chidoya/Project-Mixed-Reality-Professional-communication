@@ -30,6 +30,9 @@ What it does:
    parts as separate meshes: Body, Hands, Hair, Top, Bottom, Shoes, Hat, Mask, Gloves (materials NurseSurgical_<slot>).
 8. Checks: triangles per part and in total, every vertex weighted, a posed left arm moves the sleeve and the glove.
    Exits with code 1 when a check fails.
+9. Face (change blender-variation-assets): the 14 face shape keys of Liam's FaceController on the Body (nurse_face.py),
+   so Liam's PerceivedNurse can make her smile or look stern. With a check image also <check>_faces.png: the head in
+   Liam's expressions (FacePresets).
 """
 import bpy
 import bmesh
@@ -45,6 +48,10 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from io_scene_fbx import parse_fbx
+
+sys.dont_write_bytecode = True  # no __pycache__ next to the scripts
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nurse_face  # noqa: E402  (next to this script)
 
 FBX_FILE = os.path.join('source', 'Nurse_Woman_FBX.fbx')
 TEXTURE_FILE = os.path.join('textures', 'Nurse Woman1_{}_{}.png')
@@ -631,13 +638,16 @@ def main():
     log(f'Body: {face_triangles(body, head)} triangles in the face after decimation')
     for group in ('Decimate_Face', 'Decimate_Rest'):
         body.vertex_groups.remove(body.vertex_groups[group])
-    # The eyes use the body's texture: one mesh, one material.
+    # The eyes use the body's texture: one mesh, one material. Joined after the body's vertices (the face shapes need
+    # their indexes).
+    body_vertices = len(body.data.vertices)
     bpy.ops.object.select_all(action='DESELECT')
     eyes.select_set(True)
     body.select_set(True)
     bpy.context.view_layer.objects.active = body
     with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, eyes], selected_objects=[body, eyes]):
         bpy.ops.object.join()
+    eye_indexes = list(range(body_vertices, len(body.data.vertices)))
 
     # ---- 5. Clean weights -------------------------------------------------------------------------------------------
     unweighted_total = 0
@@ -682,6 +692,10 @@ def main():
         obj.data.materials.append(materials[slot])
         obj.name = name
         obj.data.name = name
+
+    # ---- 6b. Face shape keys (Liam's names), measured on the body and its skin texture ---------------------------------
+    skin_pixels, _, _ = load_pixels(os.path.join(out_dir, f'{OUT_NAME}_Skin.png'), 4096)
+    report['face'] = nurse_face.add_face_shapes(parts['Body'], heads['Head'], eye_indexes, skin_pixels, log)
 
     # ---- 7. Rig: parent, armature modifier ---------------------------------------------------------------------------
     for name in PARTS:
@@ -741,6 +755,8 @@ def main():
         failures.append('the left sleeve does not follow the arm')
     if check_png:
         render_check(check_png, pose_bone, parts, report, out_dir)
+        pose_bone.rotation_axis_angle = (0.0, 0.0, 1.0, 0.0)
+        render_faces(f'{check_png[:-4]}_faces.png', parts)
     pose_bone.rotation_axis_angle = (0.0, 0.0, 1.0, 0.0)
     bpy.context.view_layer.update()
 
@@ -824,6 +840,49 @@ def render_check(path, pose_bone, parts, report, out_dir):
         os.remove(f)
     log(f'check image {path}: cap, mask and gloves; the left arm 60 degrees down; without cap, mask and gloves; '
         f'the head with and without cap and mask; the back of the head without cap')
+
+
+FACE_PRESETS = [  # Liam's FacePresets.DefaultPresets (weights 0..100)
+    ('Neutral', {}),
+    ('Happy', {'Smile': 100, 'BrowsRaise': 25, 'EyesNarrow': 15}),
+    ('Angry', {'BrowsAngry': 100, 'EyesNarrow': 60, 'MouthTight': 60, 'Frown': 45}),
+    ('Sad', {'BrowsSad': 100, 'Frown': 60, 'EyesNarrow': 25, 'LookDown': 80}),
+    ('Surprised', {'BrowsRaise': 100, 'EyesWide': 80, 'MouthOpen': 55}),
+    ('Pain', {'EyesSqueeze': 100, 'Grimace': 100, 'BrowsSad': 100}),
+    ('Blink', {'Blink': 100}),
+]
+
+
+def render_faces(path, parts):
+    """The head without cap and mask in Liam's expressions, from the front, side by side (after render_check, which set
+    up the scene, the tinted materials and the camera)."""
+    scene = bpy.context.scene
+    camera = scene.camera
+    scene.render.resolution_x, scene.render.resolution_y = 400, 480
+    for part, obj in parts.items():
+        obj.hide_render = part in ('Hat', 'Mask', 'Gloves')
+    keys = parts['Body'].data.shape_keys.key_blocks
+    camera.location = (0.0, -4.0, 1.58)
+    camera.rotation_euler = Vector((0.0, 1.0, 0.0)).to_track_quat('-Z', 'Y').to_euler()
+    camera.data.ortho_scale = 0.26
+    frames = []
+    for name, weights in FACE_PRESETS:
+        for key in keys[1:]:
+            key.value = weights.get(key.name, 0.0) / 100.0
+        bpy.context.view_layer.update()
+        frame = f'{path[:-4]}_{name}.png'
+        scene.render.filepath = frame
+        bpy.ops.render.render(write_still=True)
+        frames.append(frame)
+    for key in keys[1:]:
+        key.value = 0.0
+    for obj in parts.values():
+        obj.hide_render = False
+    images = [load_pixels(f, 4096)[0] for f in frames]
+    save_pixels(np.concatenate(images, axis=1), sum(i.shape[1] for i in images), images[0].shape[0], path)
+    for f in frames:
+        os.remove(f)
+    log(f'face image {path}: ' + ', '.join(n for n, _ in FACE_PRESETS))
 
 
 if __name__ == '__main__':

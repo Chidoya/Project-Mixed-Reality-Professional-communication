@@ -178,6 +178,76 @@
       "recolor": false
     }
   },
+  "face": {
+    "eye_distance_mm": 58.7,
+    "eye_radius_mm": 17.6,
+    "mouth_z": 1.5426,
+    "mouth_half_width_mm": 22.7,
+    "lip_vertices": 24,
+    "nose": [
+      0.0014,
+      -0.1278,
+      1.5697
+    ],
+    "shapes": {
+      "Blink": {
+        "max_mm": 21.9,
+        "vertices": 69
+      },
+      "EyesWide": {
+        "max_mm": 4.4,
+        "vertices": 69
+      },
+      "EyesNarrow": {
+        "max_mm": 10.7,
+        "vertices": 69
+      },
+      "LookDown": {
+        "max_mm": 6.4,
+        "vertices": 53
+      },
+      "BrowsAngry": {
+        "max_mm": 6.2,
+        "vertices": 6
+      },
+      "BrowsSad": {
+        "max_mm": 4.7,
+        "vertices": 6
+      },
+      "BrowsRaise": {
+        "max_mm": 6.7,
+        "vertices": 6
+      },
+      "Smile": {
+        "max_mm": 13.6,
+        "vertices": 95
+      },
+      "Frown": {
+        "max_mm": 7.5,
+        "vertices": 67
+      },
+      "MouthOpen": {
+        "max_mm": 10.2,
+        "vertices": 57
+      },
+      "MouthTight": {
+        "max_mm": 4.5,
+        "vertices": 59
+      },
+      "Tears": {
+        "max_mm": 1.5,
+        "vertices": 9
+      },
+      "EyesSqueeze": {
+        "max_mm": 22.6,
+        "vertices": 69
+      },
+      "Grimace": {
+        "max_mm": 8.2,
+        "vertices": 74
+      }
+    }
+  },
   "triangles": 2853,
   "height": 1.748,
   "bones": [

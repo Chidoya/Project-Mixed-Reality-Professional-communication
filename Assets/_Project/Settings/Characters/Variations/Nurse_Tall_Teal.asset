@@ -21,6 +21,7 @@ MonoBehaviour:
   _gender: 0
   _heightScale: 1.06
   _weight: 1
+  _blendShapes: []
   _colors:
   - Slot: Top
     Color: {r: 0.12, g: 0.5, b: 0.52, a: 1}

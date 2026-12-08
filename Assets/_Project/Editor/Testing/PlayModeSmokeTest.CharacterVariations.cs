@@ -295,7 +295,17 @@ namespace ProCommVR.Editor.Testing
                     Check(found != null && !found.gameObject.activeSelf, $"{v.Id}: part {part} is off");
                 }
                 Check((p.Go.transform.localScale - baseScale * v.HeightScale).magnitude < 0.0001f, $"{v.Id}: height x{v.HeightScale:0.00}");
-                if (p.Hips != null && applied != null)
+                if (p.Hips != null && applied != null && applied.UsesBodyShapes)
+                {
+                    // A generated model (blender-variation-assets): the weight is a body blend shape, the hips stay.
+                    p.ExpectedHipsScale = hipsBase;
+                    CharacterVariationApplier.BodyShapeWeights(v.Weight, out var heavy, out var thin);
+                    var heavyNow = ShapeWeight(p.Go, CharacterVariationApplier.BodyHeavyShape);
+                    var thinNow = ShapeWeight(p.Go, CharacterVariationApplier.BodyThinShape);
+                    Check((p.Hips.localScale - hipsBase).magnitude < 0.0001f && Mathf.Abs(heavyNow - heavy) < 0.01f && Mathf.Abs(thinNow - thin) < 0.01f,
+                        $"{v.Id}: weight x{v.Weight:0.00} as body blend shapes (Body_Heavy {heavyNow:0}, Body_Thin {thinNow:0}), hips not scaled");
+                }
+                else if (p.Hips != null && applied != null)
                 {
                     var factor = new Vector3(v.Weight, v.Weight, v.Weight);
                     var along = Mathf.Abs(p.Hips.localScale.x - hipsBase.x) < 0.0001f ? 0 : Mathf.Abs(p.Hips.localScale.y - hipsBase.y) < 0.0001f ? 1 : 2;
@@ -306,6 +316,8 @@ namespace ProCommVR.Editor.Testing
                     Check((p.Hips.localScale - p.ExpectedHipsScale).magnitude < 0.0001f,
                         $"{v.Id}: weight x{v.Weight:0.00} on the hips across the spine (hips scale {p.Hips.localScale})");
                 }
+                foreach (var shape in v.BlendShapes)
+                    Check(Mathf.Abs(ShapeWeight(p.Go, shape.Shape) - shape.Weight) < 0.01f, $"{v.Id}: blend shape {shape.Shape} at {shape.Weight:0}");
                 var triangles = Triangles(p.Go, false);
                 Check(triangles <= TriangleBudget, $"{v.Id}: {triangles} triangles shown (at most {TriangleBudget})");
             }
@@ -454,6 +466,18 @@ namespace ProCommVR.Editor.Testing
         private static int Triangles(GameObject go, bool includeInactive) =>
             go.GetComponentsInChildren<SkinnedMeshRenderer>(includeInactive).Where(r => r.sharedMesh != null).Sum(r => r.sharedMesh.triangles.Length / 3) +
             go.GetComponentsInChildren<MeshFilter>(includeInactive).Where(f => f.sharedMesh != null).Sum(f => f.sharedMesh.triangles.Length / 3);
+
+        /// <summary>The weight (0 to 100) of a blend shape on the first skinned mesh that has it, or -1.</summary>
+        private static float ShapeWeight(GameObject go, string shape)
+        {
+            foreach (var skin in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var index = skin.sharedMesh != null ? skin.sharedMesh.GetBlendShapeIndex(shape) : -1;
+                if (index >= 0)
+                    return skin.GetBlendShapeWeight(index);
+            }
+            return -1f;
+        }
 
         private static bool ColorClose(Color a, Color b) =>
             Mathf.Abs(a.r - b.r) < 0.01f && Mathf.Abs(a.g - b.g) < 0.01f && Mathf.Abs(a.b - b.b) < 0.01f;

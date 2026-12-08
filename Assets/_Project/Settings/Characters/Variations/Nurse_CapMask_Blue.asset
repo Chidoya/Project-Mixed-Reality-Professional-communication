@@ -20,6 +20,7 @@ MonoBehaviour:
   _gender: 0
   _heightScale: 1
   _weight: 1
+  _blendShapes: []
   _colors: []
   _hiddenParts:
   - Hair

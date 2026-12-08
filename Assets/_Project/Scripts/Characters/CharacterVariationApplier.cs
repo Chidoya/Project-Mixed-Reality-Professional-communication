@@ -14,7 +14,10 @@ namespace ProCommVR.Characters
     /// (<see cref="EditModeMaterials"/>, set by the editor setup: one per variation and slot, reused); in Play mode one
     /// cached copy per source material and colour;</item>
     /// <item>height: a uniform scale of the root; weight: a scale of the hips bone across the spine (so it works for a
-    /// standing and a lying character; objects on the bones, like Mr. X's bandage, scale along).</item>
+    /// standing and a lying character; objects on the bones, like Mr. X's bandage, scale along). On a generated model
+    /// (blender-variation-assets) with the blend shapes Body_Heavy and Body_Thin the weight sets those instead
+    /// (<see cref="BodyShapeWeights"/>) and the hips keep their scale;</item>
+    /// <item>blend shapes: the variation's named weights (Hair_Short, Hair_Full...) on every skinned mesh that has them.</item>
     /// </list>
     /// <see cref="Apply"/> scales around the root (the feet of a standing character).
     /// <see cref="ApplyAroundPivot"/> keeps another point in place, e.g. <see cref="LyingContactPivot"/>: the lowest point
@@ -146,7 +149,7 @@ namespace ProCommVR.Characters
         private static void Capture(AppliedCharacterVariation applied)
         {
             var hips = Hips(applied.gameObject);
-            applied.Capture(applied.transform.localScale, hips, AlongAxis(applied.gameObject, hips));
+            applied.Capture(applied.transform.localScale, hips, AlongAxis(applied.gameObject, hips), HasBodyShapes(applied.gameObject));
         }
 
         private static void RestoreBase(AppliedCharacterVariation applied)
@@ -154,6 +157,10 @@ namespace ProCommVR.Characters
             applied.transform.localScale = applied.BaseScale;
             if (applied.WeightBone != null)
                 applied.WeightBone.localScale = applied.WeightBoneBaseScale;
+            foreach (var entry in applied.BlendShapeBases)
+                if (entry.Renderer != null && entry.Renderer.sharedMesh != null && entry.Index < entry.Renderer.sharedMesh.blendShapeCount)
+                    entry.Renderer.SetBlendShapeWeight(entry.Index, entry.Weight);
+            applied.BlendShapeBases.Clear();
             foreach (var entry in applied.OriginalMaterials)
                 if (entry.Renderer != null)
                     entry.Renderer.sharedMaterials = entry.Materials;
@@ -214,13 +221,88 @@ namespace ProCommVR.Characters
         private static void Reshape(AppliedCharacterVariation applied, CharacterVariation variation)
         {
             applied.transform.localScale = applied.BaseScale * variation.HeightScale;
-            var bone = applied.WeightBone;
-            if (bone == null)
+            var shapes = new List<BlendShapeWeight>(variation.BlendShapes);
+            if (applied.UsesBodyShapes)
+            {
+                // A generated model: the weight is a body shape, the hips keep their scale (blend-shapes-weight design).
+                BodyShapeWeights(variation.Weight, out var heavy, out var thin);
+                if (!Lists(shapes, BodyHeavyShape) && !Lists(shapes, BodyThinShape))
+                {
+                    shapes.Add(new BlendShapeWeight(BodyHeavyShape, heavy));
+                    shapes.Add(new BlendShapeWeight(BodyThinShape, thin));
+                }
+            }
+            else if (applied.WeightBone != null)
+            {
+                var w = variation.Weight;
+                var factor = new Vector3(w, w, w);
+                factor[Mathf.Clamp(applied.WeightBoneAlongAxis, 0, 2)] = 1f;
+                applied.WeightBone.localScale = Vector3.Scale(applied.WeightBoneBaseScale, factor);
+            }
+            SetBlendShapes(applied, variation, shapes);
+        }
+
+        // ---- Blend shapes (generated models) -----------------------------------------------------------------------
+
+        public const string BodyHeavyShape = "Body_Heavy";
+        public const string BodyThinShape = "Body_Thin";
+        public const string HairShortShape = "Hair_Short";
+        public const string HairFullShape = "Hair_Full";
+
+        /// <summary>The character has the body blend shapes of a generated model (Body_Heavy and Body_Thin).</summary>
+        public static bool HasBodyShapes(GameObject character)
+        {
+            foreach (var skin in character.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = skin.sharedMesh;
+                if (mesh != null && mesh.GetBlendShapeIndex(BodyHeavyShape) >= 0 && mesh.GetBlendShapeIndex(BodyThinShape) >= 0)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The body shape weights (0 to 100) for a variation weight: 1 = none, the maximum weight (1.2) = Body_Heavy 100,
+        /// the minimum (0.85) = Body_Thin 100, linear in between.
+        /// </summary>
+        public static void BodyShapeWeights(float weight, out float heavy, out float thin)
+        {
+            weight = Mathf.Clamp(weight, CharacterVariation.MinWeight, CharacterVariation.MaxWeight);
+            heavy = weight > 1f ? (weight - 1f) / (CharacterVariation.MaxWeight - 1f) * 100f : 0f;
+            thin = weight < 1f ? (1f - weight) / (1f - CharacterVariation.MinWeight) * 100f : 0f;
+        }
+
+        private static bool Lists(List<BlendShapeWeight> shapes, string name)
+        {
+            foreach (var s in shapes)
+                if (string.Equals(s.Shape, name, StringComparison.Ordinal))
+                    return true;
+            return false;
+        }
+
+        private static void SetBlendShapes(AppliedCharacterVariation applied, CharacterVariation variation, List<BlendShapeWeight> shapes)
+        {
+            if (shapes.Count == 0)
                 return;
-            var w = variation.Weight;
-            var factor = new Vector3(w, w, w);
-            factor[Mathf.Clamp(applied.WeightBoneAlongAxis, 0, 2)] = 1f;
-            bone.localScale = Vector3.Scale(applied.WeightBoneBaseScale, factor);
+            var skins = applied.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            foreach (var shape in shapes)
+            {
+                var found = false;
+                foreach (var skin in skins)
+                {
+                    var index = skin.sharedMesh != null ? skin.sharedMesh.GetBlendShapeIndex(shape.Shape) : -1;
+                    if (index < 0)
+                        continue;
+                    found = true;
+                    applied.BlendShapeBases.Add(new AppliedCharacterVariation.BlendShapeBase
+                    {
+                        Renderer = skin, Index = index, Weight = skin.GetBlendShapeWeight(index),
+                    });
+                    skin.SetBlendShapeWeight(index, Mathf.Clamp(shape.Weight, 0f, 100f));
+                }
+                if (!found)
+                    Debug.LogWarning($"[CharacterVariation] {variation.Id}: no blend shape '{shape.Shape}' on {applied.name}.", applied);
+            }
         }
 
         private static Material RuntimeMaterial(Material original, Color color)

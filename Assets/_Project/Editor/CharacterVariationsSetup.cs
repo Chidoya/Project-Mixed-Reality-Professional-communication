@@ -57,6 +57,7 @@ namespace ProCommVR.Editor
         public static void Run()
         {
             var nurse = SetupNurse();
+            GeneratedCharactersSetup.Setup();
             var catalog = SetupVariations(nurse);
             AssetDatabase.SaveAssets();
             Debug.Log($"{LogPrefix}nurse prefab '{NursePrefabPath}', {catalog.Variations.Count} variations in '{CatalogPath}'.");
@@ -166,8 +167,11 @@ namespace ProCommVR.Editor
             importer.importAnimation = false;
             importer.importCameras = false;
             importer.importLights = false;
-            importer.importBlendShapes = false;
             importer.importVisibility = false;
+            // The face shape keys of Liam's FaceController (Tools/Blender/nurse_face.py, blender-variation-assets);
+            // without their own normals, like Liam's characters.
+            importer.importBlendShapes = true;
+            importer.importBlendShapeNormals = ModelImporterNormals.None;
             importer.meshCompression = ModelImporterMeshCompression.Off;
             importer.isReadable = false;
             importer.optimizeGameObjects = false; // (4 bone weights per vertex: the default, the script made at most 4)
@@ -258,6 +262,7 @@ namespace ProCommVR.Editor
                         skin.skinnedMotionVectors = false;
                     }
                 }
+                AddFaceComponents(root);
                 return PrefabUtility.SaveAsPrefabAsset(root, NursePrefabPath);
             }
             finally
@@ -267,6 +272,43 @@ namespace ProCommVR.Editor
                 else
                     Object.DestroyImmediate(root);
             }
+        }
+
+        private const string FacePresetsPath = "Assets/Hospital/Data/FacePresets.asset";
+        private const string TearDropMaterialPath = "Assets/Character/Face/TearDrop.mat";
+
+        /// <summary>
+        /// The face components Liam's CharacterSetup puts on his characters (his components and assets, referenced, not
+        /// changed): FaceController with his FacePresets, FaceFromAnimator, HeadLookAt and TearDrops, both baked from the
+        /// nurse's own face shape keys (Blink: the eyes, Tears: the tear path). Liam's PerceivedNurse finds the
+        /// FaceController on the player's avatar (a variant of this prefab) and makes her smile or look stern.
+        /// </summary>
+        private static void AddFaceComponents(GameObject root)
+        {
+            var face = root.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .FirstOrDefault(s => s.sharedMesh != null && s.sharedMesh.GetBlendShapeIndex("Blink") >= 0);
+            if (face == null)
+                throw new InvalidOperationException($"{LogPrefix}the nurse has no face blend shapes: run Tools/Blender/nurse_surgical.py (with nurse_face.py) again.");
+            var presets = AssetDatabase.LoadAssetAtPath<ProCommVR.Hospital.Face.FacePresets>(FacePresetsPath);
+            if (presets == null)
+                throw new InvalidOperationException($"{LogPrefix}Liam's {FacePresetsPath} not found.");
+            var controller = root.GetComponent<ProCommVR.Hospital.Face.FaceController>() ?? root.AddComponent<ProCommVR.Hospital.Face.FaceController>();
+            var serialized = new SerializedObject(controller);
+            serialized.FindProperty("_presets").objectReferenceValue = presets;
+            serialized.FindProperty("_renderer").objectReferenceValue = face;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            if (root.GetComponent<ProCommVR.Hospital.Face.FaceFromAnimator>() == null)
+                root.AddComponent<ProCommVR.Hospital.Face.FaceFromAnimator>();
+            var look = root.GetComponent<ProCommVR.Hospital.Face.HeadLookAt>() ?? root.AddComponent<ProCommVR.Hospital.Face.HeadLookAt>();
+            if (!look.Bake())
+                throw new InvalidOperationException($"{LogPrefix}HeadLookAt could not bake the nurse's eyes (blend shape Blink).");
+            var tears = root.GetComponent<ProCommVR.Hospital.Face.TearDrops>() ?? root.AddComponent<ProCommVR.Hospital.Face.TearDrops>();
+            if (!tears.Bake(face))
+                Debug.LogWarning($"{LogPrefix}TearDrops could not bake the nurse's tear path (blend shape Tears).");
+            var tearsSerialized = new SerializedObject(tears);
+            tearsSerialized.FindProperty("_size").floatValue = 0.011f;
+            tearsSerialized.FindProperty("_material").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(TearDropMaterialPath);
+            tearsSerialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- 2. Variations -------------------------------------------------------------------------------------------
@@ -349,6 +391,7 @@ namespace ProCommVR.Editor
                     new[] { new SlotColor("Hair", Rgb(0.08f, 0.06f, 0.05f)), new SlotColor("Top", Rgb(0.45f, 0.52f, 0.32f)) },
                     new string[0], patient, false),
             };
+            variations.AddRange(GeneratedVariations(patient, staff));
 
             var catalog = LoadCatalog();
             if (catalog == null)
@@ -370,10 +413,63 @@ namespace ProCommVR.Editor
             return catalog;
         }
 
+        /// <summary>
+        /// blender-variation-assets: the variations of the generated models (Liam's characters with the blend shapes
+        /// Body_Heavy, Body_Thin, Hair_Short, Hair_Full, and two with short sleeves). Every generated model is used at
+        /// least once. None may be Mr. X in room 1A: he keeps Liam's PatientX_Scenario1 (with the bandage on his leg).
+        /// </summary>
+        private static IEnumerable<CharacterVariation> GeneratedVariations(CharacterPoses patient, CharacterPoses staff)
+        {
+            GameObject Gen(string model) =>
+                AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedCharactersSetup.PrefabPath(model))
+                ?? throw new InvalidOperationException($"{LogPrefix}{GeneratedCharactersSetup.PrefabPath(model)} not found (GeneratedCharactersSetup).");
+            BlendShapeWeight Shape(string name, float weight) => new BlendShapeWeight(name, weight);
+            var none = new string[0];
+            // Bald: the hair pulled onto the skull (Hair_Short) in the colour of his skin.
+            var oldMan = Gen("Patient_Male_Old_Gen");
+            var skin = BaseMaterials(oldMan).First(m => CharacterVariationApplier.SlotOf(m) == "Skin").GetColor("_BaseColor");
+            return new[]
+            {
+                Variation("Gen_OldMan_Heavy", "Generated: an older man with a heavy build (Body_Heavy from the weight 1.16), grey hair.",
+                    oldMan, CharacterCategory.Patient, CharacterAgeGroup.Older, CharacterGender.Male, 1f, 1.16f,
+                    new[] { new SlotColor("Hair", Rgb(0.72f, 0.72f, 0.72f)), new SlotColor("Top", Rgb(0.55f, 0.62f, 0.72f)) },
+                    none, patient, false),
+                Variation("Gen_OldMan_Bald", "Generated: an older, bald man (Hair_Short 100 and the hair in his skin colour), thinner (0.92).",
+                    oldMan, CharacterCategory.Patient, CharacterAgeGroup.Older, CharacterGender.Male, 1f, 0.92f,
+                    new[] { new SlotColor("Hair", skin), new SlotColor("Top", Rgb(0.70f, 0.66f, 0.55f)) },
+                    none, patient, false, new[] { Shape(CharacterVariationApplier.HairShortShape, 100f) }),
+                Variation("Gen_Man_Thin_FullHair", "Generated: a thin young man (Body_Thin from the weight 0.87) with fuller dark hair.",
+                    Gen("Patient_Male_Gen"), CharacterCategory.Patient, CharacterAgeGroup.Young, CharacterGender.Male, 1f, 0.87f,
+                    new[] { new SlotColor("Hair", Rgb(0.10f, 0.07f, 0.05f)), new SlotColor("Top", Rgb(0.36f, 0.42f, 0.58f)) },
+                    none, patient, false, new[] { Shape(CharacterVariationApplier.HairFullShape, 100f) }),
+                Variation("Gen_Man_ShortSleeves", "Generated: a man in a short-sleeved shirt (the forearms are skin), a little heavier (1.06).",
+                    Gen("Patient_Male_ShortSleeves"), CharacterCategory.Patient, CharacterAgeGroup.Adult, CharacterGender.Male, 1f, 1.06f,
+                    new[] { new SlotColor("Top", Rgb(0.78f, 0.42f, 0.30f)), new SlotColor("Hair", Rgb(0.30f, 0.20f, 0.12f)) },
+                    none, patient, false),
+                Variation("Gen_Woman_ShortHair", "Generated: a woman with short hair (Hair_Short 100), light brown.",
+                    Gen("Patient_Female_Gen"), CharacterCategory.Patient, CharacterAgeGroup.Adult, CharacterGender.Female, 1f, 1f,
+                    new[] { new SlotColor("Hair", Rgb(0.45f, 0.32f, 0.20f)), new SlotColor("Top", Rgb(0.42f, 0.60f, 0.55f)) },
+                    none, patient, false, new[] { Shape(CharacterVariationApplier.HairShortShape, 100f) }),
+                Variation("Gen_Woman_ShortSleeves_Heavy", "Generated: a heavier woman (1.12) in a short-sleeved top.",
+                    Gen("Patient_Female_ShortSleeves"), CharacterCategory.Visitor, CharacterAgeGroup.Adult, CharacterGender.Female, 1f, 1.12f,
+                    new[] { new SlotColor("Top", Rgb(0.85f, 0.75f, 0.40f)), new SlotColor("Hair", Rgb(0.12f, 0.09f, 0.07f)) },
+                    none, staff, false),
+                Variation("Gen_OldWoman_FullHair", "Generated: an older woman with fuller grey hair (Hair_Full 70: at 100 the curls look spiky), a little heavier (1.06).",
+                    Gen("Patient_Female_Old_Gen"), CharacterCategory.Patient, CharacterAgeGroup.Older, CharacterGender.Female, 1f, 1.06f,
+                    new[] { new SlotColor("Hair", Rgb(0.80f, 0.80f, 0.82f)) },
+                    none, patient, false, new[] { Shape(CharacterVariationApplier.HairFullShape, 70f) }),
+                Variation("Gen_MaleNurse_Heavy_ShortHair", "Generated: a heavier male nurse (1.10) with short hair (Hair_Short 60), blue scrubs.",
+                    Gen("Nurse_Male_Scrubs_Gen"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Male, 1f, 1.10f,
+                    new[] { new SlotColor("Top", Rgb(0.20f, 0.36f, 0.62f)), new SlotColor("Bottom", Rgb(0.18f, 0.32f, 0.56f)) },
+                    none, staff, false, new[] { Shape(CharacterVariationApplier.HairShortShape, 60f) }),
+            };
+        }
+
         private static CharacterVariation Variation(string id, string notes, GameObject basePrefab, CharacterCategory category,
             CharacterAgeGroup age, CharacterGender gender, float height, float weight, SlotColor[] colors, string[] hidden,
-            CharacterPoses poses, bool room1A)
+            CharacterPoses poses, bool room1A, BlendShapeWeight[] blendShapes = null)
         {
+            blendShapes ??= new BlendShapeWeight[0];
             var path = $"{VariationFolder}/{id}.asset";
             var variation = AssetDatabase.LoadAssetAtPath<CharacterVariation>(path);
             if (variation == null)
@@ -381,8 +477,14 @@ namespace ProCommVR.Editor
                 variation = ScriptableObject.CreateInstance<CharacterVariation>();
                 AssetDatabase.CreateAsset(variation, path);
             }
-            variation.Configure(id, notes, basePrefab, category, age, gender, height, weight, colors, hidden, poses, room1A);
+            variation.Configure(id, notes, basePrefab, category, age, gender, height, weight, colors, hidden, poses, room1A, blendShapes);
             EditorUtility.SetDirty(variation);
+
+            // Every blend shape must exist on the base prefab.
+            var meshes = basePrefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(s => s.sharedMesh).Where(m => m != null).ToList();
+            foreach (var shape in blendShapes)
+                if (!meshes.Any(m => m.GetBlendShapeIndex(shape.Shape) >= 0))
+                    throw new InvalidOperationException($"{LogPrefix}{id}: {basePrefab.name} has no blend shape '{shape.Shape}'.");
 
             // Every colour slot and hidden part must exist on the base prefab.
             var slots = new HashSet<string>(BaseMaterials(basePrefab).Select(CharacterVariationApplier.SlotOf), StringComparer.OrdinalIgnoreCase);

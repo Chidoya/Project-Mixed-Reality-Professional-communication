@@ -20,6 +20,7 @@ MonoBehaviour:
   _gender: 1
   _heightScale: 1
   _weight: 1
+  _blendShapes: []
   _colors:
   - Slot: Gown
     Color: {r: 0.27, g: 0.55, b: 0.45, a: 1}

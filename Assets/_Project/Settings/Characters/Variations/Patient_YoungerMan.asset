@@ -20,6 +20,7 @@ MonoBehaviour:
   _gender: 1
   _heightScale: 1
   _weight: 0.95
+  _blendShapes: []
   _colors:
   - Slot: Hair
     Color: {r: 0.08, g: 0.06, b: 0.05, a: 1}

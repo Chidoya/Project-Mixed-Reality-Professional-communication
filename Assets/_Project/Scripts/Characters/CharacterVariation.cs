@@ -56,6 +56,25 @@ namespace ProCommVR.Characters
     }
 
     /// <summary>
+    /// A blend shape weight (0 to 100) by name, set on every skinned mesh of the character that has the shape. The
+    /// generated models (Tools/Blender/character_variants.py) have Body_Heavy, Body_Thin, Hair_Short and Hair_Full.
+    /// </summary>
+    [Serializable]
+    public struct BlendShapeWeight
+    {
+        [Tooltip("The blend shape name, e.g. Hair_Short, Hair_Full, Body_Heavy, Body_Thin.")]
+        public string Shape;
+
+        [Range(0f, 100f)] public float Weight;
+
+        public BlendShapeWeight(string shape, float weight)
+        {
+            Shape = shape;
+            Weight = weight;
+        }
+    }
+
+    /// <summary>
     /// How one character looks: a base prefab (one of Liam's characters or the new surgical nurse) plus colours per
     /// material slot, parts to hide, a height and a weight. Data only: <see cref="CharacterVariationApplier"/> applies it
     /// to an instance (never to the prefab). Make a new one with Create > ProCommVR > Characters > Character Variation and
@@ -85,8 +104,14 @@ namespace ProCommVR.Characters
         [Tooltip("Uniform scale of the whole character (1 = the base prefab's height).")]
         [SerializeField, Range(MinHeightScale, MaxHeightScale)] private float _heightScale = 1f;
 
-        [Tooltip("Width and depth of the body (scale of the hips bone across the spine; 1 = the base prefab).")]
+        [Tooltip("Width and depth of the body (1 = the base prefab). On a generated model with the blend shapes Body_Heavy " +
+                 "and Body_Thin it sets those (above 1 heavier, below 1 thinner); on other models it scales the hips bone " +
+                 "across the spine.")]
         [SerializeField, Range(MinWeight, MaxWeight)] private float _weight = 1f;
+
+        [Tooltip("Blend shape weights by name (0 to 100), e.g. Hair_Short or Hair_Full on a generated model. A Body_Heavy " +
+                 "or Body_Thin listed here wins over the weight.")]
+        [SerializeField] private BlendShapeWeight[] _blendShapes = Array.Empty<BlendShapeWeight>();
 
         [Tooltip("New colours per material slot. Slots that are not listed keep the base prefab's colour.")]
         [SerializeField] private SlotColor[] _colors = Array.Empty<SlotColor>();
@@ -108,6 +133,7 @@ namespace ProCommVR.Characters
         public float HeightScale => Mathf.Clamp(_heightScale, MinHeightScale, MaxHeightScale);
         public float Weight => Mathf.Clamp(_weight, MinWeight, MaxWeight);
         public SlotColor[] Colors => _colors ?? Array.Empty<SlotColor>();
+        public BlendShapeWeight[] BlendShapes => _blendShapes ?? Array.Empty<BlendShapeWeight>();
         public string[] HiddenParts => _hiddenParts ?? Array.Empty<string>();
         public CharacterPoses AllowedPoses => _allowedPoses;
         public bool AllowedInRoom1A => _allowedInRoom1A;
@@ -139,8 +165,9 @@ namespace ProCommVR.Characters
         /// <summary>Editor only: fills a variation (CharacterVariationsSetup creates the first set with it).</summary>
         public void Configure(string id, string notes, GameObject basePrefab, CharacterCategory category,
             CharacterAgeGroup ageGroup, CharacterGender gender, float heightScale, float weight, SlotColor[] colors,
-            string[] hiddenParts, CharacterPoses allowedPoses, bool allowedInRoom1A)
+            string[] hiddenParts, CharacterPoses allowedPoses, bool allowedInRoom1A, BlendShapeWeight[] blendShapes = null)
         {
+            _blendShapes = blendShapes ?? Array.Empty<BlendShapeWeight>();
             _id = id;
             _notes = notes;
             _basePrefab = basePrefab;

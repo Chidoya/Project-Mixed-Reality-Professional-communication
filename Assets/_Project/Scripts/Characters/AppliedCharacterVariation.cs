@@ -6,7 +6,7 @@ namespace ProCommVR.Characters
 {
     /// <summary>
     /// Says which <see cref="CharacterVariation"/> a character instance wears, and remembers how it looked before (scale,
-    /// hips scale, materials, the parts the variation switched off), so applying another variation or
+    /// hips scale, materials, the parts the variation switched off, the blend shape weights it set), so applying another variation or
     /// <see cref="CharacterVariationApplier.Restore"/> starts from the base prefab again. Added by the applier; it has no
     /// Update: a variation costs nothing per frame.
     /// </summary>
@@ -18,6 +18,14 @@ namespace ProCommVR.Characters
         {
             public Renderer Renderer;
             public Material[] Materials;
+        }
+
+        [Serializable]
+        internal class BlendShapeBase
+        {
+            public SkinnedMeshRenderer Renderer;
+            public int Index;
+            public float Weight;
         }
 
         [SerializeField] private string _variationId;
@@ -32,8 +40,14 @@ namespace ProCommVR.Characters
         [SerializeField] private int _weightBoneAlongAxis = 1;
         [SerializeField] private List<RendererMaterials> _originalMaterials = new List<RendererMaterials>();
         [SerializeField] private List<GameObject> _hiddenObjects = new List<GameObject>();
+        [Tooltip("The model has the blend shapes Body_Heavy and Body_Thin: the weight uses them, the hips keep their scale.")]
+        [SerializeField] private bool _usesBodyShapes;
+        [SerializeField] private List<BlendShapeBase> _blendShapeBases = new List<BlendShapeBase>();
 
         public string VariationId => _variationId;
+
+        /// <summary>The weight of this character is made with the Body_Heavy and Body_Thin blend shapes (a generated model).</summary>
+        public bool UsesBodyShapes => _usesBodyShapes;
         public CharacterVariation Variation => _variation;
         public Transform WeightBone => _weightBone;
 
@@ -48,10 +62,13 @@ namespace ProCommVR.Characters
         internal int WeightBoneAlongAxis => _weightBoneAlongAxis;
         internal List<RendererMaterials> OriginalMaterials => _originalMaterials;
         internal List<GameObject> HiddenObjectsList => _hiddenObjects;
+        internal List<BlendShapeBase> BlendShapeBases => _blendShapeBases;
 
-        internal void Capture(Vector3 baseScale, Transform weightBone, int alongAxis)
+        internal void Capture(Vector3 baseScale, Transform weightBone, int alongAxis, bool usesBodyShapes)
         {
             _captured = true;
+            _usesBodyShapes = usesBodyShapes;
+            _blendShapeBases.Clear();
             _baseScale = baseScale;
             _weightBone = weightBone;
             _weightBoneBaseScale = weightBone != null ? weightBone.localScale : Vector3.one;

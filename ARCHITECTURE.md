@@ -2119,5 +2119,111 @@ bij de balie: in Play mode is hij onzichtbaar).
 
 **Beperkingen en stijl:** de verpleegkundige is getextureerd en realistisch, Liam's personages zijn vlak en low-poly:
 het team moet beoordelen of dat samen past. Van dichtbij is de reductie te zien (gezicht, haarschelp). Geen
-gezichtsuitdrukkingen of knipperen. In `Idle` staan haar voeten 11 mm onder de root (Liam's modellen 2 mm); in de lobby
+gezichtsuitdrukkingen of knipperen (sinds sectie 30.3 wel: ze heeft Liam's 14 gezichts-blendshapes en zijn
+gezichtscomponenten, de import zet blendshapes aan). In `Idle` staan haar voeten 11 mm onder de root (Liam's modellen 2 mm); in de lobby
 meet de builder dat en zet hij haar op de vloer. **Niet getest** op de Quest 3 of via Quest Link.
+
+### 30.3 Variatiemodellen uit Blender en het gezicht van de verpleegkundige (change `blender-variation-assets`)
+
+**Waarom.** Met kleuren, lengte en een heupschaal (30.2) blijven het dezelfde vijf silhouetten. Nu maakt een script in
+Blender van kopieën van Liam's personages modellen met een zwaarder of dunner lichaam, korter of voller haar en korte
+mouwen, in zijn rig en budget, zodat ze zijn animaties en gezichten houden. Daarnaast kreeg de nieuwe verpleegkundige
+een gezicht (de regressie in `RunPatientPovPlus` uit 30.2).
+
+**Blender (uitleg en argumenten in `Tools/Blender/README.md`).**
+- `Tools/Blender/character_variants.py` opent kopieën van `Patient_Male_Old`, `Patient_Male`, `Patient_Female`,
+  `Patient_Female_Old` en `Nurse_Male_Scrubs` (Liam's bestanden worden enkel gelezen) en schrijft naar
+  `Assets/_Project/Art/Generated/Characters/Variants/`: per basis `<Basis>_Gen.fbx` met vier extra shape keys, en voor
+  `Patient_Male` en `Patient_Female` ook `<Basis>_ShortSleeves.fbx`. Liam's personages delen geen basismesh (329 tot 401
+  vertices, andere volgorde), dus het script werkt per model, met regio's uit de botgewichten.
+  - `Body_Heavy` en `Body_Thin`: langs de normalen, per regio (buik en heupen het meest, armen en benen minder, hoofd,
+    handen en voeten niet), geschaald op de lengte. Maximaal ongeveer 6 cm (zwaar) en 2,4 cm (dun).
+  - `Hair_Short` trekt de vertices die enkel bij het haar horen op de schedel; `Hair_Full` duwt ze naar buiten (ongeveer
+    1,4 cm, tot 2,4 cm achteraan).
+  - Korte mouwen: de vlakken van `Top` op de onderarmen gaan naar het `Skin`-slot (12 vlakken). Geen nieuwe vertices.
+  - Elk bestand wordt opnieuw ingelezen en vergeleken met Liam's model: dezelfde 25 botten (namen en posities), vertices,
+    driehoeken (531 tot 651), slots en vertex groups, 18 shape keys. Controlebeeld:
+    `docs/Screenshots/assets_update/generated_blender_check.png`.
+- `Tools/Blender/nurse_face.py` (gebruikt door `nurse_surgical.py`) geeft de verpleegkundige Liam's 14 gezichtsvormen
+  (`Blink` tot `Grimace`, dezelfde namen als zijn `FaceController` verwacht). Het zoekt de ogen (de oogbollen), de neus en
+  de lippen (het rood in de huidtextuur) en meet de maten van het gezicht zelf. Controlebeeld:
+  `docs/Screenshots/assets_update/nurse_surgical_blender_check_faces.png` (Neutral, Happy, Angry, Sad, Surprised, Pain,
+  Blink). De texturen en het driehoekenbudget (2.853) blijven gelijk.
+
+**Unity.**
+- `Assets/_Project/Editor/GeneratedCharactersSetup.cs` (aangeroepen door `CharacterVariationsSetup.Run`, ook apart via
+  `ProCommVR > Setup > Generated Characters`): importeert de modellen zoals Liam zijn eigen modellen importeert (zijn
+  normalen, blendshapes zonder eigen normalen) als **Humanoid met Liam's avatar** (*Copy From Other Avatar*, dus het
+  skelet moet het zijne zijn) en **Liam's materialen** (dezelfde remaps als zijn FBX). Afwijking van het design: geen
+  eigen URP-materialen, want Liam's materialen zijn al URP Lit en de variaties kleuren via kopieën (30.2). Daarna een
+  vergelijking met Liam's model (botten, rustpose, bind poses, lengte binnen 1 cm, 18 blendshapes; anders stopt de setup)
+  en per model een **prefab variant van Liam's prefab** in `Assets/_Project/Prefabs/Characters/Generated/` waarin enkel
+  de mesh van zijn skinned renderer verandert. Zijn Animator, gezichtscomponenten en materialen blijven dus.
+- `CharacterVariation` heeft een lijst `BlendShapes` (`BlendShapeWeight`: naam en gewicht 0 tot 100), op elke skinned
+  mesh die de vorm heeft. `CharacterVariationApplier`: heeft het model `Body_Heavy` en `Body_Thin`
+  (`HasBodyShapes`), dan wordt het gewicht een blendshape in plaats van de heupschaal: 1 is niets, 1,2 is `Body_Heavy` 100,
+  0,85 is `Body_Thin` 100, lineair ertussen (`BodyShapeWeights`). Een `Body_Heavy` of `Body_Thin` in de lijst wint.
+  `AppliedCharacterVariation` onthoudt de gewichten van ervoor, zodat opnieuw toepassen en `Restore` van het basismodel
+  vertrekken. Liam's modellen en de verpleegkundige hebben geen lichaamsvormen en houden de heupschaal.
+- De verpleegkundige: de import zet blendshapes aan (zonder eigen normalen) en de prefab krijgt Liam's
+  `FaceController` (met zijn `FacePresets`), `FaceFromAnimator`, `HeadLookAt` en `TearDrops`, gebakken op haar eigen
+  gezicht. Liam's `PerceivedNurse` vindt de `FaceController` op de avatar van de speler (een variant van haar prefab).
+  Prototype1 is opnieuw gebouwd, zodat de verpleegkundigen in de lobby geen dubbele `HeadLookAt` hebben.
+
+**De nieuwe variaties (8, geen enkele mag Mr. X in kamer 1A zijn):**
+
+| Id | Model | Wat |
+| --- | --- | --- |
+| `Gen_OldMan_Heavy` | `Patient_Male_Old_Gen` | gewicht 1,16 (`Body_Heavy` 80), grijs haar |
+| `Gen_OldMan_Bald` | `Patient_Male_Old_Gen` | kaal: `Hair_Short` 100 en het haar in de kleur van zijn huid, gewicht 0,92 |
+| `Gen_Man_Thin_FullHair` | `Patient_Male_Gen` | gewicht 0,87 (`Body_Thin` 87), `Hair_Full` 100, donker haar |
+| `Gen_Man_ShortSleeves` | `Patient_Male_ShortSleeves` | korte mouwen, gewicht 1,06 |
+| `Gen_Woman_ShortHair` | `Patient_Female_Gen` | `Hair_Short` 100, lichtbruin |
+| `Gen_Woman_ShortSleeves_Heavy` | `Patient_Female_ShortSleeves` | bezoeker, korte mouwen, gewicht 1,12 |
+| `Gen_OldWoman_FullHair` | `Patient_Female_Old_Gen` | `Hair_Full` 70 (bij 100 te puntig), grijs, gewicht 1,06 |
+| `Gen_MaleNurse_Heavy_ShortHair` | `Nurse_Male_Scrubs_Gen` | personeel, gewicht 1,10, `Hair_Short` 60, blauwe scrubs |
+
+Beslissing: Patiënt X in 1A blijft Liam's `PatientX_Scenario1` (met het verband en zijn eigen look); de gegenereerde
+modellen worden nog nergens in een scene gezet, enkel in de catalogus. Een builder of shift-taak kan ze kiezen.
+
+**Clipping-check (voor latere tests, ook `prototype1-asset-tests`).** `Assets/_Project/Editor/Testing/CharacterClipping.cs`,
+namespace `ProCommVR.Editor.Testing`:
+- `CharacterClipping.Check(personage, obstakels, tolerantie = 0,02)` bakt elke actieve skinned mesh (en actieve gewone
+  meshes, zoals een verband) in de huidige pose en geeft een `ClipResult`: `Passed`, `VerticesOver`, `WorstDepth`,
+  `WorstObstacle`, `WorstPoint`, `PerObstacle` (aantal en diepte per obstakel) en `Summary()` voor de log.
+- Obstakels (`ClipObstacle`): `Floor(hoogte)`; `Support(naam, hoogte, voetafdruk, maxDiepte)` voor een zitvlak of matras
+  (een vertex boven de voetafdruk en lager dan het vlak, tot `maxDiepte` diep); `Solid(naam, wereldbox)` of
+  `Solid(naam, transform, lokale box)`; `FromCollider(collider)`; `PartsAbove(meubel, hoogte, naam)` maakt van de
+  meshdelen boven een hoogte (rugleuning, hoofd- en voeteinde) aparte boxen, zodat de ruimte ertussen vrij blijft.
+- Hulpjes: `WorldVertices`, `LowestOver(personage, voetafdruk)`, `RendererBounds(object)`.
+
+**Test `RunGeneratedCharacters`** (`PlayModeSmokeTest.GeneratedCharacters.cs`, XRTest, geen AI-server, met
+`-smokeTestScreenshots`): de catalogus (elk model gebruikt, zwaarder en dunner, kort, kaal, vol haar, korte mouwen),
+elke prefab (Liam's avatar en controller, 18 blendshapes, 25 eigen botten, gezichtscomponenten, budget, Liam's
+materialen), dan in Play mode in Liam's `PatientRoom_Single` (zijn bed en stoel) op een vloer: elke variatie staand in
+`Idle` (voeten op de vloer), `Sitting` op de stoel (iedereen) en `Laying` op het bed (patiënten, met Liam's
+`LyingPoseFit`), telkens met de clipping-check (vloer, zitvlak, matras, de delen van stoel en bed, 2 cm), en in elke pose
+dezelfde botposities als Liam's basismodel (verschil 0,0 mm). De check zelf wordt ook getest: 6 cm lager faalt op het
+zitvlak en op het matras. `RunCharacterVariations` controleert voor een model met lichaamsvormen de blendshapes in plaats
+van de heupschaal.
+
+**Een nieuw variatiemodel maken:** de basis aan `BASES` in `character_variants.py` toevoegen (met `sleeves=True` als hij
+lange mouwen heeft), het script draaien, het model en Liam's basis toevoegen aan `GeneratedCharactersSetup.Models`, een
+variatie in `GeneratedVariations` van `CharacterVariationsSetup` (of een asset met de hand), en
+`ProCommVR > Setup > Character Variations` draaien. Werkt enkel voor Liam's personages met één mesh en zijn 25 botten.
+
+**Tests (2026-12-08, batchmode):** beide Blender-scripts eindigen met `all checks passed` (de texturen van de
+verpleegkundige zijn byte voor byte gelijk gebleven); compile-check zonder fouten; na het herbouwen van Prototype1:
+`RunGeneratedCharacters` (113 checks), `RunCharacterVariations` (279), Liam's `RunPatientPovPlus` (61/61, de
+verpleegkundige lacht en kijkt streng), `RunPlayerAvatar` (22) en `RunPrototype1` (echte AI-server) geslaagd.
+Screenshots in `docs/Screenshots/assets_update/`: `generated_blender_check.png`, `nurse_surgical_blender_check_faces.png`,
+`generated_lineup*.png` (de acht staand), `generated_Gen_*_sitting.png` en `_laying.png` (een keuze), en
+`nurse_face_joy_unity.png` en `nurse_face_anger_unity.png` (de verpleegkundige door de ogen van de patiënt).
+
+**Beperkingen en beeldkwaliteit (eerlijk):** op 531 driehoeken is een zwaarder lichaam vooral een dikkere buik en
+heupen; van opzij zie je de vlakken. `Hair_Full` bij de oudere vrouw maakt haar krullen puntig (daarom 70). Bij de
+oudere man raakt `Hair_Short` de schedel nergens (zijn haar is een dunne laag): kaal werkt door de haarkleur gelijk te
+zetten aan de huid. De korte mouwen stoppen aan de bestaande rand van de mesh boven de elleboog, zonder zoom. De glimlach
+van de verpleegkundige is bescheiden en de lippen vervormen een beetje (lage resolutie rond de mond); boos leest wel
+duidelijk. `HeadLookAt` op de avatar van de speler draait het hoofd naar de camera; in de eerste persoon is dat hoofd
+weggeklapt, in de patient view kijkt ze zo naar de patiënt. **Niet getest** op de Quest 3 of via Quest Link.
