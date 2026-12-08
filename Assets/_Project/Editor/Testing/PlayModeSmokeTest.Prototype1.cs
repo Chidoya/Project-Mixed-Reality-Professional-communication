@@ -100,7 +100,8 @@ namespace ProCommVR.Editor.Testing
             Check(lobbyClipboard != null && lobbyClipboard.PageCount == 4 && !lobbyClipboard.DevMode, "Regular mode: no Dev page on the clipboard");
 
             // nurse-name-entry (Liam): the clipboard first asks the student's name; the computer waits for it.
-            var nameEntry = Object.FindAnyObjectByType<NurseNameEntry>();
+            // Inactive objects included: in batchmode the left controller is not tracked, so the clipboard in that hand is off.
+            var nameEntry = Object.FindAnyObjectByType<NurseNameEntry>(FindObjectsInactive.Include);
             Check(nameEntry != null && nameEntry.IsShown && nameEntry.FieldText == "_" && !NurseName.IsSet,
                 $"the clipboard first asks the name, with an empty field ('{nameEntry?.FieldText}')");
             startButton.Press();
@@ -109,17 +110,19 @@ namespace ProCommVR.Editor.Testing
                 $"without a name the computer does not start the shift ({shift.Stage}, '{startButton.LabelText}')");
             if (nameEntry != null)
             {
+                // Typed on the desk, where the clipboard is on in batchmode too: putting it down after typing would enable
+                // the name screen again, and NurseNameEntry.OnEnable clears the field.
+                if (lobbyClipboard != null)
+                    lobbyClipboard.PutDown();
                 nameEntry.Confirm();
                 Check(nameEntry.IsShown && nameEntry.HintText.Contains("Type your name first"), "OK with an empty name is refused");
                 foreach (var letter in new[] { "T", "E", "S", "T" })
                     nameEntry.Type(letter);
                 if (lobbyClipboard != null)
-                {
-                    lobbyClipboard.PutDown();
                     ClipboardShot(lobbyClipboard, "prototype1-clipboard-name");
-                    lobbyClipboard.Take();
-                }
                 nameEntry.Confirm();
+                if (lobbyClipboard != null)
+                    lobbyClipboard.Take();
             }
             Check(NurseName.Current == "Test" && nameEntry != null && !nameEntry.IsShown && startButton.LabelText.StartsWith("Start shift"),
                 $"OK stores the name, shows the clipboard and the computer is ready ({NurseName.Current}, '{startButton.LabelText}')");
@@ -359,11 +362,20 @@ namespace ProCommVR.Editor.Testing
                     ClipboardShot(clipboard, "prototype1-clipboard-case");
                     clipboard.NextPage();
                     yield return null;
-                    // patient-file-page: the patient file in nursing terms, after the case
+                    // patient-file-page: the patient file in nursing terms, after the case. The page fills itself when it is
+                    // shown (OnEnable); this part of the test runs in the patient view, where the clipboard is hidden, so show
+                    // the clipboard for a frame, as the student sees it in the nurse view.
                     var file = Object.FindAnyObjectByType<ProCommVR.Hospital.AiTalk.PatientFilePage>(FindObjectsInactive.Include);
+                    var clipboardVisual = clipboard.transform.Find("Visual");
+                    var clipboardVisualWasOn = clipboardVisual != null && clipboardVisual.gameObject.activeSelf;
+                    if (clipboardVisual != null)
+                        clipboardVisual.gameObject.SetActive(true);
+                    yield return null;
                     Check(clipboard.Page == 2 && clipboard.PageName(2) == "Patient" && file != null && file.Text.Contains("cellulitis")
                           && file.Text.Contains("CRP"), $"> shows the patient file ({clipboard.Page}, {file?.Text})");
                     ClipboardShot(clipboard, "prototype1-clipboard-patient");
+                    if (clipboardVisual != null)
+                        clipboardVisual.gameObject.SetActive(clipboardVisualWasOn);
                     clipboard.NextPage();
                     yield return null;
                     Check(clipboard.Page == 3 && clipboard.PageName(3) == "Guide", $"> shows the guide page ({clipboard.Page})");
