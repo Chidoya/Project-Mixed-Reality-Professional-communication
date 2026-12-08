@@ -127,3 +127,31 @@ Output (in the output folder):
 The run checks the triangles and sizes against the design table of the change and ends with `all checks passed` (or
 `FAILED ...` and exit code 1). Unity side: `ProCommVR > Setup > Joy Plants` (`JoyPlantsSetup`) makes the material and
 the three cluster prefabs. See `ARCHITECTURE.md` section 30.4.
+
+## door_split.py
+
+Splits a door model into a frame and a leaf (change `working-doors`), so the leaf can swing on its own. Works on a copy
+of the model in a temp folder.
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/door_split.py -- `
+  Assets/ThirdParty/Sketchfab/HospitalDoor_anasrar/source/untitled.fbx `
+  Assets/_Project/Art/Generated/Doors `
+  docs/Screenshots/assets_update/door_split_blender_check.jpg
+```
+
+| Argument | What |
+| --- | --- |
+| 1 | The door model (FBX). |
+| 2 | The output folder (only written when there is a frame to split off). |
+| 3 (optional) | A check image (JPG, 720 x 480): the model coloured by part (slab grey, glass blue, handles gold, frame parts purple) with a red bar on the hinge axis. |
+
+The script cuts the model into loose parts. The largest flat part is the leaf slab; a part that reaches outside the
+slab's width or height is a frame part (a jamb); parts inside the slab's outline (vision panel, glass, handles) belong
+to the leaf. With frame parts it writes `HospitalDoor_Split.fbx` with the objects `Frame` and `Leaf` (leaf origin on the
+hinge axis, the slab edge nearest the model's origin) and logs `RESULT split`.
+
+**Liam's door (2026-12-08): `RESULT no-split`.** The model has no door frame: it is one leaf of 1.21 x 2.10 m (in the
+scene) with a vision panel (the material called `Frame` is the frame of the glass, inside the leaf), the glass and four
+handle parts, and the hinge at the edge opposite the handle. Nothing is exported; Unity turns the whole model around the
+hinge (`WardDoorSetup`, design decision 5). See `ARCHITECTURE.md` section 30.6.

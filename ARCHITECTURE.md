@@ -1119,7 +1119,8 @@ Quest Link**: Liam's AI-server (`Tools/AiServer`, Ollama, Whisper, Piper) draait
 
 **Verloop** (`Scripts/AiTalk/PrototypeFlow.cs`):
 1. **Briefing:** de speler start in de lobby aan de balie en start daar de shift (sinds 20.6; voordien in de linkergang voor
-   de deur van kamer 1A). Boven de deur hangt een bord met de situatie.
+   de deur van kamer 1A). Boven de deur hangt een bord met de situatie. Sinds 30.6 is die deur bij de start dicht en gaat
+   ze open met een knop ernaast (laser + trigger), net als de twee deuren van de briefingruimte.
 2. **Gesprek:** binnen 2,6 m van de patiënt zegt die zijn openingszin (Liam's `AiNpc`, scenario `disappointed_patient`).
    **Gewoon praten** (Engels): de microfoon staat altijd aan, geen knop (zie *Handenvrij praten* hieronder). **Y** voor de
    patient view, **B** 1,2 s ingedrukt houden (F in de editor) om het gesprek zelf af te ronden. De AI-server rondt ook zelf af (opgelost of een
@@ -2363,3 +2364,75 @@ doel dokter na het gesprek en verborgen op het zwarte scherm. Screenshots `ward-
 nu de muurkaart met live punten in plaats van oranje sprites. **Niet gedraaid** (op vraag van Jalil, 2026-12-08): enkel de
 compile-check en de builder (geen fouten of waarschuwingen; de routegraaf is buiten Unity nagerekend met een script).
 **Niet getest** op de Quest 3 of via Quest Link: de leesbaarheid van de GPS in de headset en of de stencil-mask er goed knipt.
+
+### 30.6 Werkende deuren op het pad van Prototype1 (change `working-doors`)
+
+**Waarom.** De deuren van de afdeling deden niets: Liam's deuren waren dichte decoratie en de builder van Prototype1 draaide
+de deur van kamer 1A voorgoed open. Nu gaan de deuren op het pad open met een knop ernaast, zoals een verpleegkundige ze de
+hele dag opent.
+
+**Het model (Blender).** `Tools/Blender/door_split.py` (uitleg in `Tools/Blender/README.md`) zoekt in een kopie van Liam's
+deur (`Assets/ThirdParty/Sketchfab/HospitalDoor_anasrar/source/untitled.fbx`) het kozijn en het deurblad. Resultaat:
+`RESULT no-split`. Het model heeft geen kozijn: het is één deurblad (in de scene 1,21 x 2,10 m) met een glaspaneel (het
+materiaal `Frame` is de rand van het glas, binnen het blad), het glas en vier stukken klink. Er is dus niets te splitsen en
+er staat geen FBX in `Assets/_Project/Art/Generated/Doors/`: het hele model draait rond het scharnier (beslissing 5 van
+het design). Controlebeeld: `docs/Screenshots/assets_update/door_split_blender_check.jpg` (rode staaf = scharnieras).
+
+**Scharnier aan de goede kant.** De setup meet waar de klink zit (het submesh met het materiaal `Handle`) en zet het
+scharnier aan de andere kant. In Liam's model zit de klink aan -x van de houder, dus het scharnier aan +x. De oude
+`OpenDoor` (en de aanname "scharnier aan -x" in Liam's `UWardSceneTests`) draaide de deur rond de kant van de klink.
+In Prototype1 draaien de drie deuren nu rond de juiste kant; `ShiftHospital` gebruikt nog de oude `OpenDoor` (niet
+aangepast, buiten de scope).
+
+**Geluid.** `Tools/Audio/make_door_sounds.py` (enkel de standaardbibliotheek van Python, vaste seeds) maakt
+`Audio/Placeholder/Door_Open.wav` (klik van de klink, de klink veert terug, zacht geruis van lucht, 1,0 s) en
+`Door_Close.wav` (geruis, doffe bons tegen het kozijn op 1,15 s, klik van de klink, 1,5 s). 22.050 Hz, mono, piek -6 dBFS.
+Gegenereerd, dus geen auteursrecht. Import (door `WardDoorSetup.EnsureSounds`): mono, ADPCM, decompress on load.
+
+**Runtime** (namespace `ProCommVR.Navigation`, `Scripts/Navigation/`):
+
+| Component | Wat |
+| --- | --- |
+| `SwingDoor` | Op Liam's deurhouder. Toestanden *Closed*, *Opening*, *Open*, *Closing*; `Open()`, `Close()`, `Toggle()`. Het blad (een draaipunt op de scharnieras met het model erin) draait in 1,2 s naar 90 graden de kamer in, met ease in en out. Na 6 s gaat de deur vanzelf dicht, behalve als de `CharacterController` van de speler in de deuropening staat (opening plus de zwaaizone, 0,35 m de gang in): dan begint de wachttijd opnieuw. Stapt de speler erin terwijl de deur sluit, dan gaat ze weer open. Een tweede druk sluit eerder (niet als de speler in de opening staat). De blocker (box-collider over de opening, 0,2 m diep) staat enkel aan zolang het blad minder dan 12 graden open staat: een open deur houdt de speler en de teleportstraal nooit tegen, een dichte altijd. Eén `AudioSource` (3D, spatial blend 1, 1 tot 12 m, logaritmisch) speelt het open- of sluitgeluid. Events `Opened`, `Closed`. Geen allocaties per frame (`OverlapBoxNonAlloc` met een vaste buffer). |
+| `DoorButton` | `XRSimpleInteractable` zoals `LiftButton`: laser + trigger roept `Toggle()` op. Lichtblauw, lichter zolang de straal erop staat, kort groen bij een druk (property block, het gedeelde materiaal verandert niet). `Press()` ook voor tests. |
+| `WardDoorList` | ScriptableObject `Settings/Navigation/WardDoors.asset`: per deur het pad onder `Hospital` (bv. `Floor1/Door_1A`), openingshoek, seconden tot het sluiten, knoppen aan beide kanten, open bij de start, hoogte van de knop, notitie. |
+
+**Setup** (`Editor/WardDoorSetup.cs`, menu *ProCommVR > Setup > Ward Doors (list and sounds)*):
+- `EnsureList` maakt de lijst als ze ontbreekt, met de deuren op het pad: `Floor1/Door_1A`, `Core/Door_Briefing_Hall`,
+  `Core/Door_Briefing_Corridor`. Een bestaande lijst wordt nooit overschreven: het team past ze aan.
+- `AddDoorsOnRoute` volgt de route van de GPS (`WardRoute` over `WardNavigation.asset`) van de balie naar kamer 1A, van
+  de balie naar de dokter en van kamer 1A naar de dokter, en voegt elke deur die de route kruist en nog niet in de lijst
+  staat toe (gesloten deuren nooit). Resultaat nu: enkel `Door_1A` en `Door_Briefing_Hall` liggen op de routes; de hal en
+  de gangen zijn open doorgangen, dus er kwam geen deur bij. `Door_Briefing_Corridor` blijft in de lijst (de andere deur
+  van de dokter, uit het design).
+- `MakeWorking(hospital, list)` maakt per deur: het draaipunt `Leaf (hinge)` met Liam's `Fit` erin, de blocker, de
+  `Door Sound`, `SwingDoor`, en een knop op beide kanten van de muur (`Door Button (corridor side)`, `(room side)`): een
+  stalen opbouwdoosje van 12 x 20 cm (3,5 cm diep, voor de accentstreep van de gang), de knop van 7,5 cm (het hele doosje
+  vangt de laser) en het label "Door". Plaats: 0,25 m naast de opening aan de kant van de klink, op 1,1 m. Staat daar iets
+  (een collider van een muur of de patiëntenkaart, of een bord zonder collider), dan schuift de knop dichter bij de
+  opening (tot 4 cm ertussen) en anders naar de kant van het scharnier. In kamer 1A staat de tussenmuur met 1B 17 cm
+  naast de opening: de knop binnen hangt daar 0,10 m van de opening. Liam's statische vlaggen gaan van de deur af.
+- Een andere builder gebruikt hetzelfde: `WardDoorSetup.MakeWorking(hospital, WardDoorSetup.EnsureList())`.
+
+**Prototype1.** `Prototype1SceneBuilder` roept `OpenDoor` niet meer aan (verwijderd): de deur van 1A is bij de start
+dicht. Na het bakken van de navigatiedata komen de routecheck en `MakeWorking`. Tijdens het plaatsen van de
+emotie-effecten in 1A staat de deur even open (waar het blad zwaait blijft vrij, zoals voordien) en daarna weer dicht: de
+planten van Joy staan op exact dezelfde plek. `PrototypeFlow` teleporteert de speler naar de patiënt en naar de dokter,
+dus een dichte deur blokkeert de flow nooit.
+
+**Afwijkingen van het design (en waarom).**
+- Geen gesplitst model: Liam's deur heeft geen kozijn (zie hierboven); het hele model draait, zoals beslissing 5.
+- Het scharnier wordt gemeten (kant van de klink) in plaats van aangenomen aan -x: anders draaide de deur rond zijn klink.
+- De knop zoekt zelf een vrije plek (handle side, dichterbij, hinge side) en de lijst heeft een veld *Button Height*.
+- Het sluitgeluid begint bij het sluiten; de bons zit op 1,15 s in het bestand, op het einde van de zwaai van 1,2 s.
+
+**Tests.** Nieuwe smoke test `RunWardDoors` (`Editor/Testing/PlayModeSmokeTest.WardDoors.cs`, zonder AI-server, de
+sluittijd tijdens de test 1,5 s): per deur uit de lijst dicht bij de start met de blocker aan, een knop aan beide kanten,
+de zwaaizone vrij; een gesimuleerde controller richt de laser op de knop in de gang en trekt de trigger; binnen 1,5 s
+volledig open, het opengeluid speelt in 3D, de blocker uit; de `CharacterController` loopt door de opening; in de opening
+blijft de deur open na de wachttijd; erbuiten sluit ze vanzelf met het sluitgeluid, de blocker aan en de speler kan er
+niet door; een tweede druk sluit vroeger. Screenshot `door-open` (kamer 1A vanuit de gang). **Niet gedraaid** (op vraag
+van Jalil, 2026-12-08): `RunWardDoors`, `RunPrototype1`, `RunWardNavigation`, `RunJoyPlants` en de andere tests. Enkel de
+compile-check en de builder (geen waarschuwingen; log: 3 werkende deuren, knoppen vrij, planten op dezelfde plek).
+**Niet getest** op de Quest 3 of via Quest Link: hoe de knoppen met de laser te raken zijn, het geluid in de headset en of
+de zwaai er natuurlijk uitziet.
