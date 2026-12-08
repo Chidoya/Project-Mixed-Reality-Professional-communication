@@ -1025,7 +1025,7 @@ Het verschil tussen de twee views is het punt van het spel.
 
 | Emotie | Scherm (volume) | Licht | Effecten |
 | --- | --- | --- | --- |
-| Joy | iets groener en warmer, meer kleur, iets helderder | warmer en sterker, warm ambient | planten groeien bij het raam (op de vloer, op de vensterbank), warm zonlicht door het raam met stofjes |
+| Joy | iets groener en warmer, meer kleur, iets helderder | warmer en sterker, warm ambient | planten groeien bij het raam (op de vloer, op de vensterbank; in Prototype1 wilde planten en gras, sectie 30.4), warm zonlicht door het raam met stofjes |
 | Anger | roodachtig, rode vignette die pulseert | rood-oranje | kleine vuurtjes op de stoel, de vensterbank en het nachtkastje, een flikkerend vuurlicht |
 | Fear | koud en grauw, sterke vignette, donkerder | licht en ambient bijna uit, zwarte fog | enkel een zaklamp op het hoofd (smalle kegel, zachte rand) verlicht de kamer |
 | Sadness | blauwer en grijzer | grijsblauw en zwakker, grijze fog | regen over het raam, een paar druppels van het plafond |
@@ -1146,7 +1146,7 @@ in de andere scenes blijft hij verborgen.
 
 **Effecten in kamer 1A** (`Prototype1SceneBuilder.BuildEffects`): elk punt op de vloer gaat via een raycast op de vloer en
 enkel waar geen meubel of muur staat (`EmotionWorldSetup.OnFloor`, nieuw), zodat niets zweeft.
-- Joy: drie planten op de vloer en zonlicht door het raam.
+- Joy: drie bosjes wilde planten en gras op de vloer (sinds 30.4, voordien Kenney-potplanten) en zonlicht door het raam.
 - Anger: vuur op het nachtkastje, aan het voeteneinde en op de vloer.
 - Fear: donkerder dan voor de playtest (profiel `EmotionWorld_Fear`: belichting -0,9, vignet 0,65, licht 0,01,
   ambient 0,02, mist 0,45), enkel de zaklamp op het hoofd.
@@ -2227,3 +2227,63 @@ zetten aan de huid. De korte mouwen stoppen aan de bestaande rand van de mesh bo
 van de verpleegkundige is bescheiden en de lippen vervormen een beetje (lage resolutie rond de mond); boos leest wel
 duidelijk. `HeadLookAt` op de avatar van de speler draait het hoofd naar de camera; in de eerste persoon is dat hoofd
 weggeklapt, in de patient view kijkt ze zo naar de patiënt. **Niet getest** op de Quest 3 of via Quest Link.
+
+### 30.4 Wilde planten bij Joy in kamer 1A (change `joy-new-plants`)
+
+**Waarom.** Bij Joy groeiden in de patient view drie Kenney-potplanten in kamer 1A: een meubelwinkel, geen natuur die de
+kamer binnenkomt. Nu groeien er bosjes wilde planten en gras uit de gedownloade natuurkit
+(`birch-tree-nature-scene-game-ready-pbr-2k/`, niet in Git). Enkel in Prototype1: `Scenario01_PatientRoom`,
+`ShiftHospital` en `PatientViewTest` houden de Kenney-planten.
+
+**Blender.** `Tools/Blender/plants_grasskit.py` (uitleg in `Tools/Blender/README.md`) werkt op een kopie van de download.
+De scene is een verstrooiing uit Unreal (899 objecten): 8 unieke plantmeshes, elk vele keren herhaald. Per mesh houdt het
+script het eerste exemplaar, in zijn eigen grootte, zonder draaiing, met het draaipunt in het midden van de voet (laagste
+punt op 0), en schrijft naar `Assets/_Project/Art/Generated/Plants/`:
+- `GrassKit.fbx` met `Foliage_0` tot `Foliage_7`: 0 en 1 graspollen, 2 en 3 paardenbloemen, 4 en 6 madeliefjes, 5 hoog
+  gras, 7 klaver (plat). 40 tot 471 driehoeken per mesh, 1.415 samen; driehoeken en maten gelijk aan de tabel van het
+  design.
+- `GrassKit_BaseColor.png`: 1024 x 1024 RGBA, de basiskleur met de opacity-kaart in alpha. Geen normal-, AO- of
+  roughnesskaart (Quest-budget).
+- `GrassKit.json` (per mesh: bron, aantal exemplaren, driehoeken, maten). Controlebeeld:
+  `docs/Screenshots/assets_update/plants_grasskit_blender_check.jpg`.
+
+**Unity (`ProCommVR > Setup > Joy Plants`, batchmode `ProCommVR.Editor.JoyPlantsSetup.Run`).** `Editor/JoyPlantsSetup.cs`:
+- De textuur: alpha uit het bestand, *Alpha Is Transparency* (vult de kleur van doorzichtige pixels op, geen donkere
+  randjes), mipmaps die de dekking bewaren bij cutoff 0,4 (de blaadjes worden van ver niet dunner), clamp.
+- Het materiaal `Materials/Plants/GrassKit.mat`: URP Lit, opaak met alpha clipping (cutoff 0,4, geen sortering), beide
+  kanten, ontvangt geen schaduwen, mat (geen highlights of reflecties), GPU instancing.
+- De FBX: meters, geen materialen, animaties of colliders. De setup controleert dat elke mesh de hoogte uit Blender heeft
+  en op y 0 begint (assen en schaal kwamen goed door), anders stopt ze.
+- Drie bosjes als prefab in `Prefabs/Plants/`: `JoyPlant_A` (hoog gras met paardenbloemen en klaver, 0,92 m, 8 stukken,
+  1.098 driehoeken), `JoyPlant_B` (madeliefjes in gras, 0,70 m, 7 stukken, 1.055) en `JoyPlant_C` (paardenbloemen met
+  gras en klaver, 0,55 m, 8 stukken, 908). De stukken staan als data in `JoyPlantsSetup.Clusters` (mesh, plek, draaiing,
+  breedte, hoogte). Is een bosje breder dan 0,35 m vanaf het midden, dan trekt de setup de stukken naar binnen. Geen
+  schaduwen. `JoyPlantsSetup.Measure` geeft straal, hoogte en driehoeken.
+
+**Prototype1.** `EmotionWorldSetup.AddPlant` heeft een tweede vorm met een prefab: zelfde groeien en wiegen (3 graden),
+geen schaduwen, het draaipunt op het vloerpunt en het laagste punt precies op de vloer. De vorm met een Kenney-model
+blijft voor de andere scenes. `Prototype1SceneBuilder.BuildEffects` zet de drie bosjes op dezelfde kandidaat-punten als
+vroeger, maar elk met zijn eigen voetafdruk: straal plus wat het wiegen bovenaan verplaatst (hoogte maal sin 3 graden) plus
+2 cm moet vrij zijn van meubels, muren en het bed, minstens 0,8 m van de plek van de speler, minstens 1,2 m van elkaar en
+weg van de deur (`Door_1A`: een deurbreedte plus de straal vanaf het midden van de deur, zodat de deur kan draaien). De
+log noemt elk geplaatst bosje. Resultaat: A en B in de twee hoeken bij het raam, C rechts halverwege de kamer.
+
+**Budget:** geen nieuw licht (de zonnestraal blijft het enige extra licht van Joy), geen nieuwe deeltjes, geen schaduwen;
+drie bosjes samen 3.061 driehoeken, die enkel getekend worden zolang Joy te zien is (bij gewicht 0 staan ze uit).
+
+**Afwijkingen van het design:** 7 of 8 stukken per bosje in plaats van 3 tot 6 (met 5 of 6 zagen ze er dun uit; het
+budget van 1.500 driehoeken per bosje blijft ruim gehaald). Wiegen ongewijzigd op 3 graden: de rand van de voet zakt
+daardoor tot ongeveer 1,5 cm in de vloer, binnen de 2 cm van de spec.
+
+**Tests.** Nieuwe smoke test `RunJoyPlants` (`Editor/Testing/PlayModeSmokeTest.JoyPlants.cs`, geen gesprek nodig: de
+controller van de patient view staat even stil en Joy gaat rechtstreeks aan op de anchors): drie bosjes uit de natuurkit
+met `GrassKit.mat`, geen Kenney-model meer; uit bij gewicht 0; groeien (half gewicht is halve grootte) tot de gebouwde
+grootte; wiegen; de voet blijft binnen 2 cm van de vloer tijdens het wiegen; geen vertex meer dan 2 cm in meubels, bed,
+patiënt of muren (`CharacterClipping` tegen de obstakels van de kamer, en de check faalt wel als een bosje in het bed
+staat); niet op de plek van de speler, niet in de badkamer, niet voor de deur; budget (hoogstens 1 extra licht, 200
+deeltjes, geen schaduwen, 1.500 driehoeken per bosje). In `RunPrototype1` controleert het Joy-deel nu precies drie bosjes
+uit de natuurkit, op de vloer binnen 2 cm. Gedraaid op 2026-12-08 vóór Jalils vraag om niet meer te testen:
+`RunJoyPlants`, `RunPrototype1` (echte AI-server, 115 checks) en `RunEmotionWorld` geslaagd. Daarna enkel de
+compile-check. Screenshot: `docs/Screenshots/assets_update/prototype1-joy-plants.jpg` (vanachter de plek van de speler,
+zonder de kleurfilter van de patient view). **Niet getest** op de Quest 3 of via Quest Link: hoe het alpha clipping van
+het gras er in de headset uitziet (flikkeren op afstand, MSAA) en de frame-kost zijn nog te bekijken.

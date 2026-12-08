@@ -402,11 +402,16 @@ namespace ProCommVR.Editor.Testing
                     yield return step;
                 yield return 1.5f;
                 var plants = Object.FindObjectsByType<EmotionEffectAnchor>(FindObjectsSortMode.None).Where(a => a.Kind == EmotionEffectKind.Plant).ToList();
-                Check(plants.Count >= 2 && plants.All(p => p.IsOn), $"Joy: the plants grow ({plants.Count})");
+                Check(plants.Count == 3 && plants.All(p => p.IsOn), $"Joy: the plants grow ({plants.Count})");
+                // joy-new-plants: wild plant clusters from the nature kit (details in RunJoyPlants), on the floor within 2 cm
+                // (the sway tilts the base by up to about 1.5 cm).
                 foreach (var plant in plants)
                 {
                     var bounds = Scenario01SceneBuilder.TightBounds(plant.Grow.gameObject);
-                    Check(Mathf.Abs(bounds.min.y - patientSpot.position.y) < 0.06f, $"{plant.name} stands on the floor (bottom at {bounds.min.y:0.000} m)");
+                    var grassKit = plant.Grow.GetComponentsInChildren<MeshFilter>()
+                        .All(f => AssetDatabase.GetAssetPath(f.sharedMesh) == JoyPlantsSetup.FbxPath);
+                    Check(grassKit, $"{plant.name} is a wild plant cluster from the nature kit");
+                    Check(Mathf.Abs(bounds.min.y - patientSpot.position.y) < 0.02f, $"{plant.name} stands on the floor (bottom at {bounds.min.y:0.000} m)");
                 }
                 Screenshot("prototype1-joy");
 

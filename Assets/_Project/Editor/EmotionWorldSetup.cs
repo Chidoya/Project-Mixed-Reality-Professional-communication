@@ -235,6 +235,29 @@ namespace ProCommVR.Editor
         }
 
         /// <summary>
+        /// Joy: a plant cluster (a prefab, e.g. the wild plants of <see cref="JoyPlantsSetup"/>) that grows from nothing,
+        /// with its pivot (the centre of its base) on <paramref name="position"/> and its lowest point on the floor, in
+        /// its built size, turned by yaw. Same grow and sway as the Kenney plants, no shadows.
+        /// </summary>
+        internal static EmotionEffectAnchor AddPlant(Transform parent, string name, Vector3 position, GameObject prefab, float yaw)
+        {
+            var anchor = NewAnchor(parent, name, position, Quaternion.identity, Emotion.Joy, EmotionEffectKind.Plant, out var content);
+            content.SetActive(true); // the bounds only see active meshes
+            var plant = (GameObject)PrefabUtility.InstantiatePrefab(prefab, content.transform);
+            plant.name = "Plant Model";
+            plant.transform.localPosition = Vector3.zero;
+            plant.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            // The pivot is the centre of the base; put the lowest vertex exactly on the floor point.
+            var bottom = Scenario01SceneBuilder.TightBounds(plant).min.y;
+            plant.transform.position += Vector3.up * (position.y - bottom);
+            content.SetActive(false);
+            foreach (var renderer in plant.GetComponentsInChildren<Renderer>())
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+            Set(anchor, "_grow", content.transform);
+            return anchor;
+        }
+
+        /// <summary>
         /// Joy: warm sunlight through a window (a spot light from outside, the one extra light of Joy) with a few
         /// dust motes in the beam. Position: outside the window; target: the floor inside.
         /// </summary>

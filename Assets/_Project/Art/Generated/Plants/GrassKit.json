@@ -1,0 +1,121 @@
+{
+  "meshes": {
+    "Foliage_0": {
+      "source": "FoliageInstancedStaticMeshComponent_0",
+      "instances": 225,
+      "triangles": 54,
+      "vertices": 48,
+      "size": [
+        0.177,
+        0.219,
+        0.244
+      ],
+      "uv_layers": [
+        "LightMapUV"
+      ]
+    },
+    "Foliage_1": {
+      "source": "FoliageInstancedStaticMeshComponent_1",
+      "instances": 236,
+      "triangles": 90,
+      "vertices": 80,
+      "size": [
+        0.297,
+        0.343,
+        0.25
+      ],
+      "uv_layers": [
+        "LightMapUV"
+      ]
+    },
+    "Foliage_2": {
+      "source": "FoliageInstancedStaticMeshComponent_2",
+      "instances": 16,
+      "triangles": 200,
+      "vertices": 222,
+      "size": [
+        0.296,
+        0.358,
+        0.288
+      ],
+      "uv_layers": [
+        "LightMapUV"
+      ]
+    },
+    "Foliage_3": {
+      "source": "FoliageInstancedStaticMeshComponent_3",
+      "instances": 18,
+      "triangles": 264,
+      "vertices": 280,
+      "size": [
+        0.18,
+        0.209,
+        0.214
+      ],
+      "uv_layers": [
+        "LightMapUV"
+      ]
+    },
+    "Foliage_4": {
+      "source": "FoliageInstancedStaticMeshComponent_4.001",
+      "instances": 19,
+      "triangles": 471,
+      "vertices": 611,
+      "size": [
+        0.408,
+        0.393,
+        0.134
+      ],
+      "uv_layers": [
+        "LightMapUV"
+      ]
+    },
+    "Foliage_5": {
+      "source": "FoliageInstancedStaticMeshComponent_5",
+      "instances": 231,
+      "triangles": 180,
+      "vertices": 160,
+      "size": [
+        0.354,
+        0.597,
+        0.312
+      ],
+      "uv_layers": [
+        "LightMapUV"
+      ]
+    },
+    "Foliage_6": {
+      "source": "FoliageInstancedStaticMeshComponent_6",
+      "instances": 15,
+      "triangles": 116,
+      "vertices": 151,
+      "size": [
+        0.192,
+        0.253,
+        0.123
+      ],
+      "uv_layers": [
+        "LightMapUV"
+      ]
+    },
+    "Foliage_7": {
+      "source": "FoliageInstancedStaticMeshComponent_7",
+      "instances": 135,
+      "triangles": 40,
+      "vertices": 39,
+      "size": [
+        0.348,
+        0.453,
+        0.026
+      ],
+      "uv_layers": [
+        "LightMapUV"
+      ]
+    }
+  },
+  "texture": "GrassKit_BaseColor.png",
+  "texture_size": 1024,
+  "alpha_coverage": 0.359,
+  "fbx": "GrassKit.fbx",
+  "total_triangles": 1415
+}

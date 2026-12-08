@@ -94,3 +94,36 @@ triangles, slots and vertex groups, 18 shape keys. The run ends with `all checks
 
 Unity side: `GeneratedCharactersSetup` (called by `ProCommVR > Setup > Character Variations`) imports them with Liam's
 avatar and materials and makes prefab variants of his prefabs. See `ARCHITECTURE.md` section 30.3.
+
+## plants_grasskit.py
+
+Extracts the wild plants and grass for Joy in room 1A (change `joy-new-plants`) from the download
+`birch-tree-nature-scene-game-ready-pbr-2k/` (`source/SM_Scattter.fbx` and `textures/`, a foliage scatter made in
+Unreal). Works on a copy in a temp folder.
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/plants_grasskit.py -- `
+  birch-tree-nature-scene-game-ready-pbr-2k `
+  Assets/_Project/Art/Generated/Plants `
+  docs/Screenshots/assets_update/plants_grasskit_blender_check.jpg
+```
+
+| Argument | What |
+| --- | --- |
+| 1 | The download folder (with `source/` and `textures/`). |
+| 2 | The output folder. |
+| 3 (optional) | A check image (JPG, 1280 x 420): the 8 meshes side by side, textured with alpha clipping. |
+
+Output (in the output folder):
+
+- `GrassKit.fbx`: 8 meshes `Foliage_0` ... `Foliage_7`, one per foliage parent of the scatter (the first instance, in
+  its own size, not turned, the pivot at the centre of the base). 0 and 1 grass tufts, 2 and 3 dandelions, 4 and 6
+  daisies, 5 tall grass, 7 clover; 40 to 471 triangles each, 1,415 in total. Meters, Y up in Unity (axis conversion
+  baked into the meshes), one material `GrassKit`.
+- `GrassKit_BaseColor.png`: 1024 x 1024 RGBA, the base colour with the opacity map in alpha (for alpha clipping in
+  URP Lit). No normal, AO or roughness maps.
+- `GrassKit.json`: per mesh the source parent, the instances in the scene, triangles, vertices and size.
+
+The run checks the triangles and sizes against the design table of the change and ends with `all checks passed` (or
+`FAILED ...` and exit code 1). Unity side: `ProCommVR > Setup > Joy Plants` (`JoyPlantsSetup`) makes the material and
+the three cluster prefabs. See `ARCHITECTURE.md` section 30.4.

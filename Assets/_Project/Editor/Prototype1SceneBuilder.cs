@@ -391,15 +391,32 @@ namespace ProCommVR.Editor
             var obstacles = Obstacles(room);
             bool Free(Vector3 point, float radius, float height) => IsFree(obstacles, point, radius, height, playerSpot);
 
-            // Joy: three plants on the floor, in the free corners and along the walls; sunlight through the window.
-            var plantModels = new[] { ("pottedPlant", 1.0f), ("plantSmall3", 0.6f), ("plantSmall2", 0.5f) };
+            // Joy: three clusters of wild plants and grass (joy-new-plants) on the floor, in the free corners and along the
+            // walls; sunlight through the window. Each cluster needs its own footprint free (plus the sway at its top),
+            // away from the player's spot and from the door.
+            var clusters = JoyPlantsSetup.LoadClusters();
+            var door = FindDoor(room);
             var plantCandidates = new List<Vector3>();
             foreach (var v in new[] { 5.2f, 4.4f, 3.4f, 2.4f, 1.4f, 0.6f })
                 foreach (var u in new[] { 2.1f, -2.1f, 1.5f, -1.5f })
                     plantCandidates.Add(Room(u, v));
-            var plants = PickFree(plantCandidates, 3, p => Free(p, 0.3f, 1.0f), 1.2f);
-            for (var i = 0; i < plants.Count; i++)
-                EmotionWorldSetup.AddPlant(effects, $"Plant {i + 1}", OnFloor(plants[i]), plantModels[i].Item1, plantModels[i].Item2, 30f + 75f * i);
+            var plants = new List<Vector3>();
+            for (var i = 0; i < clusters.Count; i++)
+            {
+                var (radius, plantHeight, _) = JoyPlantsSetup.Measure(clusters[i]);
+                // The anchor sways up to 3 degrees around the floor point: the top moves by height * sin(3).
+                var reach = radius + plantHeight * Mathf.Sin(3f * Mathf.Deg2Rad) + 0.02f;
+                var free = plantCandidates.Where(p => plants.All(q => Vector3.Distance(p, q) >= 1.2f)
+                                                      && Free(p, reach, plantHeight) && AwayFromDoor(p, door, reach)).ToList();
+                if (free.Count == 0)
+                    continue;
+                var pick = free[0];
+                plants.Add(pick);
+                EmotionWorldSetup.AddPlant(effects, $"Plant {plants.Count}", OnFloor(pick), clusters[i], 30f + 75f * i);
+                Debug.Log($"{LogPrefix}Joy plant {plants.Count}: {clusters[i].name} at {pick} (reach {reach:0.00} m, {plantHeight:0.00} m high).");
+            }
+            if (plants.Count < clusters.Count)
+                Debug.LogWarning($"{LogPrefix}only {plants.Count} of {clusters.Count} Joy plants placed.");
             var window = FindWindow(room);
             if (window.HasValue)
             {
@@ -491,6 +508,34 @@ namespace ProCommVR.Editor
                 return false;
             var box = new Bounds(point + Vector3.up * (0.03f + height / 2f), new Vector3(radius * 2f, height, radius * 2f));
             return !obstacles.Any(b => b.Intersects(box));
+        }
+
+        /// <summary>The door of the room (Liam's Door_1A, anywhere under the hospital): its renderer bounds, or null.</summary>
+        private static Bounds? FindDoor(Transform room)
+        {
+            var door = room.root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == $"Door_{RoomLabel}");
+            var renderers = door != null ? door.GetComponentsInChildren<Renderer>() : new Renderer[0];
+            if (renderers.Length == 0)
+            {
+                Debug.LogWarning($"{LogPrefix}no Door_{RoomLabel} found: the Joy plants only keep away from the obstacles.");
+                return null;
+            }
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers)
+                bounds.Encapsulate(renderer.bounds);
+            return bounds;
+        }
+
+        /// <summary>
+        /// Keeps a plant out of the way of the door: its footprint stays at least a door width (plus its own reach) away
+        /// from the middle of the door, so the door can swing and the way in stays free.
+        /// </summary>
+        private static bool AwayFromDoor(Vector3 point, Bounds? door, float reach)
+        {
+            if (!door.HasValue)
+                return true;
+            var width = Mathf.Max(door.Value.size.x, door.Value.size.z);
+            return Vector3.Distance(Flat(point), Flat(door.Value.center)) >= width + reach;
         }
 
         private static Bounds? FindWindow(Transform room)

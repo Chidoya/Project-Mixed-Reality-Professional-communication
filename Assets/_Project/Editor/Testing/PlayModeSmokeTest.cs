@@ -93,6 +93,7 @@ namespace ProCommVR.Editor.Testing
                 case "s5-fail": return Scenario05(Answer.Poorest);
                 case "character-variations": return CharacterVariationsTest();
                 case "generated-characters": return GeneratedCharactersTest();
+                case "joy-plants": return JoyPlantsTest();
                 default: return Fail($"Unknown test '{test}'.");
             }
         }
