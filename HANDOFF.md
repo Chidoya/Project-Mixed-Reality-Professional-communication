@@ -84,8 +84,18 @@ subagent reads this file, `CLAUDE.md`, `ARCHITECTURE.md` and its own change fold
 
 (Updated by every apply.)
 
-- Last finished change: `blender-variation-assets` (before it `character-variations`, and before that
-  `merge-liam-rebuild-ward`: commits 7a034fc, aa44eb5, d76229d and its docs commit). Not pushed.
+- Last finished change: `joy-new-plants` (0ba183d and its docs commit; before it `blender-variation-assets`,
+  `character-variations` and `merge-liam-rebuild-ward`: commits 7a034fc, aa44eb5, d76229d and its docs commit). Not
+  pushed.
+- **Testing changed on Jalil's request (2026-12-08, during `joy-new-plants`):** no more Play mode smoke tests in this
+  run (Jalil tests next time himself). Only the batchmode compile check before each commit, and the builder run when a
+  builder changes. Leave test tasks unticked with the note "not run: skipped on Jalil's request (2026-12-08), to test
+  next time" and list the tests that were not run in your section. Existing test code stays.
+- For `ward-map-gps`: `Prototype1SceneBuilder.BuildEffects` now calls `JoyPlantsSetup.LoadClusters()` (it runs the plant
+  setup when a prefab is missing) and logs `Joy plant n: ...` per cluster; nothing near the wall map or the corridors
+  changed. Every Prototype1 rebuild gives a ~250k-line fileID diff of `Prototype1.unity` (as before). Batch runs
+  re-serialize `Materials/Characters/Variations/*.mat` (float noise) and drop `_EMISSION` from
+  `Materials/Player/AvatarWhite.mat`: restore those with `git checkout --` before a commit (as the TMP atlas).
 - `jalil` contains `origin/Liam` (64fe322). The committed `liam_u_afdeling.unity` and `Prototype1.unity` are what the
   builders make today (only serialization noise differs); `ShiftHospital` was not rebuilt (`RunShiftLoop` passes).
 - Test baseline after change 1 (batchmode, `-nographics`): compile check clean; EditMode 43/43; `RunShiftLoop`,
@@ -461,3 +471,60 @@ Template for every apply:
   them); a real bald head model for the older man; a sleeve hem (a few extra triangles) for the short sleeves; better
   mouth topology on the nurse (more vertices around the lips) for a clearer smile; a Blender check image per variation
   instead of one 4 MB sheet.
+
+### joy-new-plants
+- Subagent: model opus (Claude Opus 5.5, same as the main session), effort high, both set by the main session.
+- Done: tasks 1.1, 1.2, 2.1, 3.1, 3.2. Task 2.2 (tests) written and run once, but left unticked with the note "not run:
+  skipped on Jalil's request (2026-12-08), to test next time" as the coordinator asked mid-run.
+- Decisions (and why):
+  1. **Mesh size = the first instance's scale** (not the mesh's authored size): the sizes then match the design table
+     exactly (verified by the script). Rotation and position dropped, pivot at the base centre, lowest point at 0 (the
+     daisies `Foliage_4` floated 4 cm in the source).
+  2. **Axis conversion baked in Blender** (`bake_space_transform`) plus `bakeAxisConversion` in Unity; the setup checks
+     every mesh's height and that it starts at y 0, so a wrong axis or unit stops the setup.
+  3. **Clusters as data** in `JoyPlantsSetup.Clusters` (mesh, offset, yaw, width scale, height): the vertical stretch of
+     grass is larger than the horizontal one, so a 0.3 m tuft becomes 0.9 m tall grass while the footprint stays within
+     0.35 m (the setup pulls pieces in if a cluster gets wider). 7 or 8 pieces per cluster instead of the design's 3 to 6:
+     with 5 or 6 they looked thin in the first screenshot; still 908 to 1,098 triangles (max 1,500).
+  4. **Texture:** RGBA from base colour plus opacity in Blender; in Unity `alphaIsTransparency` (no dark fringes) and
+     mipmap coverage at cutoff 0.4 (leaves keep their thickness far away). Material: URP Lit cutout, both faces, no
+     shadows received, no specular or reflections.
+  5. **Placement:** each cluster gets its own free box (radius + height * sin 3 degrees of sway + 2 cm), the same
+     candidate points as before, 1.2 m apart, 0.8 m from the player's spot and a door width plus radius from
+     `Door_1A` (so the door of `working-doors` can swing). Result: A and B in the two window corners, C right, mid-room.
+  6. **Sway unchanged (3 degrees):** the base edge dips up to about 1.5 cm into the floor, within the spec's 2 cm.
+  7. **Test without the AI server** (`RunJoyPlants`): pauses `PatientWorldController` and sets the Joy anchors' weight
+     directly. In Play mode the scene objects lost their prefab link (`GetCorrespondingObjectFromSource` gave null), so
+     the test matches clusters to the prefabs by piece names and meshes.
+  8. Batch runs left float noise in 15 variation materials and dropped `_EMISSION` from `AvatarWhite.mat` (not this
+     change's doing): restored with `git checkout --`, not committed.
+- Files touched: new `Tools/Blender/plants_grasskit.py`, `Assets/_Project/Art/Generated/Plants/*` (FBX, PNG, JSON),
+  `Assets/_Project/Editor/JoyPlantsSetup.cs`, `Materials/Plants/GrassKit.mat`, `Prefabs/Plants/JoyPlant_A/B/C.prefab`,
+  `Editor/Testing/PlayModeSmokeTest.JoyPlants.cs`, `docs/Screenshots/assets_update/prototype1-joy-plants.jpg` (55 KB),
+  `plants_grasskit_blender_check.jpg` (28 KB); changed `EmotionWorldSetup.cs` (AddPlant overload),
+  `Prototype1SceneBuilder.cs`, `PlayModeSmokeTest.cs` (one case), `PlayModeSmokeTest.Prototype1.cs` (Joy checks),
+  `Prototype1.unity` (rebuilt), `Tools/Blender/README.md`, `CREDITS.md`, `ARCHITECTURE.md` (18, 20, 30.4), `tasks.md`.
+- Tests (command, result, duration):
+  - Blender `plants_grasskit.py`: all checks passed (triangles and sizes equal to the design table), a few seconds.
+  - `JoyPlantsSetup.Run`: exit 0, 0.3 min (heights checked, 3 prefabs). `Prototype1SceneBuilder.BuildScene`: exit 0,
+    0.3 min, log shows 3 Joy plants placed, no warnings.
+  - Run before Jalil's request, on the final code: `RunJoyPlants` passed (0.4 min; 1st run failed on the prefab-link
+    lookup, test fixed), `RunPrototype1` with the real AI server passed (115 checks, 2.9 min), `RunEmotionWorld`
+    passed (0.8 min). Port 8765 free afterwards.
+  - Compile check before the commit: exit 0, no `error CS`. `openspec validate joy-new-plants --strict`: valid.
+- **Not run** (Jalil's request): no further Play mode tests after the last code edit (none were needed for code, but no
+  final regression run); not run at all in this change: `RunPatientViewTest`, `RunScenario01PatientPov`,
+  `RunShiftLoop`, EditMode tests, Liam's tests (the other scenes and their Kenney plants are unchanged).
+- Not tested / open problems: not tested on the Quest 3 or via Quest Link (alpha-clipped grass may shimmer at a
+  distance; frame cost not measured). The plants are a bit dark next to Liam's flat pastel room; the Joy colour grading
+  brightens them, but the screenshot is without it (controller paused). Plant A stands partly behind the chair from
+  the player's spot. Nature kit author and license still to check (CREDITS.md).
+- Commits: 0ba183d (feat: wild plants for Joy in room 1A), then the docs commit with this section
+  (`docs: handoff for joy-new-plants`).
+- Proposed CLAUDE.md changes: Status 2026-12-08: "Nachtrun stap 3 (`joy-new-plants`): bij Joy groeien in kamer 1A van
+  Prototype1 drie bosjes wilde planten en gras uit de natuurkit (Blender-script, 1.415 driehoeken, eigen cutout-
+  materiaal) in plaats van Kenney-potplanten; enkel compile-check na de laatste wijziging, tests op Jalils vraag
+  overgeslagen; niet op de Quest 3 getest." Open vragen: author and license of the nature kit.
+- Ideas for LATER.md: use the clusters in `Scenario01_PatientRoom`, `ShiftHospital` and `PatientViewTest` too; a
+  slightly brighter base colour or a tint per cluster to match Liam's pastel style; a small ground-cover patch of
+  clover that spreads with Joy; per-piece sway (now the whole cluster tilts).
