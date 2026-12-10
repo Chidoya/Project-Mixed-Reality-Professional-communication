@@ -285,6 +285,18 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   minder recept op het klembord, en een persoon van de dag (vijf beroepen). Getest: `test_engine_rules.py`,
   `test_v2_fixes.py` en live `test_conversation_length.py` (Ollama) geslaagd. Geen Unity-code veranderd, niet in Unity
   of op de Quest 3 getest. Teksten door Claude geschreven, na te lezen door de inhoudsexpert.
+- 2026-12-10 (Jalil): de LOD-verpleegkundige in zes looks (vrouw en man; jong, volwassen, ouder), commit 2698c75 op
+  `jalil`, niet gepusht (`ARCHITECTURE.md` sectie 31). `Tools/Blender/nurse_lod_variants.py` maakt uit de download
+  (`nurse-surgical-rigged/`) per look een FBX met LOD0 17.668, LOD1 7.239 en LOD2 2.730 driehoeken, met texturen op de
+  grootte van de download. `NurseLodVariantsSetup` maakt URP Lit-materialen in de specular-workflow (met de specular- en
+  glossmaps van de download) en prefabs met een `LODGroup`: wissels op ongeveer 3 m, 8 m en 80 m op de Quest (LOD bias 1;
+  in de editor op dubbele afstand). In de catalogus staan acht variaties `LOD_Nurse_*` (huid, haar, lengte: vrouwen
+  0,96 tot 1,00, mannen 1,04 tot 1,07). `Prototype1_LOD.unity` is een kopie van Prototype1 (builder
+  `Prototype1LodSceneBuilder`, menu 13) waarin de vijf verpleegkundigen in de lobby de LOD-looks dragen; Prototype1 is
+  ongewijzigd. Gecontroleerd: de planten van Joy hebben dezelfde vorm als de download, maar hun textuur is 1K in plaats
+  van 2K, zonder normal-, AO- of roughnessmap; het gedownloade ziekenhuis wordt niet gebruikt. Getest: compile-check,
+  setup, builder en previews in batchmode. Geen smoke tests, niet op de Quest 3 getest. Ongeveer 26 MB extra in Git
+  zonder LFS.
 
 ## Beslissingen
 
@@ -330,6 +342,10 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 | 2026-11-30 | Scenario 1 v2 en de nabespreking v2 op branch `debrief_v2`, met `README.md` | Gevraagd door Liam: zijn laatste versie op GitHub, met documentatie |
 | 2026-11-30 | `instructie.md` verwijderd, zonder vervanging (vervangt 2026-10-12) | Jalil vond het geen goede werkwijze |
 | 2026-11-30 | OpenSpec 2.2.0 voor specs en changes, skills per project in de repo | Eén plek die zegt hoe de ervaring werkt, voor beide developers en elke agent |
+| 2026-12-10 | Personages met drie LOD's op basis van de download: 17.668 driehoeken tot ongeveer 3 m, 7.239 tot 8 m, 2.730 daarna | Veel NPC's in een scene, van dichtbij de kwaliteit van het origineel (keuze van Jalil) |
+| 2026-12-10 | LOD-verpleegkundigen in URP Lit specular-workflow met de specular- en glossmaps van de download (specular hoogstens 0,3) | De glans van het licht maakt het origineel beter; de eerdere vergelijking rendeerde het origineel zonder spiegeling |
+| 2026-12-10 | Geslacht en leeftijd in het model (Blender); huid, haar en lengte als variatiedata in Unity | Een man en ouderdom vragen een andere vorm en huid; kleur en lengte kunnen zonder nieuw model |
+| 2026-12-10 | De LOD-verpleegkundigen eerst in een kopie (`Prototype1_LOD`), Prototype1 blijft ongewijzigd | Stijlverschil met Liam's low-poly dokters en de framerate op de Quest nog niet beoordeeld |
 
 
 ## Open vragen

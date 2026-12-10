@@ -2363,6 +2363,10 @@ draaien), verborgen in de patient view (enkel als de AI-server het gesprek laat 
 doel dokter na het gesprek en verborgen op het zwarte scherm. Screenshots `ward-map`, `ward-gps`. `RunPrototype1` controleert
 nu de muurkaart met live punten in plaats van oranje sprites. **Niet gedraaid** (op vraag van Jalil, 2026-12-08): enkel de
 compile-check en de builder (geen fouten of waarschuwingen; de routegraaf is buiten Unity nagerekend met een script).
+Op 2026-12-10 wel één keer gedraaid voor screenshots (zonder AI-server): alles slaagt behalve de GC-check. In de
+editor alloceert Prototype1 stilstaand al een mediaan van 208.584 B per frame, en tijdens het wandelen 460.578 B. De
+oorzaak is nog niet onderzocht: het kan de testomgeving zijn (gesimuleerd wandelen, editor) of de kaart en de GPS. Op de
+screenshot in de lobby ligt de GPS over de tekst van de knop *Start shift* (*point at ... trigger*).
 **Niet getest** op de Quest 3 of via Quest Link: de leesbaarheid van de GPS in de headset en of de stencil-mask er goed knipt.
 
 ### 30.6 Werkende deuren op het pad van Prototype1 (change `working-doors`)
