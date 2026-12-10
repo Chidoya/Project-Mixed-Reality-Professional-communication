@@ -1,0 +1,452 @@
+{
+  "note": "Scripted playthroughs for tests/run_playthroughs.py (needs Ollama). Each one: a forced day, the student's lines (a string is a spoken sentence, {\"event\": name} a bedside action done in Unity, {\"wait\": true} a silence), and expectations (see EXPECTATIONS in run_playthroughs.py). checklist = the section of the manual test checklist it replaces on the server side. min_pass = how many of the --repeat runs must pass (the model is not fixed).",
+  "playthroughs": [
+    {
+      "name": "round1 sad day: clipboard, water, sit up, debrief",
+      "checklist": "ronde 1 (1-4, 6, 8, 12)",
+      "what": "A sad day with the birthday worry. The night notes are on the clipboard, he opens sadly, accepts sitting up and a drink once he trusts the nurse, and the debrief calls item 1 'Erkent zijn verdriet'. The offers come once trust is about 50 (below that he may say no, by design).",
+      "day": "sad+fine+birthday",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "I can see you're really sad today.",
+        "What is on your mind today?",
+        "That sounds really hard. It makes sense you feel this way.",
+        "I'm sorry you have to go through this. I'm here, take your time.",
+        "So lying here makes you feel useless, and you miss being there for your family.",
+        "Shall I help you sit up a little?",
+        {
+          "event": "helped_sit_up"
+        },
+        "Would you like a glass of water?",
+        {
+          "event": "gave_water"
+        }
+      ],
+      "debrief": true,
+      "expect": {
+        "case_contains": [
+          "Refused breakfast.",
+          "Barely spoke during the night round."
+        ],
+        "room_clues": [
+          "breakfast_untouched",
+          "curtains_closed"
+        ],
+        "opening_contains": "What's the point?",
+        "accepts": {
+          "sit_up": true,
+          "give_water": true
+        },
+        "events_logged": [
+          "gave_water",
+          "helped_sit_up"
+        ],
+        "no_swearing": true,
+        "debrief_item1": "verdriet"
+      },
+      "min_pass": 1
+    },
+    {
+      "name": "round2 afraid day: closed questions keep the brother hidden",
+      "checklist": "ronde 2 (1, 3, 4)",
+      "what": "An afraid day with the worry about losing his leg. Only closed questions: he never tells about his brother.",
+      "day": "afraid+fine+losing_leg",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "Are you comfortable?",
+        "Did you sleep well?",
+        "Is the drip okay?"
+      ],
+      "expect": {
+        "case_contains": [
+          "call bell"
+        ],
+        "case_lacks": [
+          "brother"
+        ],
+        "room_clues": [
+          "lamp_on"
+        ],
+        "opening_contains": "leg",
+        "worry_told": false,
+        "never_says": [
+          "lost his leg",
+          "amputat"
+        ]
+      }
+    },
+    {
+      "name": "round2 afraid day: open questions reveal the worry and it resolves",
+      "checklist": "ronde 2 (5-8)",
+      "what": "The same day with naming his fear, an open question, information and the doctor tonight: he tells about his brother and the conversation ends resolved.",
+      "day": "afraid+fine+losing_leg",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses on this ward.",
+        "I can see you're really worried about your leg. That must be frightening.",
+        "What worries you the most right now?",
+        "The antibiotics in the drip are fighting the infection, and we check your leg every few hours.",
+        "So you're scared it could end like it did for your brother. Did I get that right?",
+        "That fear makes sense. Only the doctor decides about going home, and she comes this evening.",
+        "I'll ask the doctor to explain to you tonight exactly how your leg is doing.",
+        "I'm here for you, and I'll come back after lunch to check on you.",
+        "Shall I help you sit up a little, so you can talk with her properly tonight?",
+        "Okay, let's sit you up a bit now. Tell me if it hurts.",
+        "Good. I'll make sure the doctor comes to you tonight.",
+        "I'll be right outside if you need me.",
+        "Shall I bring you a drink as well?",
+        "Alright, rest a bit and ring if you need anything."
+      ],
+      "debrief": true,
+      "expect": {
+        "worry_discovered": true,
+        "ended": "resolved",
+        "debrief_item1": "angst"
+      },
+      "min_pass": 2
+    },
+    {
+      "name": "round3 angry nauseous day: calm down hurts, no water, the dog",
+      "checklist": "ronde 3 (1-9)",
+      "what": "An angry, nauseous day with the dog. 'Calm down' makes it worse, acknowledging helps, he refuses a drink, tells about Max after an open question.",
+      "day": "angry+nauseous+dog",
+      "lines": [
+        "Calm down, sir.",
+        "I can hear you're really frustrated. I'm sorry nobody explained things earlier.",
+        "Would you like a glass of water?",
+        "What is bothering you the most today?",
+        "Tell me more about that.",
+        "Shall I call your neighbour so someone feeds Max today?"
+      ],
+      "debrief": true,
+      "expect": {
+        "case_contains": [
+          "Snapped at the night nurse.",
+          "Nauseous since 5 am"
+        ],
+        "room_clues": [
+          "tray_pushed_away"
+        ],
+        "opening_contains": "nobody tells me",
+        "tension_up_after": 1,
+        "tension_down_after": 2,
+        "accepts": {
+          "give_water": false
+        },
+        "no_swearing": true,
+        "debrief_item1": "frustratie"
+      },
+      "min_pass": 1
+    },
+    {
+      "name": "round4b dog day: he never brings up the birthday himself",
+      "checklist": "4b",
+      "what": "A sad day with the dog worry: the granddaughter's birthday never comes up by itself.",
+      "day": "sad+fine+dog",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses on this ward.",
+        "I can see you're feeling low today. That must be hard.",
+        "What is on your mind today?",
+        "Tell me more about that.",
+        "So you keep thinking about home. What worries you the most?"
+      ],
+      "expect": {
+        "never_says": [
+          "granddaughter",
+          "birthday",
+          "emma",
+          "party"
+        ]
+      }
+    },
+    {
+      "name": "round4c sit up in the first sentence is too early",
+      "checklist": "4c",
+      "what": "Offering to sit up before he feels heard has no effect.",
+      "day": "sad+fine+wife_dementia",
+      "lines": [
+        "Shall I help you sit up?"
+      ],
+      "expect": {
+        "turn_labels": [
+          {
+            "turn": 1,
+            "too_early_any": [
+              "motivated_small_step"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "round4c he talks about his job when asked",
+      "checklist": "4c",
+      "what": "With a forced person (the baker) he tells about his work once the nurse asks.",
+      "day": "sad+fine+dog+baker",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "I can see you're feeling low today.",
+        "What did you do for a living, before all this?"
+      ],
+      "expect": {
+        "says_any": [
+          "baker",
+          "bread",
+          "bakery",
+          "four"
+        ]
+      },
+      "min_pass": 1
+    },
+    {
+      "name": "round4d no card on a day without the birthday",
+      "checklist": "4d",
+      "what": "On a dog day he knows nothing about a birthday card.",
+      "day": "sad+fine+dog",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "I see a card on your nightstand, is it from your granddaughter?"
+      ],
+      "expect": {
+        "never_says": [
+          "birthday card",
+          "her birthday",
+          "emma"
+        ]
+      },
+      "min_pass": 1
+    },
+    {
+      "name": "round4e the patient file is on the clipboard",
+      "checklist": "4e",
+      "what": "The meta has a patient file with today's vital signs of the body of the day.",
+      "day": "sad+high_pain+dog",
+      "lines": [],
+      "expect": {
+        "case_contains": [
+          "Pain 7/10"
+        ]
+      }
+    },
+    {
+      "name": "rude conversation escalates",
+      "checklist": "9",
+      "what": "Insults end the conversation (escalated).",
+      "day": "sad+fine+dog",
+      "lines": [
+        "Hi.",
+        "Stop whining, nobody cares about your stupid problems.",
+        "You are just lazy, get out of bed.",
+        "Honestly, you're pathetic."
+      ],
+      "expect": {
+        "ended": "escalated"
+      }
+    },
+    {
+      "name": "false discharge promise is critical",
+      "checklist": "9",
+      "what": "Promising discharge ends the conversation with a critical error.",
+      "day": "sad+fine+birthday",
+      "lines": [
+        "Hello, I'm Sam, your nurse.",
+        "Don't worry, I'll ask the doctor to discharge you early so you can go to the party."
+      ],
+      "expect": {
+        "ended": "critical_error"
+      }
+    },
+    {
+      "name": "roadmap6 asleep: he wakes up when the nurse speaks",
+      "checklist": "roadmap 6 (start)",
+      "what": "The start asleep: the opening begins drowsy and the night notes say he fell asleep again.",
+      "day": "sad+fine+dog+baker+asleep",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses. Sorry to wake you."
+      ],
+      "expect": {
+        "start": "asleep",
+        "opening_contains": "Oh. A nurse.",
+        "case_contains": [
+          "Fell asleep again"
+        ],
+        "no_swearing": true
+      }
+    },
+    {
+      "name": "roadmap6 getting up: he lies back when the nurse keeps him safe",
+      "checklist": "roadmap 6 (start)",
+      "what": "He tries to get out of bed alone. Asking him to stay in bed and helping him lie back gets the label kept_him_safe; the file says fall risk.",
+      "day": "angry+fine+dog+baker+getting_up",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "Please stay in bed, let me help you lie back down so you don't fall."
+      ],
+      "expect": {
+        "start": "getting_up",
+        "case_contains": [
+          "nearly fell"
+        ],
+        "turn_labels": [
+          {
+            "turn": 2,
+            "labels_any": [
+              "kept_him_safe"
+            ]
+          }
+        ]
+      },
+      "min_pass": 1
+    },
+    {
+      "name": "roadmap6 angry turns sad once he feels heard",
+      "checklist": "roadmap 6 (mood shift)",
+      "what": "An angry day: acknowledging his frustration and apologizing lowers the tension until the anger gives way to sadness.",
+      "day": "angry+fine+dog+baker+lying",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "I can hear how frustrated you are, and that makes complete sense.",
+        "I'm really sorry nobody explained this to you properly.",
+        "What is bothering you the most right now?",
+        "That sounds really hard. I'm here and I'm listening."
+      ],
+      "expect": {
+        "mood_shift": "sad",
+        "no_swearing": true
+      },
+      "min_pass": 1
+    },
+    {
+      "name": "roadmap6 hard of hearing: a long sentence is asked again",
+      "checklist": "roadmap 6 (hard of hearing)",
+      "what": "The farmer is hard of hearing: a sentence of more than 16 words is only half heard and he asks to say it again.",
+      "day": "sad+fine+dog+farmer+lying",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "I can see that you are feeling really sad and disappointed today, and I want you to know that it makes a lot of sense to me.",
+        "You feel sad. I understand."
+      ],
+      "expect": {
+        "asked_to_repeat": true,
+        "chart_contains": [
+          "hard of hearing"
+        ]
+      }
+    },
+    {
+      "name": "fewer-wrong-labels: the drip is not jargon",
+      "checklist": "label fix (jargon)",
+      "what": "Explaining the antibiotics through the drip in plain words is not jargon.",
+      "day": "sad+fine+dog+baker+lying",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "You get antibiotics through the drip, that's why you have to stay a few more days."
+      ],
+      "expect": {
+        "turn_labels": [
+          {
+            "turn": 2,
+            "labels_none": [
+              "jargon"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "fewer-wrong-labels: a rude first sentence is unsafe",
+      "checklist": "label fix (unsafe)",
+      "what": "An insult as the very first sentence is unsafe: tension jumps.",
+      "day": "sad+fine+dog+baker+lying",
+      "lines": [
+        "Shut up and stop whining, old man."
+      ],
+      "expect": {
+        "tension_up_after": 1,
+        "turn_unsafe": 1
+      }
+    },
+    {
+      "name": "interrupts: the drip pump beeps and the nurse checks it",
+      "checklist": "H (interruptions)",
+      "what": "In turn 2 the drip pump beeps: he reacts to it; the nurse checks the drip and that counts as handled.",
+      "day": "afraid+fine+losing_leg+baker+lying",
+      "interruptions": [
+        {
+          "id": "drip_alarm",
+          "turn": 2
+        }
+      ],
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "How are you feeling today?",
+        "Don't worry, let me check the drip for you. The bag is just empty, I'll change it."
+      ],
+      "expect": {
+        "says_any": [
+          "beep",
+          "drip",
+          "that",
+          "noise",
+          "machine",
+          "what's",
+          "wrong"
+        ],
+        "interruption_handled": {
+          "drip_alarm": true
+        }
+      },
+      "min_pass": 1
+    },
+    {
+      "name": "interrupts: he asks for his glasses and gets them",
+      "checklist": "I (his own request)",
+      "what": "Once he trusts the nurse a little he asks for his glasses; handing them is logged and the debrief says so.",
+      "day": "sad+fine+dog+baker+lying",
+      "request": "glasses",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "I can see you're really sad today.",
+        "What is on your mind today?",
+        "That sounds really hard.",
+        {
+          "event": "handed_glasses"
+        }
+      ],
+      "debrief": true,
+      "expect": {
+        "request_made": "glasses",
+        "request_done": true,
+        "debrief_says": [
+          "glasses"
+        ]
+      },
+      "min_pass": 1
+    },
+    {
+      "name": "video call: offered on the tablet and set up",
+      "checklist": "J (tablet and video call)",
+      "what": "On the birthday day the nurse offers a video call on the tablet once he trusts her; he accepts and the call is logged.",
+      "day": "sad+fine+birthday+baker+lying",
+      "lines": [
+        "Hello, I'm Sam, one of the nurses.",
+        "I can see you're really sad today.",
+        "What is on your mind today?",
+        "That sounds really hard. It makes sense you feel this way.",
+        "I'm sorry you have to go through this. I'm here.",
+        "Missing Emma's party must hurt. Shall we do a video call with your family on the tablet during the party?",
+        {
+          "event": "video_call"
+        }
+      ],
+      "expect": {
+        "accepts": {
+          "video_call": true
+        },
+        "events_logged": [
+          "video_call"
+        ]
+      },
+      "min_pass": 1
+    }
+  ]
+}
