@@ -73,6 +73,12 @@ namespace ProCommVR.Editor.Testing
             yield return 1f;
             Check(director.CurrentStepId == "move", "the tutorial waits until the player walks");
             origin.transform.position -= director.Seat.forward * 0.8f; // a step back from the table
+            // turn (right joystick)
+            foreach (var step in WaitFor(() => director.CurrentStepId == "turn" && director.IsWaiting, 40f))
+                yield return step;
+            Check(!left.IsLit && right != null && right.IsLit && right.Current == ControllerButtonHighlight.Button.Thumbstick,
+                $"turn step: the right joystick lights up (on the model: {right?.OnModelPart})");
+            origin.transform.Rotate(0f, 45f, 0f);
             foreach (var step in WaitFor(() => director.CurrentStepId == "select" && director.IsWaiting, 40f))
                 yield return step;
             // the sheet
@@ -82,8 +88,27 @@ namespace ProCommVR.Editor.Testing
             Check(director.TutorBubble != null && director.SubtitleText == "", "the tutor's lines are above his head, not in front");
             Check(director.CurrentStepId == "select", "the tutorial waits until the sheet is selected");
             director.SelectSheet();
+            // the clipboard: turn a page, X away and back
+            var clipboard = director.Clipboard;
+            Check(clipboard != null && clipboard.IsCarried, "the clipboard is in the hand in the briefing room");
+            foreach (var step in WaitFor(() => director.CurrentStepId == "clipboard_page" && director.IsWaiting, 40f))
+                yield return step;
+            Check(right.IsLit && right.Current == ControllerButtonHighlight.Button.Trigger && !left.IsLit,
+                "clipboard page step: the right trigger lights up");
+            clipboard?.NextPage();
+            foreach (var step in WaitFor(() => director.CurrentStepId == "clipboard_x" && director.IsWaiting, 40f))
+                yield return step;
+            Check(left.IsLit && left.Current == ControllerButtonHighlight.Button.Primary && !right.IsLit,
+                $"clipboard X step: the X button lights up on the left controller (on the model: {left.OnModelPart})");
+            yield return 0.5f;
+            Check(director.CurrentStepId == "clipboard_x", "the tutorial waits until X is pressed twice");
+            clipboard?.PutDown();
+            yield return 0.3f;
+            Check(director.CurrentStepId == "clipboard_x", "X once: the tutorial still waits for the clipboard to come back");
+            clipboard?.Take();
             foreach (var step in WaitFor(() => director.CurrentStepId == "talk" && director.IsWaiting, 40f))
                 yield return step;
+            Check(clipboard == null || clipboard.IsCarried, "after the X step the clipboard is in the hand");
             Check(!left.IsLit && !right.IsLit, "talk step: no button lights up");
             // speaking: no conversation turn
             director.NotifySpoke();

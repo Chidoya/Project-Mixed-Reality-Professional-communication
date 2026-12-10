@@ -19,7 +19,7 @@ namespace ProCommVR.Hospital.Briefing
         {
             /// <summary>Nothing: the next step starts when the line is done.</summary>
             None,
-            /// <summary>Walk or turn (the head moved Move Distance from where the step started, or the rig turned).</summary>
+            /// <summary>Walk (the head moved Move Distance from where the step started).</summary>
             Moved,
             /// <summary>Select the handover sheet on the table with the laser and the trigger.</summary>
             SelectedSheet,
@@ -29,6 +29,12 @@ namespace ProCommVR.Hospital.Briefing
             PovEntered,
             /// <summary>Press Y again: back in the own view.</summary>
             PovLeft,
+            /// <summary>Turn with the right joystick (the rig turned Turn Degrees from where the step started).</summary>
+            Turned,
+            /// <summary>Turn a page of the clipboard (laser on the arrow + trigger).</summary>
+            ClipboardPage,
+            /// <summary>Press X twice: the clipboard is put away and taken in the hand again.</summary>
+            ClipboardCarry,
         }
 
         /// <summary>Which controller shows the hint of a step.</summary>
@@ -59,7 +65,7 @@ namespace ProCommVR.Hospital.Briefing
             [Tooltip("Said again after Timeout Seconds when the player has not done it yet.")]
             public Line Repeat = new Line();
             [Min(3f)] public float TimeoutSeconds = 20f;
-            [Tooltip("Spoke only: after this many timeouts the Give Up line is said and the tutorial goes on (never stuck).")]
+            [Tooltip("After this many timeouts the Give Up line is said and the tutorial goes on (never stuck).")]
             [Min(0)] public int GiveUpAfter;
             public Line GiveUp = new Line();
         }

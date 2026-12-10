@@ -13,13 +13,25 @@
     },
     {
       "id": "move",
-      "say": "Push the left joystick to walk, and the right one to turn. That's how you get to your patient's room. Go on, take a few steps.",
+      "say": "Push the left joystick to walk. That's how you get to your patient's room. Go on, take a few steps.",
       "wait_for": "Moved",
       "hint": "Left joystick: walk",
       "hint_on": "Left",
       "button": "Thumbstick",
       "done": "Good.",
       "repeat": "Use the joystick on your left controller to take a step."
+    },
+    {
+      "id": "turn",
+      "say": "Now push the right joystick left or right to turn around.",
+      "wait_for": "Turned",
+      "hint": "Right joystick: turn",
+      "hint_on": "Right",
+      "button": "Thumbstick",
+      "done": "Nice.",
+      "repeat": "Push the joystick on your right controller to the left or to the right.",
+      "give_up_after": 3,
+      "give_up": "No problem, you can also just turn your head and body. Let's go on."
     },
     {
       "id": "select",
@@ -30,6 +42,26 @@
       "button": "Trigger",
       "done": "Got it. It's on your clipboard now.",
       "repeat": "Point your laser at the sheet on the table, then pull the trigger."
+    },
+    {
+      "id": "clipboard_page",
+      "say": "Your clipboard is in your left hand. Everything about your patient is on it. Point your laser at the arrow at the bottom and pull the trigger to turn the page.",
+      "wait_for": "ClipboardPage",
+      "hint": "Point at the arrow on the clipboard and pull the trigger",
+      "hint_on": "Right",
+      "button": "Trigger",
+      "done": "Good. Read it before you go in.",
+      "repeat": "Point your laser at the little arrow at the bottom of your clipboard, then pull the trigger."
+    },
+    {
+      "id": "clipboard_x",
+      "say": "When you need your hands free, press X on your left controller to put the clipboard away. Press X again to take it back. Try it: X, and X again.",
+      "wait_for": "ClipboardCarry",
+      "hint": "X: put the clipboard away, X again: take it back",
+      "hint_on": "Left",
+      "button": "Primary",
+      "done": "Perfect.",
+      "repeat": "Press the X button on your left controller, and then press it once more."
     },
     {
       "id": "talk",

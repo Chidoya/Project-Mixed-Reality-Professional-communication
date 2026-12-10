@@ -18,7 +18,8 @@ namespace ProCommVR.Hospital.Briefing
     /// <list type="number">
     /// <item>Fade, the player stands at the briefing table (seat), with the colleagues (<see cref="_cast"/>).</item>
     /// <item>Tutorial (<see cref="BriefingScript.Steps"/>): a colleague explains a control and why, and waits until the
-    /// player has tried it (walk, select the handover sheet, speak, Y into his eyes, Y back); B is only explained.</item>
+    /// player has tried it (walk, turn, select the handover sheet, turn a clipboard page, X away and back, speak, Y into
+    /// his eyes, Y back); B is only explained.</item>
     /// <item>Handover: the night nurse speaks the lines of the drawn day (from the AI server's meta, spoken with /speak,
     /// fetched during the tutorial), with subtitles; without the server one fallback line.</item>
     /// <item>Fade, the colleagues are gone, the player stands where they pressed Start shift; then the task starts.</item>
@@ -58,6 +59,8 @@ namespace ProCommVR.Hospital.Briefing
         [SerializeField] private ScenarioBriefing _case;
         [SerializeField] private AiNpc _npc;
         [SerializeField] private XRSimpleInteractable _sheet;
+        [Tooltip("The clipboard (X takes it / puts it away, the arrows turn the page): the clipboard steps.")]
+        [SerializeField] private ProCommVR.Testing.DevClipboard _clipboard;
 
         [Header("Text")]
         [Tooltip("The subtitle panel, placed in front of the player for every line.")]
@@ -82,6 +85,8 @@ namespace ProCommVR.Hospital.Briefing
         private bool _sheetSelected;
         private float _spokeSeconds;
         private bool _spokeByTest;
+        private int _clipboardStartPage;
+        private bool _clipboardWasAway;
         private bool _replaying;
         private Vector3 _lobbyPosition;
         private Quaternion _lobbyRotation;
@@ -105,6 +110,7 @@ namespace ProCommVR.Hospital.Briefing
         public SpeechBubble NurseBubble => _nurseBubble;
         public ControllerButtonHighlight LeftHighlight => _leftHighlight;
         public ControllerButtonHighlight RightHighlight => _rightHighlight;
+        public ProCommVR.Testing.DevClipboard Clipboard => _clipboard;
 
         /// <summary>True when the next shift start should go through the briefing first.</summary>
         public bool ShouldRun => !SkipForTests && !Played && isActiveAndEnabled && _script != null;
@@ -123,6 +129,8 @@ namespace ProCommVR.Hospital.Briefing
                 _npc = FindAnyObjectByType<AiNpc>();
             if (_case == null)
                 _case = FindAnyObjectByType<ScenarioBriefing>();
+            if (_clipboard == null)
+                _clipboard = FindAnyObjectByType<ProCommVR.Testing.DevClipboard>();
             if (_microphone == null)
                 _microphone = FindAnyObjectByType<VoiceActivityTalk>();
             if (_cast != null)
@@ -182,6 +190,8 @@ namespace ProCommVR.Hospital.Briefing
             if (_sheet != null)
                 _sheet.gameObject.SetActive(true);
             PlaceRigAt(_seat.position, _seat.forward);
+            if (_clipboard != null && !_clipboard.IsCarried)
+                _clipboard.Take(); // the clipboard steps need it in the hand
             if (_pov != null)
                 _pov.DemoTrust = _script.DemoTrust;
             if (_fade != null)
@@ -235,7 +245,9 @@ namespace ProCommVR.Hospital.Briefing
             // Where the player starts this step (walk / turn).
             var head = _origin.Camera.transform;
             var startHead = head.position;
-            var startYaw = _origin.transform.eulerAngles.y + head.localEulerAngles.y;
+            var startYaw = _origin.transform.eulerAngles.y;
+            _clipboardStartPage = _clipboard != null ? _clipboard.Page : 0;
+            _clipboardWasAway = _clipboard != null && !_clipboard.IsCarried;
             _spokeSeconds = 0f;
             _spokeByTest = false;
             var timeouts = 0;
@@ -292,9 +304,17 @@ namespace ProCommVR.Hospital.Briefing
                     var head = _origin.Camera.transform;
                     var moved = head.position - startHead;
                     moved.y = 0f;
-                    var yaw = _origin.transform.eulerAngles.y + head.localEulerAngles.y;
-                    return moved.magnitude >= _script.MoveDistance
-                           || Mathf.Abs(Mathf.DeltaAngle(startYaw, yaw)) >= _script.TurnDegrees;
+                    return moved.magnitude >= _script.MoveDistance;
+                case BriefingScript.Condition.Turned:
+                    return Mathf.Abs(Mathf.DeltaAngle(startYaw, _origin.transform.eulerAngles.y)) >= _script.TurnDegrees;
+                case BriefingScript.Condition.ClipboardPage:
+                    return _clipboard == null || _clipboard.Page != _clipboardStartPage;
+                case BriefingScript.Condition.ClipboardCarry:
+                    if (_clipboard == null)
+                        return true;
+                    if (!_clipboard.IsCarried)
+                        _clipboardWasAway = true;
+                    return _clipboardWasAway && _clipboard.IsCarried;
                 case BriefingScript.Condition.SelectedSheet:
                     return _sheetSelected;
                 case BriefingScript.Condition.Spoke:

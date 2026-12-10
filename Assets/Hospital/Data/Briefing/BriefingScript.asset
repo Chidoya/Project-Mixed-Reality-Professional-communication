@@ -37,8 +37,8 @@ MonoBehaviour:
       Clip: {fileID: 0}
   - Id: move
     Say:
-      Text: Push the left joystick to walk, and the right one to turn. That's how
-        you get to your patient's room. Go on, take a few steps.
+      Text: Push the left joystick to walk. That's how you get to your patient's
+        room. Go on, take a few steps.
       Clip: {fileID: 8300000, guid: 81a2466240597204ba22d58e1c44d013, type: 3}
     WaitFor: 1
     Hint: 'Left joystick: walk'
@@ -55,6 +55,25 @@ MonoBehaviour:
     GiveUp:
       Text: 
       Clip: {fileID: 0}
+  - Id: turn
+    Say:
+      Text: Now push the right joystick left or right to turn around.
+      Clip: {fileID: 8300000, guid: 63ecef50648285943b99e70b6da3d30d, type: 3}
+    WaitFor: 6
+    Hint: 'Right joystick: turn'
+    HintOn: 2
+    Button: 1
+    Done:
+      Text: Nice.
+      Clip: {fileID: 8300000, guid: 1097f58b013f0c6468fe99388ed79be2, type: 3}
+    Repeat:
+      Text: Push the joystick on your right controller to the left or to the right.
+      Clip: {fileID: 8300000, guid: 5080770c2e781ed4fb4516995439e7d0, type: 3}
+    TimeoutSeconds: 20
+    GiveUpAfter: 3
+    GiveUp:
+      Text: No problem, you can also just turn your head and body. Let's go on.
+      Clip: {fileID: 8300000, guid: 79f56126757d42c4ba501c8111ea160c, type: 3}
   - Id: select
     Say:
       Text: See the handover sheet on the table? Point at it with your laser and
@@ -71,6 +90,48 @@ MonoBehaviour:
     Repeat:
       Text: Point your laser at the sheet on the table, then pull the trigger.
       Clip: {fileID: 8300000, guid: f4d0c1b57bdaa7a4cb7691865ddd4765, type: 3}
+    TimeoutSeconds: 20
+    GiveUpAfter: 0
+    GiveUp:
+      Text: 
+      Clip: {fileID: 0}
+  - Id: clipboard_page
+    Say:
+      Text: Your clipboard is in your left hand. Everything about your patient is
+        on it. Point your laser at the arrow at the bottom and pull the trigger to
+        turn the page.
+      Clip: {fileID: 8300000, guid: 3788504980b30614cb92baa4a0b61e13, type: 3}
+    WaitFor: 7
+    Hint: Point at the arrow on the clipboard and pull the trigger
+    HintOn: 2
+    Button: 2
+    Done:
+      Text: Good. Read it before you go in.
+      Clip: {fileID: 8300000, guid: 4a73205073b3f33459734972e7f814fa, type: 3}
+    Repeat:
+      Text: Point your laser at the little arrow at the bottom of your clipboard,
+        then pull the trigger.
+      Clip: {fileID: 8300000, guid: 6a39594f8c1ed30459e23c2f3f02c352, type: 3}
+    TimeoutSeconds: 20
+    GiveUpAfter: 0
+    GiveUp:
+      Text: 
+      Clip: {fileID: 0}
+  - Id: clipboard_x
+    Say:
+      Text: 'When you need your hands free, press X on your left controller to put
+        the clipboard away. Press X again to take it back. Try it: X, and X again.'
+      Clip: {fileID: 8300000, guid: 7fd13060ad8fdf242a133bb3350321ad, type: 3}
+    WaitFor: 8
+    Hint: 'X: put the clipboard away, X again: take it back'
+    HintOn: 1
+    Button: 4
+    Done:
+      Text: Perfect.
+      Clip: {fileID: 8300000, guid: 4fd23f9ab2cbcaa4fa563f05a46667e7, type: 3}
+    Repeat:
+      Text: Press the X button on your left controller, and then press it once more.
+      Clip: {fileID: 8300000, guid: e56cc082a891ad048a9b1b11e050ca81, type: 3}
     TimeoutSeconds: 20
     GiveUpAfter: 0
     GiveUp:

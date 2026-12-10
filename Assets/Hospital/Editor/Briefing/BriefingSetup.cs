@@ -156,6 +156,7 @@ namespace ProCommVR.Hospital.Briefing.Editor
             Set(director, "_case", Object.FindAnyObjectByType<ScenarioBriefing>(FindObjectsInactive.Include));
             Set(director, "_npc", npc);
             Set(director, "_sheet", sheet);
+            Set(director, "_clipboard", Object.FindAnyObjectByType<ProCommVR.Testing.DevClipboard>(FindObjectsInactive.Include));
             Set(director, "_subtitlePanel", panel);
             Set(director, "_subtitle", subtitle);
             Set(director, "_hintBelow", hintBelow);
