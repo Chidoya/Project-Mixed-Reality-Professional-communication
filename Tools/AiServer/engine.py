@@ -414,12 +414,13 @@ SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bMrs
 REPEAT_THRESHOLD = 0.8  # similarity above this = a repeated line
 
 # Words that carry a time, a number or a day: the actor may only use them if they are in its facts or the
-# nurse said them ("one" is left out: "no one", "one more test").
+# nurse said them ("one" is left out: "no one", "one more test"). Vague words that promise nothing ("today",
+# "tonight", "a long week", "half the time") are allowed: refusing them made most natural replies a fallback line.
 _NUMBER_WORDS = {"two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-                 "fifteen", "twenty", "thirty", "forty", "fifty", "sixty", "hundred", "half", "quarter",
+                 "fifteen", "twenty", "thirty", "forty", "fifty", "sixty", "hundred", "quarter",
                  "noon", "midnight", "o'clock"}
-_DAY_WORDS = {"today", "tomorrow", "tonight", "yesterday", "monday", "tuesday", "wednesday", "thursday",
-              "friday", "saturday", "sunday", "weekend", "week", "weeks", "month", "months"}
+_DAY_WORDS = {"tomorrow", "yesterday", "monday", "tuesday", "wednesday", "thursday",
+              "friday", "saturday", "sunday", "weekend", "month", "months"}
 
 
 def _time_tokens(text: str) -> set[str]:
@@ -431,7 +432,12 @@ def _time_tokens(text: str) -> set[str]:
 _NOT_NAMES = {"I", "I'm", "I'll", "I've", "I'd", "Mr", "Mrs", "Ms", "Dr", "Doctor", "Nurse", "Sir", "Ma'am", "Madam",
               "God", "Oh", "OK", "Okay", "Yes", "No", "Please", "Thank", "Thanks", "Sorry", "Hello", "Hi", "Well",
               "So", "But", "And", "Or", "X", "HIV", "OR", "ICU", "ER", "Monday", "Tuesday", "Wednesday",
-              "Thursday", "Friday", "Saturday", "Sunday", "English", "Christmas"}
+              "Thursday", "Friday", "Saturday", "Sunday", "English", "Christmas",
+              # spoken openers before a comma ("Look, I just want to go home") are not a name for the nurse
+              "Look", "Listen", "Yeah", "Yep", "Yup", "Nah", "Nope", "Honestly", "Maybe", "Perhaps", "Fine", "Right",
+              "Sure", "Alright", "Really", "Seriously", "Anyway", "Actually", "Frankly", "Hm", "Hmm", "Mm", "Ugh",
+              "Huh", "Ah", "Eh", "Wait", "Hey", "Great", "Good", "Now", "Still", "Whatever", "Besides", "Fair",
+              "True", "Exactly", "Of", "Believe", "Trust", "Come", "See", "Like", "Just", "Kid", "Dear", "Love"}
 
 
 def _name_candidates(text: str) -> list[tuple[str, bool]]:
