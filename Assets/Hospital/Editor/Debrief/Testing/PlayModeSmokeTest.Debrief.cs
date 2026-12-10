@@ -626,12 +626,12 @@ namespace ProCommVR.Editor.Testing
             var openings = new Dictionary<string, string>
             {
                 ["sad"] = "What's the point",
-                ["afraid"] = "something wrong with my leg",
+                ["afraid"] = "something wrong with my knee", // case-facts-fix
                 ["angry"] = "Finally someone",
             };
             var notes = new Dictionary<string, string>
             {
-                ["sad"] = "Refused breakfast",
+                ["sad"] = "Left his dinner untouched", // case-facts-fix: the previous shifts report dinner
                 ["afraid"] = "call bell",
                 ["angry"] = "Snapped at the night nurse",
             };
