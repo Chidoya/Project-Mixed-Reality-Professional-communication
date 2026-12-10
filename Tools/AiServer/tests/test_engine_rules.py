@@ -95,17 +95,23 @@ def main() -> None:
     r = eng.run_turn(s, "Shall I help you sit up a little and get you something to drink?")
     check(r["labels"] == ["motivated_small_step"], f"a small step in bed scores ({r['labels']})")
 
-    # 5. min_turns: B1 needs 3 turns even when the condition is met at once
+    # 5. min_turns (optional, the scenarios use none now): B1 with min_turns 2 waits even when the condition is met
+    b1 = eng.scenario("disappointed_patient").phase("B1_withdrawn")
+    b1["min_turns"] = 2
     s, _ = eng.start_session("disappointed_patient")
     s.anger, s.trust = 40, 60
     llm.next_labels = ["named_emotion"]
     eng.run_turn(s, "I can see how sad you are.")
     check(s.phase == "B1_withdrawn", f"turn 1: still B1 because of min_turns ({s.phase})")
-    eng.run_turn(s, "Mm.")
-    check(s.phase == "B1_withdrawn", f"turn 2: still B1 ({s.phase})")
     llm.next_labels = ["asked_open_question"]
     eng.run_turn(s, "What would help you today?")
-    check(s.phase == "B2_opening_up", f"turn 3: B1 -> B2 ({s.phase})")
+    check(s.phase == "B2_opening_up", f"turn 2: B1 -> B2 ({s.phase})")
+    del b1["min_turns"]
+    s, _ = eng.start_session("disappointed_patient")
+    s.anger, s.trust = 40, 60
+    llm.next_labels = ["named_emotion"]
+    eng.run_turn(s, "I can see how sad you are.")
+    check(s.phase == "B2_opening_up", f"without min_turns: B1 -> B2 in turn 1 when the condition is met ({s.phase})")
 
     # 6. false discharge promise: the meters move, then the scenario ends
     s, _ = eng.start_session("disappointed_patient")
@@ -172,7 +178,7 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     check(op["day"]["room_clues"] == ["tray_pushed_away"] and op["day"]["declines"] == ["give_water"],
           f"clues and declines of the day ({op['day']})")
     check("Max" in sc.labels["helped_with_worry"]["description"], "worry help label describes the dog")
-    check(sc.labels["named_emotion"]["tension"] == -8 and dp.labels["named_emotion"]["tension"] == -6,
+    check(sc.labels["named_emotion"]["tension"] == -10 and dp.labels["named_emotion"]["tension"] == -8,
           "angry: naming the emotion helps more, the plain scenario is unchanged")
     check(any("one vague" in l for l in sc.data["persona"]["description"])
           and not any("Max" in l for l in sc.data["persona"]["description"]),
@@ -324,7 +330,7 @@ def less_scripted_checks(eng: Engine, llm: FakeLlm) -> None:
     """less-scripted-patient: repetition works less, too early does not land, variation, the person of the day."""
     dp = eng.scenario("disappointed_patient")
 
-    # repetition: named_emotion on a sad day -6/+5, then half, then nothing
+    # repetition: named_emotion on a sad day -8/+6, then half, then nothing
     s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker")
     steps = []
     for _ in range(3):
@@ -332,12 +338,12 @@ def less_scripted_checks(eng: Engine, llm: FakeLlm) -> None:
         llm.next_labels = ["named_emotion"]
         r = eng.run_turn(s, "I can see you are sad.")
         steps.append((before[0] - s.anger, s.trust - before[1]))
-    check(steps == [(6, 5), (3, 2), (0, 0)], f"named_emotion 3x: full, half, nothing ({steps})")
+    check(steps == [(8, 6), (4, 3), (0, 0)], f"named_emotion 3x: full, half, nothing ({steps})")
     check(any("trick" in n for n in s.actor_notes), "third time: the actor may say it feels like a trick")
     before = (s.anger, s.trust)
     llm.next_labels = ["asked_open_question"]
     eng.run_turn(s, "What is on your mind today?")
-    check((before[0] - s.anger, s.trust - before[1]) == (5, 5), "another technique still has its full (sad) effect")
+    check((before[0] - s.anger, s.trust - before[1]) == (6, 6), "another technique still has its full (sad) effect")
     before = s.anger
     llm.next_labels = ["dismissive"]
     eng.run_turn(s, "Don't be like that.")
@@ -583,13 +589,13 @@ def reacts_more_checks(eng: Engine, llm: FakeLlm) -> None:
     before = (s.anger, s.trust)
     llm.next_labels = ["named_emotion"]
     r = eng.run_turn(s, "I can see that you are feeling really very sad and quite low today, and I completely understand why that is.")
-    check(r.get("asked_to_repeat") and (before[0] - s.anger, s.trust - before[1]) == (3, 2),
+    check(r.get("asked_to_repeat") and (before[0] - s.anger, s.trust - before[1]) == (4, 3),
           f"farmer: a long sentence is half heard ({before[0] - s.anger}, {s.trust - before[1]})")
     check(any("hard of hearing" in n for n in s.actor_notes), "the actor asks to say it again")
     before = (s.anger, s.trust)
     llm.next_labels = ["asked_open_question"]
     r = eng.run_turn(s, "What is on your mind?")
-    check(not r.get("asked_to_repeat") and before[0] - s.anger == 5, "a short sentence is heard fully")
+    check(not r.get("asked_to_repeat") and before[0] - s.anger == 6, "a short sentence is heard fully")
     meta = eng.meta_for("disappointed_patient", "sad+fine+dog+farmer")
     check("hard of hearing" in meta["chart"]["text"] and meta["day"]["hard_of_hearing"], "the file says he is hard of hearing")
     s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
