@@ -461,7 +461,8 @@ namespace ProCommVR.Hospital.Debrief
         {
             if (!_showConsequence || _consequence == null || _board == null)
                 yield break;
-            yield return _consequence.Show(Data.Outcome(_script.GoodFraction), _script, _board, _doctor, _font);
+            yield return _consequence.Show(Data.Outcome(_script.GoodFraction), _script, _board, _doctor, _font,
+                Data.Consequence, Data.DayReview);
         }
 
         private IEnumerator BoardStep()

@@ -285,8 +285,15 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   minder recept op het klembord, en een persoon van de dag (vijf beroepen). Getest: `test_engine_rules.py`,
   `test_v2_fixes.py` en live `test_conversation_length.py` (Ollama) geslaagd. Geen Unity-code veranderd, niet in Unity
   of op de Quest 3 getest. Teksten door Claude geschreven, na te lezen door de inhoudsexpert.
+- 2026-12-10: Liam, autonome run op `feature/liam/roadmap-run` (vanaf `origin/Liam`, worktree `Project_openspec`, lokaal,
+  niet gepusht): roadmap 6 (`patient-reacts-more`), onderbrekingen en eigen vraag (`patient-interrupts`), tablet en
+  videogesprek (`video-call-tablet`), minder foute labels, nabespreking per dag en in het Engels, beste poging telt
+  (Jalils `AiShift`), gescripte playthroughs en sessieverslag, AI-server stopt mee (`ARCHITECTURE.md` 30-33). Getest:
+  Python-tests, 20 live playthroughs met `qwen3.5:9b`, EditMode 44/44, Play mode smoke tests (ook live met de server);
+  `RunPrototype1` faalt op de naamcheck van het klembord (zie het rapport). Niet op de Quest 3 getest. Alle teksten door
+  Claude geschreven, na te lezen door de inhoudsexpert. Verslag en speltest-checklist: `docs/rapport_2026-12-10.pdf`.
 - 2026-12-10 (Jalil): de LOD-verpleegkundige in zes looks (vrouw en man; jong, volwassen, ouder), commit 2698c75 op
-  `jalil`, niet gepusht (`ARCHITECTURE.md` sectie 31). `Tools/Blender/nurse_lod_variants.py` maakt uit de download
+  `jalil`, niet gepusht (`ARCHITECTURE.md` sectie 39). `Tools/Blender/nurse_lod_variants.py` maakt uit de download
   (`nurse-surgical-rigged/`) per look een FBX met LOD0 17.668, LOD1 7.239 en LOD2 2.730 driehoeken, met texturen op de
   grootte van de download. `NurseLodVariantsSetup` maakt URP Lit-materialen in de specular-workflow (met de specular- en
   glossmaps van de download) en prefabs met een `LODGroup`: wissels op ongeveer 3 m, 8 m en 80 m op de Quest (LOD bias 1;
@@ -342,6 +349,7 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 | 2026-11-30 | Scenario 1 v2 en de nabespreking v2 op branch `debrief_v2`, met `README.md` | Gevraagd door Liam: zijn laatste versie op GitHub, met documentatie |
 | 2026-11-30 | `instructie.md` verwijderd, zonder vervanging (vervangt 2026-10-12) | Jalil vond het geen goede werkwijze |
 | 2026-11-30 | OpenSpec 2.2.0 voor specs en changes, skills per project in de repo | Eén plek die zegt hoe de ervaring werkt, voor beide developers en elke agent |
+| 2026-12-10 | Taalmodel terug naar `qwen3.5:4b` (was `qwen3.5:9b`) | 9b paste niet in 8 GB VRAM naast Unity en antwoordde traag; 4b is ongeveer 3x sneller, iets minder betrouwbaar bij labels (Liam koos snelheid) |
 | 2026-12-10 | Personages met drie LOD's op basis van de download: 17.668 driehoeken tot ongeveer 3 m, 7.239 tot 8 m, 2.730 daarna | Veel NPC's in een scene, van dichtbij de kwaliteit van het origineel (keuze van Jalil) |
 | 2026-12-10 | LOD-verpleegkundigen in URP Lit specular-workflow met de specular- en glossmaps van de download (specular hoogstens 0,3) | De glans van het licht maakt het origineel beter; de eerdere vergelijking rendeerde het origineel zonder spiegeling |
 | 2026-12-10 | Geslacht en leeftijd in het model (Blender); huid, haar en lengte als variatiedata in Unity | Een man en ouderdom vragen een andere vorm en huid; kleur en lengte kunnen zonder nieuw model |

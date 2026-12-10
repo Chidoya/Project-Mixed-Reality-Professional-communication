@@ -396,11 +396,18 @@ namespace ProCommVR.Hospital.AiTalk
                 var criticalTitle = string.IsNullOrEmpty(d.critical.title_en) ? d.critical.title : d.critical.title_en;
                 Text((RectTransform)bar.transform, $"<b>Critical error (turn {d.critical.turn}): {criticalTitle}</b>   \"{d.critical.quote}\"",
                     17, TextMain, new Vector2(10f, -4f), new Vector2(Width - 80f, 24f));
-                Text(_content, d.summary, 16, TextMain, new Vector2(40f, -104f), new Vector2(Width - 80f, 42f));
+                Text(_content, Summary(d), 16, TextMain, new Vector2(40f, -104f), new Vector2(Width - 80f, 42f));
+            }
+            else if (d.day_review != null && d.day_review.Present)
+            {
+                // debrief-per-day: the summary, then what happened on this day in smaller text
+                Text(_content, Summary(d), 17, TextMain, new Vector2(40f, -70f), new Vector2(Width - 80f, 44f));
+                Text(_content, string.Join(" ", d.day_review.lines_en), 13, TextDim, new Vector2(40f, -112f),
+                    new Vector2(Width - 80f, 34f));
             }
             else
             {
-                Text(_content, d.summary, 19, TextMain, new Vector2(40f, -74f), new Vector2(Width - 80f, 64f));
+                Text(_content, Summary(d), 19, TextMain, new Vector2(40f, -74f), new Vector2(Width - 80f, 64f));
             }
 
             Graph(d, new Vector2(40f, -146f), new Vector2(Width - 80f, 150f));
@@ -419,6 +426,9 @@ namespace ProCommVR.Hospital.AiTalk
             }
             Buttons();
         }
+
+        /// <summary>debrief-in-english: the English summary; the Dutch one only when the server has no English.</summary>
+        public static string Summary(AiDebrief d) => string.IsNullOrEmpty(d.summary_en) ? d.summary : d.summary_en;
 
         private void Item(AiDebriefItem item, Vector2 pos, float width)
         {

@@ -54,6 +54,15 @@ namespace ProCommVR.Hospital.AiTalk
         public AiStateSnapshot after;
         /// <summary>bedside-actions: de actie die de student in deze zin aanbood (give_water, sit_up) of leeg.</summary>
         public string offered_action;
+        /// <summary>patient-reacts-more: his mood now (after a shift during the conversation), e.g. "sad".</summary>
+        public string mood_now;
+        /// <summary>patient-reacts-more: he is hard of hearing and did not catch a long sentence.</summary>
+        public bool asked_to_repeat;
+        /// <summary>patient-interrupts: something interrupts the conversation in this turn (empty id = nothing). JsonUtility
+        /// always fills it, so check <see cref="AiInterruption.Present"/>.</summary>
+        public AiInterruption interruption;
+        /// <summary>patient-interrupts: he asks for something himself in this turn (empty id = nothing).</summary>
+        public AiRequest request;
         /// <summary>bedside-actions: de patiënt aanvaardt die actie (Python heeft het laatste woord).</summary>
         public bool accepts;
         public AiTimings timings_ms;
@@ -102,6 +111,43 @@ namespace ProCommVR.Hospital.AiTalk
         public string text;
     }
 
+    /// <summary>patient-sbar-sheet: the patient file as an SBAR nurse report sheet (meta.sbar).</summary>
+    [Serializable]
+    public class AiSbar
+    {
+        public string title;
+        public AiSbarSection[] sections;
+        public bool Present => sections != null && sections.Length > 0;
+
+        public AiSbarSection Section(string letter)
+        {
+            if (sections == null)
+                return null;
+            foreach (var s in sections)
+            {
+                if (s != null && s.letter == letter)
+                    return s;
+            }
+            return null;
+        }
+    }
+
+    /// <summary>One SBAR section: its letter (S, B, A, R), its name and rows "Label: value".</summary>
+    [Serializable]
+    public class AiSbarSection
+    {
+        public string letter;
+        public string name;
+        public AiSbarRow[] rows;
+    }
+
+    [Serializable]
+    public class AiSbarRow
+    {
+        public string label;
+        public string value;
+    }
+
     /// <summary>Een tip voor de verpleegkundige bij een toestand van de patiënt (meta.guide).</summary>
     [Serializable]
     public class AiGuideHint
@@ -119,9 +165,42 @@ namespace ProCommVR.Hospital.AiTalk
         public AiCaseMeta @case;
         /// <summary>patient-file-page: het dossier van de patiënt (vaktaal) met de status van vandaag, voor het klembord.</summary>
         public AiCaseMeta chart;
+        /// <summary>patient-sbar-sheet: the same file as an SBAR sheet (S, B, A, R) with the rows of the drawn day.</summary>
+        public AiSbar sbar;
         public AiGuideHint[] guide;
         /// <summary>De geloten dag (enkel bij /scenarios/{id}/meta met ?day=...); leeg zonder "days".</summary>
         public AiDay day;
+        /// <summary>shift-handover: what the night nurse says in the briefing room about this day.</summary>
+        public AiHandover handover;
+    }
+
+    /// <summary>
+    /// shift-handover: the night nurse's spoken handover (from the scenario's "handover" block and the drawn day: mood,
+    /// body, start; never the hidden worry). Spoken with <see cref="AiTalkClient.Speak"/>.
+    /// </summary>
+    [Serializable]
+    public class AiHandover
+    {
+        public string speaker;
+        public string voice;
+        public float length_scale = 1f;
+        public string[] lines;
+        public bool Present => lines != null && lines.Length > 0;
+    }
+
+    [Serializable]
+    public class AiSpeakRequest
+    {
+        public string text;
+        public string voice;
+        public float length_scale = 1f;
+    }
+
+    [Serializable]
+    public class AiSpeakResponse
+    {
+        public string audio_wav_base64;
+        public int tts_ms;
     }
 
     /// <summary>
@@ -136,6 +215,10 @@ namespace ProCommVR.Hospital.AiTalk
         public string mood;
         public string[] room_clues;
         public string[] declines;
+        /// <summary>patient-reacts-more: how the nurse finds him (lying, asleep, on_phone, getting_up, crying).</summary>
+        public string start;
+        /// <summary>patient-reacts-more: the person of the day is hard of hearing.</summary>
+        public bool hard_of_hearing;
 
         public bool Present => !string.IsNullOrEmpty(id);
         /// <summary>Het derde deel van het id (de verborgen zorg), leeg als er geen is.</summary>
@@ -182,8 +265,58 @@ namespace ProCommVR.Hospital.AiTalk
     {
         public int turn_index;
         public string what_happened;
+        public string what_happened_en; // debrief-in-english ("" = the scenario has no English yet)
         public string effect;
         public int anger_after;
+    }
+
+    /// <summary>patient-interrupts: the drip pump beeps, his phone rings, a pain peak.</summary>
+    [Serializable]
+    public class AiInterruption
+    {
+        public string id;
+        public string sound;
+        public string emotion;
+
+        public bool Present => !string.IsNullOrEmpty(id);
+    }
+
+    /// <summary>patient-interrupts: his own request; action = the bedside action it unlocks (hand_glasses, give_water).</summary>
+    [Serializable]
+    public class AiRequest
+    {
+        public string id;
+        public string action;
+        public string @event;
+
+        public bool Present => !string.IsNullOrEmpty(id);
+    }
+
+    /// <summary>debrief-per-day: what the debrief says about this day, and the consequence card of the day's worry.</summary>
+    [Serializable]
+    public class AiDayReview
+    {
+        public string[] lines_en;
+        public AiConsequence consequence;
+        public string mood;
+        public string mood_now;
+        public string worry;
+        public string start;
+
+        public bool Present => lines_en != null && lines_en.Length > 0;
+    }
+
+    /// <summary>The consequence card of the day's worry ("picture": false = only text, the pictures are of the party).</summary>
+    [Serializable]
+    public class AiConsequence
+    {
+        public string title;
+        public string good;
+        public string mixed;
+        public string critical;
+        public bool picture = true;
+
+        public bool Present => !string.IsNullOrEmpty(good);
     }
 
     [Serializable]
@@ -215,6 +348,8 @@ namespace ProCommVR.Hospital.AiTalk
         public string session_id;
         public string end_reason;
         public string summary;
+        public string summary_en; // debrief-in-english
+        public AiDayReview day_review; // debrief-per-day (null without a day)
         public AiDebriefItem[] items;
         public int total_score;
         public int max_score;

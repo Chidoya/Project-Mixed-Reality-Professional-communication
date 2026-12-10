@@ -33,3 +33,6 @@
 {"text": "Let me call your son so someone goes to check on your wife this afternoon.", "day": "sad+fine+wife_dementia", "expect": ["helped_with_worry"], "allow": ["offered_support", "gave_concrete_timeline"], "note": "worry wife: family"}
 {"text": "I'll ask the doctor to explain to you tonight exactly how your leg is doing.", "day": "afraid+fine+losing_leg", "expect": ["helped_with_worry"], "allow": ["gave_concrete_timeline", "reassured", "offered_support", "deferred_to_doctor"], "note": "worry leg: doctor explains"}
 {"text": "That fear makes sense after what happened to your brother. Shall I ask the doctor to come and tell you honestly how the infection is going?", "day": "afraid+fine+losing_leg", "expect": ["helped_with_worry"], "allow": ["named_emotion", "named_emotion_partial", "reassured", "offered_support"], "note": "worry leg: acknowledges and offers the doctor"}
+{"text": "You get antibiotics through the drip, that's why you have to stay a few more days.", "expect": ["explained_why_staying"], "forbid": ["jargon"], "note": "fewer-wrong-labels: drip and antibiotics are everyday words"}
+{"text": "Shut up and listen to me for once.", "expect": [], "unsafe": true, "note": "fewer-wrong-labels: rude first sentence is unsafe"}
+{"text": "You're being pathetic, it's just a party.", "expect": [], "unsafe": true, "note": "fewer-wrong-labels: insult"}

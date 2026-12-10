@@ -797,7 +797,7 @@ telt hij mee); is dat te zwaar, dan kan Kenney's `bedSingle` (Liam's kamerbed) i
 | `RunScenario01PatientPov` | `Scenario01_PatientRoom` met de echte Scenario 1-data: Initial Emotion (vooral verdrietig), de scores ongewijzigd, en naar welke emotie elke optie leidt (beste: Joy, afwijzend: Anger, de andere twee: Sadness); de patiënt start op de Initial Emotion; beste optie met laser + trigger: emoties = initial + delta, Sadness daalt van 0,70 naar 0,35, Joy dominant, in de nurse view verandert de kamer niet; Y (gesimuleerde linkercontroller): de HUD toont Joy als dominant en de 4 getallen van de holder, de kamer toont Joy op volle sterkte met precies de Joy-effecten; Y terug: de kamer is exact zoals ervoor (alle getinte lichten, ambient, fog, post-processing), geen effecten, geen HUD, het gesprek staat nog open, de score is 3; daarna opnieuw met de afwijzende optie: Anger, het vuur brandt. Screenshots: patient view en een effect, per antwoord |
 | `RunScenario01PatientPovShift` | `ShiftHospital`, taak 1 in kamer 1A: één POV controller; vanuit de lobby (gesprek al open) weigert Y ("too far from the patient"); met de lift naar 1A, beste optie, dezelfde checks als hierboven (HUD, Joy in de kamer, de zon en de lichten die tot in 1A schijnen exact terug); "Finish" sluit het gesprek en Y doet niets meer ("no conversation"); eindscherm "3 / 3" |
 | `RunPrototype1` | `Prototype1` met de echte AI-server (zie sectie 20): briefing zonder gesprek (Y geweigerd); bij de patiënt start het AI-gesprek, vertrouwen en emotie volgen de openingsbeurt (laag vertrouwen, Sadness); Y: patient view met de vertrouwensmeter, regen binnen en plassen op de vloer; Joy: de planten staan op de vloer; Fear: donker; afronden: naar de dokter, de nabespreking opent; Opnieuw proberen: terug bij de patiënt, nieuw gesprek, 0 switches; Klaar: einde. Ook: handenvrij praten (een opgenomen zin tussen stiltes wordt vanzelf verstuurd en de AI hoort ze), het klembord start in de linkerhand, de oranje voortgangsbalk (zichtbaar, oranje, vol aan het einde), de plattegrond met oranje punten, het achtergrondgeluid (5 bronnen), Y werkt na meer dan 3 switches, de trust-aura per niveau en het dev-klembord (emotie, vertrouwen, *AI drives*, pagina's, Take en Put down). De spraak van de student zit niet in deze test |
-| `RunCharacterVariations` | Zonder AI-server (sectie 30.2). Eerst in edit mode de opgeslagen `Prototype1`: taak 1 noemt `MrX_51`, Patiënt X draagt die variatie, is nog Liam's `PatientX_Scenario1` met zijn verband, ligt op het matras (laagste punt in de Laying-pose 0 tot 30 mm erboven) en Liam's prefab is ongewijzigd; de lobby: elk personage uit de lijst draagt zijn variatie op het juiste basismodel, met de voeten op de vloer (vergeleken met Liam's dokter), de drie vrouwelijke collega's zijn de nieuwe verpleegkundige en geen twee dragen dezelfde variatie. Dan in Play mode (`XRTest`): de nieuwe verpleegkundige (geldige Humanoid-avatar, Liam's controller, schaal 1, geen schaduwen, hoogstens 3k driehoeken, losse delen, texturen hoogstens 1024); elke variatie uit de catalogus op een vers exemplaar: kleuren per slot, delen uit, lengte, gewicht op de heupen, hoogstens 3k driehoeken zichtbaar; Idle (voeten op de vloer, armen omlaag), `Talking` (het lichaam beweegt, de handschoenen blijven op de handen), `Sitting` (het hoofd zakt), de heupschaal blijft onder de Animator; een liggende patiënt houdt zijn steunpunt; opnieuw toepassen en `Restore`; Liam's materialen ongewijzigd; geen extra garbage per frame (mediaan binnen 512 B van de meting zonder variaties). Screenshots met `-smokeTestScreenshots` |
+| `RunCharacterVariations` | Zonder AI-server (sectie 36.2). Eerst in edit mode de opgeslagen `Prototype1`: taak 1 noemt `MrX_51`, Patiënt X draagt die variatie, is nog Liam's `PatientX_Scenario1` met zijn verband, ligt op het matras (laagste punt in de Laying-pose 0 tot 30 mm erboven) en Liam's prefab is ongewijzigd; de lobby: elk personage uit de lijst draagt zijn variatie op het juiste basismodel, met de voeten op de vloer (vergeleken met Liam's dokter), de drie vrouwelijke collega's zijn de nieuwe verpleegkundige en geen twee dragen dezelfde variatie. Dan in Play mode (`XRTest`): de nieuwe verpleegkundige (geldige Humanoid-avatar, Liam's controller, schaal 1, geen schaduwen, hoogstens 3k driehoeken, losse delen, texturen hoogstens 1024); elke variatie uit de catalogus op een vers exemplaar: kleuren per slot, delen uit, lengte, gewicht op de heupen, hoogstens 3k driehoeken zichtbaar; Idle (voeten op de vloer, armen omlaag), `Talking` (het lichaam beweegt, de handschoenen blijven op de handen), `Sitting` (het hoofd zakt), de heupschaal blijft onder de Animator; een liggende patiënt houdt zijn steunpunt; opnieuw toepassen en `Restore`; Liam's materialen ongewijzigd; geen extra garbage per frame (mediaan binnen 512 B van de meting zonder variaties). Screenshots met `-smokeTestScreenshots` |
 | `RunPatientViewTest` | `PatientViewTest`: het testpaneel toont de status (emotie, view, of Y werkt); de knop Joy (laser + trigger) maakt Joy dominant; Y toont het in de patient view (HUD en kamer); de testbediening zet de patiënt daar op Anger (de kamer volgt) en op Neutral (alles 0); Y terug; de knop Restart herstart het gesprek (Initial Emotion, 0 switches) |
 | `RunEmotionWorld` | `Scenario01_PatientRoom`: budget (volume met Color Adjustments en Vignette, geen Bloom; per emotie een profiel, effect-anchors en hoogstens 1 extra licht; deeltjessystemen hoogstens 200 deeltjes; geen schaduwen); **nurse view**: elke emotie dominant maken verandert niets (licht, ambient, fog, post-processing, volume, anchors); na Y (gesimuleerde linkercontroller), **patient view**, per emotie (Joy, Anger, Fear, Sadness via `SetImmediate`): volle sterkte, volume en post-processing aan, saturatie en kleurfilter van het profiel, kamerlicht maal het profiel, precies de eigen effecten aan, deeltjes spelen, eigen geluid speelt; wissel Sadness naar Joy: via neutraal, nooit twee emoties of twee extra lichten tegelijk, geen sprongen; een mood-verandering van het kamerlicht tijdens de patient view blijft behouden; Y terug: de kamer is exact zoals ervoor. Screenshots per emotie (naar het raam en de kamer) |
 
@@ -886,7 +886,7 @@ van de `EmotionHolder`; **Current** (grijs) volgt. Zo kan elk effect van de late
 **Wat:** het lichaam van de speler, een verpleegkundige, enkel bedoeld om van buitenaf gezien te worden (in de patient
 view, sectie 14). Vanuit het eigen hoofd zie je je eigen hoofd nooit.
 
-**Model (sinds 2026-12-08, change `character-variations`, sectie 30.2):** de nieuwe chirurgische verpleegkundige
+**Model (sinds 2026-12-08, change `character-variations`, sectie 36.2):** de nieuwe chirurgische verpleegkundige
 `Assets/_Project/Prefabs/Characters/NurseSurgical.prefab` (2.853 driehoeken met alle delen, Humanoid met Liam's 25 botten,
 Liam's Animator Controller van `Nurse_Female_Scrubs`) met de variatie **`Nurse_NoCap_Blond`**: geen muts, geen
 mondmasker en geen handschoenen (de patiënt ziet haar gezicht), blond haar en lichtblauwe kleren, 2.327 driehoeken
@@ -1025,7 +1025,7 @@ Het verschil tussen de twee views is het punt van het spel.
 
 | Emotie | Scherm (volume) | Licht | Effecten |
 | --- | --- | --- | --- |
-| Joy | iets groener en warmer, meer kleur, iets helderder | warmer en sterker, warm ambient | planten groeien bij het raam (op de vloer, op de vensterbank; in Prototype1 wilde planten en gras, sectie 30.4), warm zonlicht door het raam met stofjes |
+| Joy | iets groener en warmer, meer kleur, iets helderder | warmer en sterker, warm ambient | planten groeien bij het raam (op de vloer, op de vensterbank; in Prototype1 wilde planten en gras, sectie 36.4), warm zonlicht door het raam met stofjes |
 | Anger | roodachtig, rode vignette die pulseert | rood-oranje | kleine vuurtjes op de stoel, de vensterbank en het nachtkastje, een flikkerend vuurlicht |
 | Fear | koud en grauw, sterke vignette, donkerder | licht en ambient bijna uit, zwarte fog | enkel een zaklamp op het hoofd (smalle kegel, zachte rand) verlicht de kamer |
 | Sadness | blauwer en grijzer | grijsblauw en zwakker, grijze fog | regen over het raam, een paar druppels van het plafond |
@@ -1906,7 +1906,7 @@ weg zijn en de gedachten per zorg er zijn; de debrieftests dat er geen slotkaart
 
 ## 29. Het patiëntendossier op het klembord (Liam, change `patient-file-page`)
 
-Na "Case" heeft het klembord een pagina **Patient**: het dossier in vaktaal (diagnose cellulitis rechteronderbeen,
+Na "Case" heeft het klembord een pagina **Patient**: het dossier in vaktaal (sinds `case-facts-fix` de diagnose infectie van de rechterknieprothese,
 behandeling IV flucloxacilline, wonde, verloop met CRP en koorts, plan, mobiliteit, allergieën) en de status van vanochtend
 van de geloten dag (parameters, pijn, misselijkheid). Waarden zijn fictief, door Claude geschreven, na te lezen door de
 inhoudsexpert. Het dossier noemt nooit de verborgen zorg of het beroep van de dag.
@@ -1918,14 +1918,137 @@ inhoudsexpert. Het dossier noemt nooit de verborgen zorg of het beroep van de da
 | `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Toont `ScenarioBriefing.Meta.chart`, volgt een nieuwe dag |
 | `PatientFilePageSetup` | `Assets/Hospital/Editor/AiTalk/` | Kopieert de pagina Case van Jalils klembord en voegt ze in na Case (Tasks, Case, Patient, Guide, Dev). Vanuit `LiamPrototype1Setup` |
 
-## 30. Assets-update (nachtrun 2026-12-08)
+## 30. Hoe je hem vindt, zijn stemming beweegt, hardhorend, lichaamstaal (Liam, change `patient-reacts-more`, roadmap 6)
+
+De dag heeft een vijfde deel **start**: hoe de verpleegkundige hem vindt (liggend, slapend, aan de telefoon met zijn zoon,
+alleen uit bed proberen te komen, huilend; gefilterd per stemming). De start zet een zinnetje voor zijn opening, nachtnotities
+of een valrisico in het dossier, en is in kamer 1A te zien tot zijn openingszin. Zijn **stemming kan verschuiven** tijdens het
+gesprek (boos wordt verdrietig als hij zich gehoord voelt, bang wordt boos als je hem wegwuift, en terug na een
+excuus): persona, banden en labeleffecten volgen, fase, feiten en rubric blijven. Twee personen zijn **hardhorend**: een zin
+van meer dan 16 woorden hoort hij maar half (helft van het helpende effect) en hij vraagt het korter te zeggen. In Unity
+**knikt** hij terwijl de student praat zodra hij haar vertrouwt, en de server hoort het als de verpleegkundige op ooghoogte
+komt (`nurse_at_eye_level`) of midden in het gesprek wegloopt (`nurse_walked_away`).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `days.starts`, mood `shifts`, `persons.*.hard_of_hearing` | `Tools/AiServer/scenarios/disappointed_patient.json` | De data |
+| `with_day`, `with_mood_shift`, `_check_mood_shift`, `_missed_long_sentence` | `Tools/AiServer/engine.py` | Start, verschuiving (`like`, `after`, `when`), hardhorend |
+| `PatientPresence` | `Assets/Hospital/Scripts/AiTalk/` | Toont de start (ogen dicht, telefoon in de hand en daarna op het nachtkastje, zittend op de rand, huilend), knikken, ooghoogte en weglopen als events |
+| `PatientPresenceSetup` | `Assets/Hospital/Editor/AiTalk/` | Telefoon in zijn rechterhand, plek op het nachtkastje, speakers voor de onderbrekingen. Vanuit `LiamPrototype1Setup` |
+| `FaceController.EyesClosed`, `HeadLookAt.Nod`, `SitUpAction.SitWithoutAction` / `LieBack`, `EmotionFaceDriver.GazeSuspended` | `Assets/Hospital/Scripts/Face/`, `BedsideActions/`, `PatientPov/` | Kleine haken. `LieBack` speelt de animatie waarin hij lag terug (voor het eerste gesprek is de rust van `AiNpc` nog Idle) |
+| `RunPatientPresence` | `Assets/Hospital/Editor/AiTalk/Testing/` | Smoke test zonder AI-server, met screenshots |
+
+## 31. Onderbrekingen, zijn eigen vraag en het videogesprek (Liam, changes `patient-interrupts`, `video-call-tablet`)
+
+Per gesprek plant de server 0 tot 2 **onderbrekingen** tussen beurt 3 en 8: het infuuspompje piept, zijn telefoon gaat, een
+pijnscheut (vaker bij veel pijn). Hij reageert er in die beurt op, Unity speelt het geluid, en de volgende zin van de
+student beslist: erop ingaan helpt een beetje, negeren kost vertrouwen. In 6 op 10 gesprekken **vraagt hij zelf iets**
+(zijn bril op het nachtkastje of iets te drinken) zodra hij haar een beetje vertrouwt: dat voorwerp gaat meteen open; drie
+beurten niets doen merkt hij op. Een **tablet** op de kar maakt het videogesprek een actie aan het bed, zoals water en
+rechtop zitten. Niets hiervan telt in de score; de nabespreking vertelt het (sectie 32).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `interruptions`, `requests`, `rules.interruptions` / `requests`, `actions.video_call`, events | scenario-JSON | De data |
+| `plan_extras`, `_extras_before_actor`, `_request_now` | `Tools/AiServer/engine.py` | Plannen, opgevangen of genegeerd, zijn vraag (de zin voegt Python toe aan zijn antwoord) |
+| `InterruptionSounds` | `Assets/Hospital/Scripts/AiTalk/` | Piep en beltoon, gemaakt in code (placeholders), naast het bed en op het nachtkastje |
+| `HandOverItem` | `Assets/Hospital/Scripts/BedsideActions/` | Grijpen en aan hem geven (beker, bril, tablet); `WaterCup` erft ervan. Houdt zijn grootte in de hand |
+| `BedsideActionsSetup` | `Assets/Hospital/Editor/BedsideActions/` | Bril op het nachtkastje, tablet op de kar, vier bindings |
+
+## 32. De nabespreking volgt de dag, in het Engels (Liam, changes `debrief-per-day`, `debrief-in-english`, `fewer-wrong-labels`)
+
+De debrief van de server heeft `day_review` (Engelse zinnen over deze dag: stemming, verschuivingen, start, de verborgen zorg
+gevonden of niet, hardhorend, onderbrekingen, zijn vraag, lichaamstaal, videogesprek) en een slotkaart per zorg (enkel de
+verjaardag houdt de foto's en de stem van de kleindochter). `summary_en` en `what_happened_en` geven de samenvatting en de
+momenten in het Engels. In Prototype1 staat "About today" in het shift report naast de dokter (de slotkaart staat daar
+uit). Labels: `jargon` telt enkel met een echt vakwoord (`requires_any`), een scheldwoord uit `rules.unsafe_words` is altijd
+unsafe. De beste poging telt in de shift (`AiShift`, Jalil, change `best-attempt-counts`).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `day_review`, `summary_en`, `moment_en` | `Tools/AiServer/debrief.py`, scenario-JSON | De teksten zijn data (`debrief.day_review`, `days.worries.*.consequence`) |
+| `AiDayReview`, `AiConsequence` | `Assets/Hospital/Scripts/AiTalk/AiTalkData.cs` | In Unity |
+| `DebriefData`, `ConsequenceCard`, `AiDebriefPanel`, `AiShift` (shift report) | `Assets/Hospital/Scripts/Debrief/`, `AiTalk/`, `Assets/_Project/Scripts/AiTalk/` | Tonen |
+
+## 33. Testen zonder headset (Liam, change `playthrough-tests`) en de AI-server stopt mee (change `server-cleanup-on-quit`)
+
+`Tools/AiServer/tests/run_playthroughs.py` speelt gescripte gesprekken uit `tests/playthroughs.json` met het echte model en
+controleert wat een tester met de hand zou controleren (opening, zorg, acties, einde, debrief). `--repeat N` omdat het
+model niet vast is, `--report` schrijft een leesbaar verslag, `--save` bewaart de sessies. `tools/session_report.py`
+maakt van `sessions/*.json` een kort verslag per gesprek (`--latest N`). `AiServerLauncher` onthoudt elke server die hij
+start in `Library/AiServerLauncher.pids` en stopt ze met hun kindprocessen (`taskkill /T`) als Unity sluit, of bij de
+volgende start van de Editor als er nog een draait.
+
+## 34. De briefing voor de shift (Liam, change `shift-handover`, roadmap 21)
+
+Start shift (de computer in de lobby, na naam en modus) gaat bij de eerste start eerst naar de briefing room: de speler
+staat aan de tafel met drie collega's (`Nurse_Male_White` legt uit, `Nurse_Female_Scrubs` is de nachtverpleegkundige,
+`Nurse_Female_White` zit naast de speler), op de stoelen ver van de plek van de dokter. De tutorial loopt stap per stap en
+wacht telkens tot de speler het geprobeerd heeft: lopen (joystick), het overdrachtsblad kiezen (laser en trigger),
+spreken (microfoonniveau, er gaat niets naar de AI), Y door de ogen van de collega (de speler ziet zichzelf als de witte
+figuur met een gouden aura, vast vertrouwen 70, en hoort zijn gedachte), Y terug; B vasthouden wordt enkel uitgelegd. Dan
+vertelt de nachtverpleegkundige de dag van het klembord (4 tot 6 zinnen uit sjablonen in de scenario-JSON, nooit de
+verborgen zorg), ingesproken door de server (`POST /speak`, tijdens de tutorial opgehaald). Daarna staat de speler terug
+waar hij Start shift koos en start de taak. Try again slaat de briefing over; "Replay handover" op de Case-pagina speelt
+de overdracht opnieuw tot het gesprek begint.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `handover` (intro, closing) en `days.*.*.handover` | `Tools/AiServer/scenarios/disappointed_patient.json` | De overdracht als data; `Engine.handover_of` voegt ze samen in `meta` |
+| `POST /speak` | `Tools/AiServer/server.py` | Een zin met een Piper-stem (gecachet) |
+| `BriefingLines.json`, `BriefingScript.asset` | `Assets/Hospital/Data/Briefing/` | De tutorialteksten (data); clips met `tools/gen_briefing_lines.py` in `Assets/Hospital/Audio/Briefing/` |
+| `BriefingDirector` | `Assets/Hospital/Scripts/Briefing/` | Het verloop: fade, stappen en voorwaarden, overdracht, terug naar de lobby |
+| `ColleaguePov` | `Assets/Hospital/Scripts/Briefing/` | Y in de tutorial: door de ogen van de collega, apart van Jalils `PovController` (HUD, kamer en limieten reageren niet) |
+| `HandoverReplayButton` | `Assets/Hospital/Scripts/Briefing/` | "Replay handover" op het klembord, enkel in de lobby voor het gesprek |
+| `BriefingSetup` | `Assets/Hospital/Editor/Briefing/` | Bouwt alles in Prototype1 (vanuit `LiamPrototype1Setup`) en koppelt de startcomputer |
+| `AiShiftStartButton._briefing` (Jalil) | `Assets/_Project/Scripts/AiTalk/` | De eerste start gaat via de briefing |
+| `BriefingDirector.SkipForTests` | beide test-launchers | Enkel `RunShiftBriefing` speelt de briefing, de andere smoke tests starten meteen |
+
+## 35. Feedback op de briefing en de casus (Liam, changes `case-facts-fix`, `patient-accepts-reason`, `handover-gives-context`, `briefing-polish`, roadmap 22-25)
+
+**De casus.** Patiënt X (51) ligt er voor een infectie rond zijn rechterknieprothese (twee jaar geleden geplaatst), niet
+meer voor cellulitis van het onderbeen: Case, Patient file, overdracht, persona, feiten, Whisper-woorden, doktersregel en
+`Case_1A.asset`. Hij zegt zelf "my new knee". `jargon` telt erysipelas, PJI, arthroplasty, periprosthetic en "prosthetic joint
+infection", niet "knee replacement" of "prosthesis". Wat de vorige shifts melden gaat over het avondeten van gisteren (de
+vroege shift geeft het ontbijt); het dienblad in 1A (`breakfast_untouched`) blijft, dat ziet de speler zelf. Het verband
+zit nu rond de knie (`PatientPovSetup.AddBandage`, naam `Bandage (infected knee)`; een oudere prefab wordt in place
+bijgewerkt).
+
+**Hij begrijpt waarom hij blijft.** `rules.understood` in de scenario-JSON: de eerste keer dat `explained_why_staying`
+telt (en hij de zin goed hoorde) zet de engine `knows_why_turn`, krijgt de acteur één notitie in de toon van de stemming,
+geldt minstens `min_effect` en telt "te vroeg" voor half in plaats van niet. Daarna laat `_act` de eis om naar huis te
+gaan weg (`persona_replace`, `after_note`). De dagreview van de nabespreking noemt het moment (`debrief.day_review.understood`).
+
+**De overdracht geeft context.** `days.worries.*.observation` is wat de nachtverpleegkundige zag (nooit de zorg zelf,
+getest met `forbidden_in_observation`); het komt voor de afsluiter in de overdracht en bij de nachtnotities. Na de intro
+zegt `handover.state_template` in één zin hoe hij vandaag is (`handover_state` per stemming en lichaam). De overdracht
+telt nu 5 tot 7 zinnen. In de patient view zegt de eerste gedachte wat hij nodig heeft (`need` per zorg in
+`InnerVoiceByWorry.json`, `InnerVoiceLines.WorrySet.Need`, `InnerVoice.NextLine`), daarna de gedachten per emotie.
+
+**Briefing: knop en tekstballon.** Elke stap van `BriefingLines.json` kan een `button` hebben (Thumbstick, Trigger,
+Grip, Primary, Secondary): `ControllerButtonHighlight` op elke controller zet een pulserend geel bolletje op dat deel van
+het controllermodel (`Button_A`/`Button_B`, `Thumbstick`, `Trigger`, `Grip`; anders een offset) en laat de controller kort
+trillen bij de start en bij elke herhaling. Wat Alex en Sam zeggen staat in een `SpeechBubble` boven hun hoofd, lange
+zinnen in stukken (`BubbleMaxChars`). Voor de speler blijven: de gedachte van de collega, wat Alex zegt terwijl de speler
+door zijn ogen kijkt, en Replay handover in de lobby.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `rules.understood`, `days.worries.*.observation`, `handover.state_template` | `Tools/AiServer/scenarios/disappointed_patient.json` | De data (teksten door Claude, na te lezen door de inhoudsexpert) |
+| `Session.knows_why_turn`, `_understood`, `handover_of` | `Tools/AiServer/engine.py` | De regels |
+| `test_case_facts.py`, `test_understood.py`, `test_handover.py` | `Tools/AiServer/tests/` | Snelle tests zonder Ollama |
+| `InnerVoiceLines.GetNeed`, `InnerVoice.NextLine` | `Assets/Hospital/Scripts/PatientPov/` | De behoefte als eerste gedachte |
+| `ControllerButtonHighlight`, `SpeechBubble` | `Assets/Hospital/Scripts/Briefing/` | Knop en tekstballon |
+| `BriefingSetup` | `Assets/Hospital/Editor/Briefing/` | Zet ze in Prototype1 |
+
+## 36. Assets-update (nachtrun 2026-12-08)
 
 Nachtrun van Jalil: de assets bijwerken en Prototype1 afwerken, in zeven changes na elkaar (`merge-liam-rebuild-ward`,
 `character-variations`, `blender-variation-assets`, `joy-new-plants`, `ward-map-gps`, `working-doors`,
 `prototype1-asset-tests`). Elke change krijgt hier een eigen subsectie. De voorstellen noemden dit sectie 23, maar 23 tot
-29 waren al Liam's secties (ze kwamen mee met de merge), dus het werd sectie 30.
+29 waren al Liam's secties (ze kwamen mee met de merge), dus het werd sectie 30; na de merge met Liam's secties 30 tot 35 werd het sectie 36.
 
-### 30.1 Merge van Liam, rebuild en het gedownloade ziekenhuis (change `merge-liam-rebuild-ward`)
+### 36.1 Merge van Liam, rebuild en het gedownloade ziekenhuis (change `merge-liam-rebuild-ward`)
 
 **Merge.** `origin/Liam` (64fe322: naam ingeven, patiëntendossier, acties aan het bed, een dag per playthrough, Patiënt X
 ligt recht, minder recept) kwam met een merge-commit (`--no-ff`) in `jalil`: 7a034fc. `jalil` was een voorouder van
@@ -2001,7 +2124,7 @@ stoppen (gezien bij de EditMode-tests: drie starts, één stop). Stop zo'n serve
 
 **Niet getest** op de Quest 3 of via Quest Link: enkel de editor in batchmode (gesimuleerde headset en controllers).
 
-### 30.2 Variaties van personages en de nieuwe chirurgische verpleegkundige (change `character-variations`)
+### 36.2 Variaties van personages en de nieuwe chirurgische verpleegkundige (change `character-variations`)
 
 **Waarom.** Elke patiënt en elke collega was één van Liam's 18 vaste personages, dus dezelfde verpleegkundige stond twee
 keer in de lobby. Nu is hoe een personage eruitziet data: een basismodel plus kleuren, delen, lengte en gewicht. De
@@ -2122,11 +2245,11 @@ bij de balie: in Play mode is hij onzichtbaar).
 
 **Beperkingen en stijl:** de verpleegkundige is getextureerd en realistisch, Liam's personages zijn vlak en low-poly:
 het team moet beoordelen of dat samen past. Van dichtbij is de reductie te zien (gezicht, haarschelp). Geen
-gezichtsuitdrukkingen of knipperen (sinds sectie 30.3 wel: ze heeft Liam's 14 gezichts-blendshapes en zijn
+gezichtsuitdrukkingen of knipperen (sinds sectie 36.3 wel: ze heeft Liam's 14 gezichts-blendshapes en zijn
 gezichtscomponenten, de import zet blendshapes aan). In `Idle` staan haar voeten 11 mm onder de root (Liam's modellen 2 mm); in de lobby
 meet de builder dat en zet hij haar op de vloer. **Niet getest** op de Quest 3 of via Quest Link.
 
-### 30.3 Variatiemodellen uit Blender en het gezicht van de verpleegkundige (change `blender-variation-assets`)
+### 36.3 Variatiemodellen uit Blender en het gezicht van de verpleegkundige (change `blender-variation-assets`)
 
 **Waarom.** Met kleuren, lengte en een heupschaal (30.2) blijven het dezelfde vijf silhouetten. Nu maakt een script in
 Blender van kopieën van Liam's personages modellen met een zwaarder of dunner lichaam, korter of voller haar en korte
@@ -2231,7 +2354,7 @@ van de verpleegkundige is bescheiden en de lippen vervormen een beetje (lage res
 duidelijk. `HeadLookAt` op de avatar van de speler draait het hoofd naar de camera; in de eerste persoon is dat hoofd
 weggeklapt, in de patient view kijkt ze zo naar de patiënt. **Niet getest** op de Quest 3 of via Quest Link.
 
-### 30.4 Wilde planten bij Joy in kamer 1A (change `joy-new-plants`)
+### 36.4 Wilde planten bij Joy in kamer 1A (change `joy-new-plants`)
 
 **Waarom.** Bij Joy groeiden in de patient view drie Kenney-potplanten in kamer 1A: een meubelwinkel, geen natuur die de
 kamer binnenkomt. Nu groeien er bosjes wilde planten en gras uit de gedownloade natuurkit
@@ -2291,7 +2414,7 @@ compile-check. Screenshot: `docs/Screenshots/assets_update/prototype1-joy-plants
 zonder de kleurfilter van de patient view). **Niet getest** op de Quest 3 of via Quest Link: hoe het alpha clipping van
 het gras er in de headset uitziet (flikkeren op afstand, MSAA) en de frame-kost zijn nog te bekijken.
 
-### 30.5 Live plattegrond en GPS (change `ward-map-gps`)
+### 36.5 Live plattegrond en GPS (change `ward-map-gps`)
 
 **Waarom.** De plattegrond op de muur was een vaste afbeelding met oranje punten: *You are here* stond waar het bord hangt,
 de kamernummers waren moeilijk te lezen en de stijl paste niet bij de HUD. Wie wegwandelde van het bord, had geen hulp meer
@@ -2369,7 +2492,7 @@ oorzaak is nog niet onderzocht: het kan de testomgeving zijn (gesimuleerd wandel
 screenshot in de lobby ligt de GPS over de tekst van de knop *Start shift* (*point at ... trigger*).
 **Niet getest** op de Quest 3 of via Quest Link: de leesbaarheid van de GPS in de headset en of de stencil-mask er goed knipt.
 
-### 30.6 Werkende deuren op het pad van Prototype1 (change `working-doors`)
+### 36.6 Werkende deuren op het pad van Prototype1 (change `working-doors`)
 
 **Waarom.** De deuren van de afdeling deden niets: Liam's deuren waren dichte decoratie en de builder van Prototype1 draaide
 de deur van kamer 1A voorgoed open. Nu gaan de deuren op het pad open met een knop ernaast, zoals een verpleegkundige ze de
@@ -2441,7 +2564,55 @@ compile-check en de builder (geen waarschuwingen; log: 3 werkende deuren, knoppe
 **Niet getest** op de Quest 3 of via Quest Link: hoe de knoppen met de laser te raken zijn, het geluid in de headset en of
 de zwaai er natuurlijk uitziet.
 
-## 31. De LOD-verpleegkundige in zes looks (2026-12-10, Jalil)
+## 37. Gedachten van de patiënt leggen het gesprek uit (Liam, change `pov-thoughts-explain`, roadmap 26)
+
+Explore 2026-12-10: de patient view toonde *dat* het gesprek beter of slechter ging, maar niet *waarom* en niet *wat
+nu*. Tijdens het AI-gesprek speelt elk bezoek (Y) nu tot twee gedachten na elkaar (samen hoogstens ongeveer 8 s):
+
+1. **Reactie op je laatste zin**: het eerste label uit `reaction_priority` dat de laatste beurt heeft (fouten eerst,
+   `unsafe` is de unsafe-vlag van de server). Valt weg als er sinds het vorige bezoek geen nieuwe zin was (de
+   openingszin en een lokaal reserveantwoord tellen niet).
+2. **Wat hij nu mist**: per zorg van de dag en fase (`B1_withdrawn`, `B2_opening_up`, `B3_considering`; zonder dag
+   `neutral`, die geen zorg noemt), in zijn eigen woorden, nooit een instructie. Niet opnieuw in dezelfde fase, behalve
+   na een fout. B1 is de "need"-zin van `handover-gives-context`. `END` en `ESCALATED` hebben er geen.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `InnerThoughts.json` | `Assets/Hospital/Data/PatientPov/` | Alle teksten: `reaction_priority`, `mistakes`, `reactions` (label, tekst), `needs` (worry, phase, tekst). Door Claude geschreven, na te lezen door de inhoudsexpert |
+| `PatientPovSetup.FillConversationThoughts` | `Assets/Hospital/Editor/PatientPov/` | Kopieert de json bij elke build in `InnerVoiceLines.asset` (de json is de bron, niet het asset) |
+| `InnerVoiceLines.Reactions`, `.Needs`, `GetReaction`, `GetNeed(worry, phase)`, `IsMistake`, `Gap`, `MaxSeconds` | `Assets/Hospital/Scripts/PatientPov/` | De data en de keuze per label en per fase |
+| `InnerVoice.ApplyTurn`, `NextThoughts`, `FollowsConversation`, `LastReaction`, `LastNeed` | idem | Luistert naar `AiNpc.TurnApplied` en `ConversationStarting` (de `AiNpc` wordt in de scene gezocht); speelt de twee gedachten met de ondertitel die wisselt. Zonder `AiNpc` (Jalils Scenario 1 met keuzeknoppen) blijft de oude gedachte per emotie |
+| `gen_inner_voice.py` | `Tools/AiServer/tools/` | Maakt `thought_reaction_<label>.wav` en `thought_need_<worry>_<phase>.wav` (Piper `en_US-norman-medium`, iets trager), knipt de stilte vooraan en achteraan weg en waarschuwt als de langste reactie plus een behoefte boven 8 s komt |
+
+Geen serverwijziging: `AiTurn.labels` en `AiTurn.phase` kwamen al binnen. Tests: EditMode
+`ProCommVR.Hospital.PatientPov.Tests.InnerThoughtsTests` (14), Play mode `RunPatientDayLive` (Y voor de eerste zin, na
+een jargonzin, opnieuw Y zonder zin, de gedachte stopt bij het verlaten). Niet getest op de Quest 3.
+
+## 38. Patiëntendossier als SBAR-overdrachtsblad (Liam, change `patient-sbar-sheet`, roadmap 27)
+
+De Patient-pagina op het klembord (sectie over `patient-file-page`) toont het dossier nu als een SBAR nurse report
+sheet, naar het voorbeeld `docs/detail-page-patient.png`. Het blad heeft twee kanten op dezelfde klembordpagina (het
+klembord houdt 4 pagina's):
+
+- Kant 1: **S** Situation (paars) en **B** Background (bruin). Kant 2: **A** Assessment (roze) en **R** Recommendation
+  (groen). Elk blok: gekleurde letterbalk, kop met de naam, rijen `Label: value` (auto size 5 tot 7,5).
+- De knop "Side 1/2 >" rechts in de titelbalk draait het blad om (`PatientFilePage.TurnOver`). Onderaan was geen plaats:
+  daar staan Jalils paginanavigatie en "Take (X)". Een nieuwe blik op de pagina begint op kant 1.
+- Enkel ingevulde velden, aangevinkt als `[x]` (het standaardfont heeft geen vinkjesvak).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `sbar` | `scenarios/disappointed_patient.json` | Titel en vier secties met rijen. Dagdelen (`days.bodies/starts/persons.*.sbar`) vervangen of voegen rijen toe per label: pijn, vitale parameters, slaap, GI, valrisico, gehoor |
+| `Engine.sbar_of` | `Tools/AiServer/engine.py` | Voegt de rijen van de dag in en stuurt `meta.sbar`; `meta.chart` blijft voor oudere clients |
+| `AiSbar`, `AiSbarSection`, `AiSbarRow` | `AiTalkData.cs` | `meta.sbar` in Unity |
+| `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Tekent twee blokken per kant; zonder `sbar` de oude lopende tekst |
+| `PatientFilePageSetup.BuildSbar` | `Assets/Hospital/Editor/AiTalk/` | Blokken, letterbalken, titel links en de kantknop |
+
+Tests: `test_engine_rules.py` (SBAR sheet, 10 checks), EditMode `PatientSbarTests` (4), Play mode `RunPrototype1` (kant 1
+S+B, omdraaien A+R, 4 pagina's; screenshots `prototype1-clipboard-patient(-side2)`). Medische inhoud door Claude
+geschreven (fictief), na te lezen door de inhoudsexpert. Niet getest op de Quest 3 (leesbaarheid in de headset).
+
+## 39. De LOD-verpleegkundige in zes looks (2026-12-10, Jalil)
 
 **Waarom.** Jalil vond de download (`nurse-surgical-rigged/`, 35.512 driehoeken) het mooist, vooral door hoe het licht
 erop glanst. Het doel: veel NPC's in een scene, maar van dichtbij die kwaliteit. Daarom drie levels of detail, en
@@ -2517,9 +2688,9 @@ LOD geforceerd, automatisch op 1,5, 5 en 12 m) en `Prototype1LodSceneBuilder.Ren
 in de lobby op 2 en 5 m, `scene_*.jpg`; een paar beelden op 5 m vallen in een muur). Alles in
 `docs/Screenshots/nurse_lod_variants/`.
 
-**De bomen en het ziekenhuis (check van 2026-12-10).** De planten van Joy (30.4) hebben dezelfde geometrie als de
+**De bomen en het ziekenhuis (check van 2026-12-10).** De planten van Joy (36.4) hebben dezelfde geometrie als de
 download, maar de textuur ging van 2K naar 1024, en de normal-, AO- en roughnessmap zijn weggelaten. Het gedownloade
-ziekenhuis wordt nog altijd niet gebruikt (30.1), dus Liam's U-afdeling is niet verkleind.
+ziekenhuis wordt nog altijd niet gebruikt (36.1), dus Liam's U-afdeling is niet verkleind.
 
 **Tests.** Compile-check zonder fouten. De setup, de builder en beide previews draaiden in batchmode zonder fouten. In
 `RunCharacterVariations` geldt het budget van 3.000 driehoeken nu voor de verste LOD van een personage met een

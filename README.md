@@ -33,6 +33,11 @@ NVIDIA-GPU maakt de spraakherkenning sneller (zonder GPU valt de server terug op
    enkel nog in testscenes zonder dat naamscherm.
 4. Druk op **Play**. Ollama en de AI-server starten vanzelf (`autoStartServerInEditor`); de eerste keer duurt het opwarmen
    even.
+5. Na naam en modus kies je **Start shift** op de computer in de lobby. De eerste keer ga je eerst naar de briefing room:
+   een collega leert je de knoppen (lopen, kiezen, spreken, Y en terug, B), je ziet jezelf door de ogen van een collega,
+   en de nachtverpleegkundige vertelt hoe de patiënt de nacht doorkwam. Daarna sta je terug in de lobby en loopt de
+   shift. Try again slaat de briefing over; **Replay handover** op de Case-pagina van het klembord speelt de overdracht
+   opnieuw.
 
 | Knop | Wat |
 | --- | --- |

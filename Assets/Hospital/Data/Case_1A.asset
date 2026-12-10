@@ -17,8 +17,8 @@ MonoBehaviour:
   _patientName: Mr. X
   _age: 51
   _room: 1A
-  _situation: Mr. X has a leg infection that needs intravenous antibiotics for a
-    few more days. Today is his granddaughter's birthday, and he refuses physical
+  _situation: Mr. X has an infection around his right knee replacement that needs
+    intravenous antibiotics for a few more days. Today is his granddaughter's birthday, and he refuses physical
     therapy and mobilization.
   _watchOut: Acknowledge his disappointment without making promises about his discharge.
   _patientPrefab: {fileID: 6337038501055911691, guid: e5176871290f3c54daf563c0c59a5c00, type: 3}
@@ -50,8 +50,8 @@ MonoBehaviour:
       rest at home, I''m sure it''ll be fine and you can make it to the party.'
     _score: -2
     _feedback: Breaches professional boundaries by undermining clinical safety and
-      medical authority, providing false clinical reassurance. Leg infection risks
-      severe complications.
+      medical authority, providing false clinical reassurance. An infected knee
+      replacement risks severe complications.
   - _title: Passive Avoidance / Deflection
     _text: I'm sorry to hear that. Discharge decisions are entirely up to your doctor,
       so there's nothing I can really do about it. If you don't feel like getting

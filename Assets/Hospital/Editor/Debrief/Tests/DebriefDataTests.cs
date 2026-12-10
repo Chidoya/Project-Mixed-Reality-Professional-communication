@@ -236,5 +236,29 @@ namespace ProCommVR.Hospital.Debrief.Tests
             Assert.AreEqual(Emotion.Joy, FeltEmotion.FeltMost(new AiDebrief(), tie, null));
             Assert.IsNull(FeltEmotion.FeltMost(null, new List<RecordedTurn>(), null));
         }
+    
+        [Test]
+        public void DayReviewAndEnglishMoments()
+        {
+            // debrief-per-day and debrief-in-english (Liam, 2026-12-10)
+            var d = Debrief(false);
+            d.key_moments = new[]
+            {
+                new AiKeyMoment { turn_index = 1, what_happened = "Je benoemde zijn gevoel", what_happened_en = "You named how he felt" },
+                new AiKeyMoment { turn_index = 2, what_happened = "Je praatte over iets anders" },
+            };
+            d.day_review = new AiDayReview
+            {
+                lines_en = new[] { "Today he was angry and frustrated.", "", "You walked away in the middle of the conversation." },
+                consequence = new AiConsequence { title = "That evening", good = "Max is fed.", mixed = "No one called.", critical = "Max waits.", picture = false },
+            };
+            var data = DebriefData.Build(d, new List<RecordedTurn>(), null);
+            Assert.AreEqual("You named how he felt", data.Moments[0].WhatHappened);
+            Assert.AreEqual("Je praatte over iets anders", data.Moments[1].WhatHappened, "Dutch only when there is no English");
+            Assert.AreEqual(2, data.DayReview.Count, "empty lines are left out");
+            Assert.IsNotNull(data.Consequence);
+            Assert.IsFalse(data.Consequence.picture);
+            Assert.IsNull(DebriefData.Build(Debrief(false), new List<RecordedTurn>(), null).Consequence, "no day: the script's card");
+        }
     }
 }

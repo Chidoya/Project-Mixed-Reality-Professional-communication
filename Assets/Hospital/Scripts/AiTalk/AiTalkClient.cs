@@ -142,6 +142,42 @@ namespace ProCommVR.Hospital.AiTalk
             }
         }
 
+        /// <summary>
+        /// shift-handover: one line spoken with a Piper voice (POST /speak), as an AudioClip; null on an error (the
+        /// caller then shows the subtitle only). Needs no session.
+        /// </summary>
+        public async Awaitable<AudioClip> Speak(string text, string voice, float lengthScale = 1f)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return null;
+            var body = JsonUtility.ToJson(new AiSpeakRequest { text = text, voice = voice ?? "", length_scale = lengthScale });
+            using var request = new UnityWebRequest(Url("/speak"), UnityWebRequest.kHttpVerbPOST)
+            {
+                uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body)),
+                downloadHandler = new DownloadHandlerBuffer(),
+                timeout = Timeout,
+            };
+            request.SetRequestHeader("Content-Type", "application/json");
+            var (ok, _) = await Send(request);
+            if (!ok)
+            {
+                Debug.LogWarning($"{LogPrefix}/speak failed: {Describe(request)}");
+                return null;
+            }
+            try
+            {
+                var response = JsonUtility.FromJson<AiSpeakResponse>(request.downloadHandler.text);
+                return string.IsNullOrEmpty(response?.audio_wav_base64)
+                    ? null
+                    : WavUtility.ToAudioClip(Convert.FromBase64String(response.audio_wav_base64), "speak");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"{LogPrefix}JSON van /speak onleesbaar: {e.Message}");
+                return null;
+            }
+        }
+
         /// <summary>Stuurt één opname (wav, 16 kHz mono) en geeft de beurt terug. Retry of fout: lokaal antwoord.</summary>
         public async Awaitable<AiTurn> SendAudio(byte[] wav)
         {

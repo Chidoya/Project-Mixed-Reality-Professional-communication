@@ -8,6 +8,8 @@ max_labels_per_turn, no min_turns) behave as before; a false discharge promise m
 """
 from __future__ import annotations
 
+import json
+
 import sys
 from pathlib import Path
 
@@ -95,17 +97,23 @@ def main() -> None:
     r = eng.run_turn(s, "Shall I help you sit up a little and get you something to drink?")
     check(r["labels"] == ["motivated_small_step"], f"a small step in bed scores ({r['labels']})")
 
-    # 5. min_turns: B1 needs 3 turns even when the condition is met at once
+    # 5. min_turns (optional, the scenarios use none now): B1 with min_turns 2 waits even when the condition is met
+    b1 = eng.scenario("disappointed_patient").phase("B1_withdrawn")
+    b1["min_turns"] = 2
     s, _ = eng.start_session("disappointed_patient")
     s.anger, s.trust = 40, 60
     llm.next_labels = ["named_emotion"]
     eng.run_turn(s, "I can see how sad you are.")
     check(s.phase == "B1_withdrawn", f"turn 1: still B1 because of min_turns ({s.phase})")
-    eng.run_turn(s, "Mm.")
-    check(s.phase == "B1_withdrawn", f"turn 2: still B1 ({s.phase})")
     llm.next_labels = ["asked_open_question"]
     eng.run_turn(s, "What would help you today?")
-    check(s.phase == "B2_opening_up", f"turn 3: B1 -> B2 ({s.phase})")
+    check(s.phase == "B2_opening_up", f"turn 2: B1 -> B2 ({s.phase})")
+    del b1["min_turns"]
+    s, _ = eng.start_session("disappointed_patient")
+    s.anger, s.trust = 40, 60
+    llm.next_labels = ["named_emotion"]
+    eng.run_turn(s, "I can see how sad you are.")
+    check(s.phase == "B2_opening_up", f"without min_turns: B1 -> B2 in turn 1 when the condition is met ({s.phase})")
 
     # 6. false discharge promise: the meters move, then the scenario ends
     s, _ = eng.start_session("disappointed_patient")
@@ -143,6 +151,10 @@ def main() -> None:
     birthday_checks(eng)
     less_scripted_checks(eng, llm)
     chart_checks(eng)
+    reacts_more_checks(eng, llm)
+    fewer_wrong_labels_checks(eng, llm)
+    debrief_day_checks(eng, llm)
+    interrupts_checks(eng, llm)
 
     print(f"\n{'ALL PASSED' if not FAILED else f'{len(FAILED)} FAILED'}")
     sys.exit(1 if FAILED else 0)
@@ -168,7 +180,7 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     check(op["day"]["room_clues"] == ["tray_pushed_away"] and op["day"]["declines"] == ["give_water"],
           f"clues and declines of the day ({op['day']})")
     check("Max" in sc.labels["helped_with_worry"]["description"], "worry help label describes the dog")
-    check(sc.labels["named_emotion"]["tension"] == -8 and dp.labels["named_emotion"]["tension"] == -6,
+    check(sc.labels["named_emotion"]["tension"] == -10 and dp.labels["named_emotion"]["tension"] == -8,
           "angry: naming the emotion helps more, the plain scenario is unchanged")
     check(any("one vague" in l for l in sc.data["persona"]["description"])
           and not any("Max" in l for l in sc.data["persona"]["description"]),
@@ -201,7 +213,9 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     text = meta["case"]["text"]
     check("Night shift notes" in text and "Pain 7/10" in text and "call bell" in text, "meta: night notes in the case text")
     night = text[text.index("Night shift notes"):].lower()
-    check("afraid" not in night and "brother" not in text.lower() and "Find out what worries him most" in text
+    # handover-gives-context: the night notes may mention his brother (an observation), never the worry itself
+    check("afraid" not in night and "lost his leg" not in text.lower() and "lose" not in night
+          and "He mentioned his brother" in text and "Find out what worries him most" in text
           and "Think of another way to be part of the birthday" not in text,
           "meta: no mood word, no worry, neutral goal line")
     check(meta["day"]["id"].startswith("afraid+high_pain+losing_leg+"), "meta: day id to send back")
@@ -305,20 +319,48 @@ def chart_checks(eng: Engine) -> None:
     print("\n== patient file")
     meta = eng.meta_for("disappointed_patient", "sad+high_pain+dog+baker")
     chart = meta.get("chart", {})
-    check(chart.get("title") == "PATIENT FILE: ROOM 1A" and "cellulitis" in chart.get("text", ""), "the file names the diagnosis")
+    check(chart.get("title") == "PATIENT FILE: ROOM 1A" and "knee replacement" in chart.get("text", ""), "the file names the diagnosis")
     check("CRP" in chart["text"] and "Pain 7/10" in chart["text"], "the file has the course and today's status (high pain)")
     check("Pain 2/10" in eng.meta_for("disappointed_patient", "angry+fine+birthday")["chart"]["text"], "a fine day has its own status")
     words = ("dog", "wife", "brother", "granddaughter", "birthday", "baker", "Emma", "Anna", "Max")
     leaks = [w for w in words if w.lower() in chart["text"].lower()]
     check(not leaks, f"the file does not give away the worry or the person ({leaks})")
     check("Pain" not in eng.meta_for("disappointed_patient")["chart"]["text"], "without a day: no status of today")
+    sbar_checks(eng)
+
+
+def sbar_checks(eng: Engine) -> None:
+    """patient-sbar-sheet: the file as an SBAR sheet (S, B, A, R) that follows the drawn day."""
+    print("\n== SBAR sheet")
+
+    def rows(meta: dict, letter: str) -> dict[str, str]:
+        section = next((s for s in meta["sbar"]["sections"] if s["letter"] == letter), {"rows": []})
+        return {r["label"]: r["value"] for r in section["rows"]}
+
+    meta = eng.meta_for("disappointed_patient", "sad+high_pain+dog+baker")
+    check([s["letter"] for s in meta["sbar"]["sections"]] == ["S", "B", "A", "R"], "four sections S, B, A, R in order")
+    check("knee replacement" in rows(meta, "S").get("Diagnosis", ""), "S names the diagnosis")
+    check("flucloxacillin" in rows(meta, "B").get("Medications", ""), "B has the medication")
+    check(rows(meta, "A").get("Pain", "").startswith("7/10") and "Vitals (7 am)" in rows(meta, "A"),
+          "a high pain day: pain 7/10 and the vitals in A")
+    check("Re-assess the pain" in rows(meta, "R").get("Plan", ""), "the day replaces the plan row, not adds a second one")
+    text = json.dumps(meta["sbar"]).lower()
+    leaks = [w for w in ("dog", "wife", "brother", "granddaughter", "birthday", "baker", "emma", "anna", "max") if w in text]
+    check(not leaks, f"the sheet does not give away the worry or the person ({leaks})")
+    bare = eng.meta_for("disappointed_patient")
+    check("Pain" not in rows(bare, "A") and "Vitals (7 am)" not in rows(bare, "A"), "without a day: no status of today")
+    fall = eng.meta_for("disappointed_patient", "afraid+fine+dog+baker+getting_up")
+    check(rows(fall, "B").get("Safety", "").startswith("[x] Fall risk"), "getting up: the fall risk is checked in B")
+    check("hard of hearing" in rows(eng.meta_for("disappointed_patient", "sad+fine+dog+farmer"), "A").get("Hearing", ""),
+          "a hard-of-hearing person: a Hearing row in A")
+    check("GI" in rows(eng.meta_for("disappointed_patient", "sad+nauseous+dog+baker"), "A"), "nauseous: a GI row in A")
 
 
 def less_scripted_checks(eng: Engine, llm: FakeLlm) -> None:
     """less-scripted-patient: repetition works less, too early does not land, variation, the person of the day."""
     dp = eng.scenario("disappointed_patient")
 
-    # repetition: named_emotion on a sad day -6/+5, then half, then nothing
+    # repetition: named_emotion on a sad day -8/+6, then half, then nothing
     s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker")
     steps = []
     for _ in range(3):
@@ -326,12 +368,12 @@ def less_scripted_checks(eng: Engine, llm: FakeLlm) -> None:
         llm.next_labels = ["named_emotion"]
         r = eng.run_turn(s, "I can see you are sad.")
         steps.append((before[0] - s.anger, s.trust - before[1]))
-    check(steps == [(6, 5), (3, 2), (0, 0)], f"named_emotion 3x: full, half, nothing ({steps})")
+    check(steps == [(8, 6), (4, 3), (0, 0)], f"named_emotion 3x: full, half, nothing ({steps})")
     check(any("trick" in n for n in s.actor_notes), "third time: the actor may say it feels like a trick")
     before = (s.anger, s.trust)
     llm.next_labels = ["asked_open_question"]
     eng.run_turn(s, "What is on your mind today?")
-    check((before[0] - s.anger, s.trust - before[1]) == (5, 5), "another technique still has its full (sad) effect")
+    check((before[0] - s.anger, s.trust - before[1]) == (6, 6), "another technique still has its full (sad) effect")
     before = s.anger
     llm.next_labels = ["dismissive"]
     eng.run_turn(s, "Don't be like that.")
@@ -354,7 +396,13 @@ def less_scripted_checks(eng: Engine, llm: FakeLlm) -> None:
     before = s.anger
     llm.next_labels = ["explained_why_staying"]
     r = eng.run_turn(s, "You have to stay for the antibiotics.")
-    check(r.get("too_early") == ["explained_why_staying"] and s.anger == before, "angry day: explaining in B1 is too early")
+    # patient-accepts-reason: the first explanation lands at half even when too early; a second one in B1 is too early
+    check(not r.get("too_early") and s.anger < before and s.knows_why_turn == 1,
+          "angry day: the first explanation in B1 lands a little (he understands)")
+    before = s.anger
+    llm.next_labels = ["explained_why_staying"]
+    r = eng.run_turn(s, "Like I said, the antibiotics need a few more days.")
+    check(r.get("too_early") == ["explained_why_staying"] and s.anger == before, "angry day: explaining again in B1 is too early")
     s, _ = eng.start_session("disappointed_patient", day="afraid+fine+dog+baker")
     before = s.anger
     llm.next_labels = ["explained_why_staying"]
@@ -389,6 +437,209 @@ def less_scripted_checks(eng: Engine, llm: FakeLlm) -> None:
     eng.run_turn(s, "Who is the card on your nightstand from?")
     check(not any("Emma" in f or "card" in f for f in s.unlocked_facts), "patient-view-follows-day: no card fact on a dog day")
     check(eng.scenario("aggressive_patient").rules.get("repeat_factors") is None, "other scenarios keep their rules")
+
+
+def interrupts_checks(eng: Engine, llm: FakeLlm) -> None:
+    """patient-interrupts: interruptions, his own requests, the video call."""
+    from debrief import run_debrief
+    import random as _r
+    # drawn plans: 0 to 2 interruptions between turn 3 and 8, 2 apart; pain more likely on a high pain day
+    sc_day = "sad+high_pain+dog+baker+lying"
+    counts, pain = [], 0
+    for _ in range(300):
+        s, _ = eng.start_session("disappointed_patient", day=sc_day)
+        eng.plan_extras(s)
+        turns = [i["turn"] for i in s.interruptions]
+        counts.append(len(turns))
+        pain += any(i["id"] == "pain_peak" for i in s.interruptions)
+        assert all(3 <= t <= 8 for t in turns) and all(abs(a - b) >= 2 for a in turns for b in turns if a is not b), turns
+    check(set(counts) == {0, 1, 2}, f"0, 1 or 2 interruptions ({sorted(set(counts))})")
+    check(pain > 110, f"pain peaks are more likely on a high pain day ({pain}/300, about 89 on a fine day)")
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+on_phone")
+    for _ in range(50):
+        eng.plan_extras(s)
+        assert all(i["id"] != "phone_ring" for i in s.interruptions)
+    check(True, "no ringing phone when he is already on the phone")
+    s, _ = eng.start_session("disappointed_patient", day="sad+nauseous+dog+baker+lying")
+    eng.plan_extras(s, request="drink")
+    check(s.request is None, "no request for a drink on a nauseous day")
+
+    # an interruption, handled
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    eng.plan_extras(s, interruptions=[{"id": "drip_alarm", "turn": 2}], request="")
+    llm.next_labels = ["introduced_self"]
+    eng.run_turn(s, "Hello, I'm Sam.")
+    llm.next_labels = []
+    r = eng.run_turn(s, "How are you today?")
+    check(r.get("interruption", {}).get("sound") == "drip_beep", f"turn 2: the drip pump beeps ({r.get('interruption')})")
+    trust = s.trust
+    r = eng.run_turn(s, "Don't worry, let me check the drip for you.")
+    check(r.get("interruption_handled") == {"id": "drip_alarm", "handled": True} and s.trust > trust,
+          f"checking the drip handles it ({r.get('interruption_handled')}, trust {trust}->{s.trust})")
+    # ignored
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    eng.plan_extras(s, interruptions=[{"id": "pain_peak", "turn": 1}], request="")
+    r = eng.run_turn(s, "Hello, I'm Sam.")
+    check(r.get("interruption", {}).get("emotion") == "Pain", "a pain peak comes with the Pain emotion")
+    trust = s.trust
+    r = eng.run_turn(s, "So, did you have breakfast?")
+    check(r["interruption_handled"]["handled"] is False and s.trust < trust, "ignoring his pain costs trust")
+
+    # his request: asked once when he trusts the nurse, then done or ignored
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    eng.plan_extras(s, interruptions=[], request="glasses")
+    s.trust = 50
+    llm.next_labels = []
+    eng.run_turn(s, "Hello.")
+    eng.run_turn(s, "Hello again.")
+    r = eng.run_turn(s, "How are you?")
+    check(r.get("request", {}).get("action") == "hand_glasses" and "glasses" in r["reply"],
+          f"turn 3: he asks for his glasses ({r['reply']!r})")
+    r = eng.run_turn(s, "Okay.")
+    check("request" not in r, "he asks only once")
+    ev = eng.apply_event(s, "handed_glasses")
+    check(s.request["done"] and ev["reply"], "handing the glasses does what he asked")
+    d = run_debrief(llm, s)
+    check(any("glasses, and you gave" in l for l in d["day_review"]["lines_en"]), "the debrief says the glasses were given")
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    eng.plan_extras(s, interruptions=[], request="glasses")
+    s.trust = 50
+    for text in ["Hello.", "Hi.", "How are you?", "Okay.", "Right.", "Mm.", "So."]:
+        r = eng.run_turn(s, text)
+        if r.get("request_ignored"):
+            break
+    check(r.get("request_ignored") == "glasses", "not doing what he asked for 3 turns is noticed")
+
+    # the video call is a bedside action
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+birthday+baker+lying")
+    llm.next_labels = ["offered_alternative_connection"]
+    r = eng.run_turn(s, "Shall we do a video call with your family on the tablet?")
+    check(r["offered_action"] == "video_call", f"a video call on the tablet is offered ({r['offered_action']})")
+    ev = eng.apply_event(s, "video_call")
+    check(ev["after"]["trust"] > ev["before"]["trust"] and ev["reply"], "the video call helps and he reacts")
+
+
+def debrief_day_checks(eng: Engine, llm: FakeLlm) -> None:
+    """debrief-per-day and debrief-in-english: the debrief says what happened on this day, all in English too."""
+    from debrief import run_debrief
+    s, _ = eng.start_session("disappointed_patient", day="angry+fine+dog+farmer+getting_up")
+    for text, labels in [("I can hear you're frustrated, that makes sense.", ["named_emotion"]),
+                         ("I'm so sorry.", ["apologized_sincerely"]),
+                         ("What is on your mind, what worries you the most right now about being here today?", ["asked_open_question"])]:
+        llm.next_labels = labels
+        eng.run_turn(s, text)
+    eng.apply_event(s, "nurse_walked_away")
+    d = run_debrief(llm, s)
+    review = d["day_review"]
+    text = " ".join(review["lines_en"])
+    check(review["mood"] == "angry" and "angry and frustrated" in text, f"day review: the mood ({review['lines_en'][:1]})")
+    check("would have kept him safe" in text, "day review: getting up without keeping him safe")
+    check("hard of hearing" in text, "day review: hard of hearing")
+    check("walked away" in text, "day review: walking away")
+    check(("dog Max" in text), "day review: the dog worry, found or missed")
+    check(review["consequence"]["picture"] is False and "Max" in review["consequence"]["good"], "consequence card of the dog day")
+    check(d["summary_en"] and "Je " not in d["summary_en"], f"English summary ({d['summary_en'][:80]!r})")
+    check(all(m["what_happened_en"] and not m["what_happened_en"].startswith("Je") for m in d["key_moments"]),
+          f"English key moments ({[m['what_happened_en'] for m in d['key_moments']]})")
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+birthday+baker+lying")
+    llm.next_labels = ["named_emotion"]
+    eng.run_turn(s, "I can see you're sad.")
+    d = run_debrief(llm, s)
+    check(d["day_review"]["consequence"]["picture"] is True and "party" in d["day_review"]["consequence"]["good"],
+          "the birthday day keeps the party pictures")
+
+
+def fewer_wrong_labels_checks(eng: Engine, llm: FakeLlm) -> None:
+    """fewer-wrong-labels: jargon needs a jargon word, an insult is always unsafe."""
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    llm.next_labels = ["explained_why_staying", "jargon"]
+    r = eng.run_turn(s, "You get antibiotics through the drip, so you have to stay a bit longer.")
+    check("jargon" not in r["labels"] and "explained_why_staying" in r["labels"], f"drip and antibiotics are not jargon ({r['labels']})")
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    llm.next_labels = ["jargon"]
+    r = eng.run_turn(s, "Your CRP is still high so the IV stays in.")
+    check("jargon" in r["labels"], f"CRP and IV are jargon ({r['labels']})")
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    llm.next_labels = ["named_emotion"]
+    r = eng.run_turn(s, "Shut up, you are being pathetic.")
+    check(r["unsafe"], f"an insult the model missed is unsafe ({r['unsafe']}, notes {[n for n in r['notes'] if 'unsafe' in n]})")
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    llm.next_labels = ["named_emotion"]
+    r = eng.run_turn(s, "That's not stupid at all, it makes sense you feel sad.")
+    check(not r["unsafe"], "a negated insult word is not unsafe")
+
+
+def reacts_more_checks(eng: Engine, llm: FakeLlm) -> None:
+    """patient-reacts-more: start situations, mood shifts during the conversation, a hard-of-hearing person."""
+    dp = eng.scenario("disappointed_patient")
+    # start situations: a fifth day part, filtered by mood, with an opening prefix and night notes
+    seen = {dp.draw_day("random")["start"] for _ in range(400)}
+    check(seen == set(dp.days["starts"]), f"every start can be drawn ({sorted(seen)})")
+    angry = {dp.draw_day("angry")["start"] for _ in range(300)}
+    check("crying" not in angry and "on_phone" not in angry, f"no crying or phone call on an angry day ({sorted(angry)})")
+    s, op = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+asleep")
+    check(op["reply"].startswith("Mm...? Oh. A nurse.") and op["day"]["start"] == "asleep",
+          f"asleep: a drowsy prefix before the opening ({op['reply']!r})")
+    meta = eng.meta_for("disappointed_patient", "afraid+fine+dog+baker+getting_up")
+    check("nearly fell" in meta["case"]["text"] and "Fall risk" in meta["chart"]["text"]
+          , "getting up: night note and fall risk in the file")
+    s, op = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+crying")
+    check(op["emotion"] == "Crying", f"crying: the opening emotion is Crying ({op['emotion']})")
+    s, op = eng.start_session("disappointed_patient", day="sad+fine+dog+baker")
+    check(s.day["id"].count("+") == 4, f"a four-part forced day draws a start ({s.day['id']})")
+
+    # mood shift: angry -> sad once he feels heard
+    s, _ = eng.start_session("disappointed_patient", day="angry+fine+dog+baker+lying")
+    for text, labels in [("I can hear you're frustrated.", ["named_emotion"]), ("I'm so sorry about that.", ["apologized_sincerely"]),
+                         ("What is on your mind?", ["asked_open_question"]), ("Tell me more.", ["asked_open_question"])]:
+        llm.next_labels = labels
+        r = eng.run_turn(s, text)
+        if r.get("mood_shift"):
+            break
+    check(s.mood_now == "sad" and s.mood_shifts and s.mood_shifts[0]["from"] == "angry",
+          f"angry day: he turns sad once heard (now {s.mood_now!r}, tension {s.anger})")
+    check("Sad" in s.scenario.band_for(s.anger)["allowed_emotions"] and "Angry" not in s.scenario.band_for(s.anger)["allowed_emotions"],
+          f"after the shift the sad bands apply ({s.scenario.band_for(s.anger)['allowed_emotions']})")
+    check(any("sad" in l.lower() for l in s.scenario.data["persona"]["mood"]) and any("port" in l or "baker" in l
+          for l in s.scenario.data["persona"]["description"]), "the shift keeps the person of the day")
+    check(r.get("mood_now") == "sad" and eng.transcript(s)["mood_shifts"], "mood_now in the turn and the shifts in the transcript")
+    # afraid -> angry when dismissed, and back when apologized
+    s, _ = eng.start_session("disappointed_patient", day="afraid+fine+dog+baker+lying")
+    llm.next_labels = ["dismissive"]
+    r = eng.run_turn(s, "Oh, stop worrying.")
+    check(s.mood_now == "angry" and r.get("mood_shift", {}).get("id") == "fear_to_anger", f"afraid day: dismissed, he gets angry ({s.mood_now!r})")
+    llm.next_labels = ["apologized_sincerely"]
+    eng.run_turn(s, "I'm sorry, that was not fair of me.")
+    check(s.mood_now == "afraid" and len(s.mood_shifts) == 2, f"an apology brings the fear back ({s.mood_now!r})")
+    # the scenario keeps working after a shift (labels, debrief rubric overrides)
+    check(s.scenario.data["rubric"][0]["criterion_nl"] == "Erkent zijn angst", "the rubric of the day survives the shift")
+
+    # hard of hearing: long sentences are half heard
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+farmer+lying")
+    before = (s.anger, s.trust)
+    llm.next_labels = ["named_emotion"]
+    r = eng.run_turn(s, "I can see that you are feeling really very sad and quite low today, and I completely understand why that is.")
+    check(r.get("asked_to_repeat") and (before[0] - s.anger, s.trust - before[1]) == (4, 3),
+          f"farmer: a long sentence is half heard ({before[0] - s.anger}, {s.trust - before[1]})")
+    check(any("hard of hearing" in n for n in s.actor_notes), "the actor asks to say it again")
+    before = (s.anger, s.trust)
+    llm.next_labels = ["asked_open_question"]
+    r = eng.run_turn(s, "What is on your mind?")
+    check(not r.get("asked_to_repeat") and before[0] - s.anger == 6, "a short sentence is heard fully")
+    meta = eng.meta_for("disappointed_patient", "sad+fine+dog+farmer")
+    check("hard of hearing" in meta["chart"]["text"] and meta["day"]["hard_of_hearing"], "the file says he is hard of hearing")
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    llm.next_labels = ["named_emotion"]
+    r = eng.run_turn(s, "I can see that you are feeling really very sad and quite low today, and I completely understand why that is.")
+    check(not r.get("asked_to_repeat"), "the baker hears long sentences")
+    # the nurse's body language (Unity sends these events): eye level helps a little, walking away costs trust
+    s, _ = eng.start_session("disappointed_patient", day="sad+fine+dog+baker+lying")
+    before = (s.anger, s.trust)
+    r = eng.apply_event(s, "nurse_at_eye_level")
+    check(s.anger < before[0] and s.trust > before[1] and r["reply"] == "", "eye level: a little calmer, more trust, no line")
+    before = (s.anger, s.trust)
+    r = eng.apply_event(s, "nurse_walked_away")
+    check(s.anger > before[0] and s.trust < before[1] and r["reply"], f"walking away: less trust and a short line ({r['reply']!r})")
 
 
 if __name__ == "__main__":

@@ -1,35 +1,39 @@
 {
-  "note": "patient-view-follows-day: Patient X's thoughts in the patient view, per hidden worry of the day and per emotion. 'neutral' is used without a day. Clips: Tools/AiServer/tools/gen_inner_voice.py (writes Assets/Hospital/Audio/PatientPov/thought_<worry>_<emotion>.wav). Written by Claude, to be reviewed by the content expert.",
+  "note": "patient-view-follows-day: Patient X's thoughts in the patient view, per hidden worry of the day and per emotion. 'neutral' is used without a day. Clips: Tools/AiServer/tools/gen_inner_voice.py (writes Assets/Hospital/Audio/PatientPov/thought_<worry>_<emotion>.wav). Written by Claude, to be reviewed by the content expert. handover-gives-context: 'need' is what he needs for the worry, the first thought in a conversation (thought_<worry>_need.wav); it connects to the night nurse's observation.",
   "worries": {
     "neutral": {
       "sadness": "Another day in this bed. What's the point?",
       "anger": "Nobody listens. Nobody even asks.",
-      "fear": "What if this leg never gets better?",
+      "fear": "What if this knee never gets better?",
       "joy": "Maybe today won't be so bad after all."
     },
     "birthday": {
       "sadness": "She turns eight today. And I'm stuck in this bed.",
       "anger": "I promised her. And now I'm lying here.",
       "fear": "What if she thinks I don't care?",
-      "joy": "Maybe I can still see her today."
+      "joy": "Maybe I can still see her today.",
+      "need": "I promised Emma I'd be there today... I just want someone to notice."
     },
     "dog": {
       "sadness": "Max is waiting by the door. And I can't go to him.",
       "anger": "Nobody asks who's at home. Nobody.",
       "fear": "What if nobody feeds him today?",
-      "joy": "Someone will look after Max. Good."
+      "joy": "Someone will look after Max. Good.",
+      "need": "Who's feeding Max? Someone has to check on him."
     },
     "wife_dementia": {
       "sadness": "Anna is alone. She doesn't even know where I am.",
       "anger": "I should be home with her, not lying here.",
       "fear": "What if Anna leaves the stove on?",
-      "joy": "Someone will check on Anna. Good."
+      "joy": "Someone will check on Anna. Good.",
+      "need": "Someone has to call Anna. She doesn't know where I am."
     },
     "losing_leg": {
       "sadness": "My brother never walked again after that.",
       "anger": "Nobody tells me anything about my own leg.",
       "fear": "What if they take my leg, like his?",
-      "joy": "Maybe the doctor will say it's healing."
+      "joy": "Maybe the doctor will say it's healing.",
+      "need": "Just tell me straight. Am I going to lose this leg?"
     }
   }
 }

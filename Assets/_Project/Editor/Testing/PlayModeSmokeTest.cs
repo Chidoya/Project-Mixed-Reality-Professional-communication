@@ -58,6 +58,8 @@ namespace ProCommVR.Editor.Testing
         {
             var test = SessionState.GetString(TestKey, "");
             Log($"Running '{test}' in Play mode.");
+            // shift-handover (Liam): only the briefing test plays the briefing room; the others start the shift at once.
+            ProCommVR.Hospital.Briefing.BriefingDirector.SkipForTests = test != "shift-briefing";
             Application.logMessageReceived += OnLog;
             _deadline = EditorApplication.timeSinceStartup + TimeoutSeconds;
             _routine = CreateRoutine(test);

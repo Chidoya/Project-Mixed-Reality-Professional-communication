@@ -100,6 +100,21 @@ namespace ProCommVR.Hospital.Face
             set => _autoBlink = value;
         }
 
+        /// <summary>
+        /// patient-reacts-more: hold the eyes closed (asleep). The lids close and open smoothly; blinking waits meanwhile.
+        /// </summary>
+        public bool EyesClosed
+        {
+            get => _eyesClosed;
+            set => _eyesClosed = value;
+        }
+
+        /// <summary>How far the lids are closed by <see cref="EyesClosed"/> right now (0..1, for tests).</summary>
+        public float EyesClosedAmount => _closedAmount;
+
+        private bool _eyesClosed;
+        private float _closedAmount;
+
         public bool MicroMotion
         {
             get => _microMotion;
@@ -404,7 +419,8 @@ namespace ProCommVR.Hospital.Face
                 _applied[IBrowsSad] += Mathf.PerlinNoise(_seed, t * 0.8f) * 3f;
             }
 
-            var blink = BlinkAmount(dt);
+            _closedAmount = Mathf.MoveTowards(_closedAmount, _eyesClosed ? 1f : 0f, dt * 1.5f);
+            var blink = Mathf.Max(BlinkAmount(dt), _closedAmount);
             if (blink > 0f)
             {
                 _applied[IBlink] = Mathf.Max(_applied[IBlink], blink * 100f);

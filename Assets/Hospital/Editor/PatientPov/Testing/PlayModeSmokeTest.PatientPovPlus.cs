@@ -432,7 +432,7 @@ namespace ProCommVR.Editor.Testing
             Check(face != null && face.IsReady, "the patient has a face (FaceController with blendshapes)");
             var animator = patient != null ? patient.GetComponentInChildren<Animator>() : null;
             Check(animator != null && animator.isHuman, "the patient has a Humanoid rig (the POV uses his Head bone)");
-            Check(patient != null && patient.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("Bandage")), "his lower right leg has a bandage");
+            Check(patient != null && patient.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("Bandage")), "his right knee has a bandage");
             var head = HeadOf(patient);
             Check(head.y > 1.0f && head.y < 1.9f, $"he sits on the bed (head at {head.y:F2} m)");
         }

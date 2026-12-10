@@ -94,6 +94,7 @@ namespace ProCommVR.Editor.Testing
             SessionState.EraseString(DebriefKey);
             EditorApplication.playModeStateChanged -= OnDebriefPlayMode;
             Log($"Running debrief test '{test}' in Play mode.");
+            ProCommVR.Hospital.Briefing.BriefingDirector.SkipForTests = test != "briefing"; // shift-handover
             Application.logMessageReceived += OnLog;
             _deadline = EditorApplication.timeSinceStartup + DebriefTimeout;
             _screenshotFolder = ReadArgument("-smokeTestScreenshots");
@@ -108,6 +109,7 @@ namespace ProCommVR.Editor.Testing
                 "day" => PatientDayLiveTest(),
                 "bedside" => BedsideActionsTest(),
                 "bedside-live" => BedsideActionsLiveTest(),
+                "briefing" => ShiftBriefingTest(),
                 _ => Fail($"Unknown debrief test '{test}'."),
             };
             EditorApplication.update += Tick;
@@ -517,10 +519,10 @@ namespace ProCommVR.Editor.Testing
             var lowest = ProCommVR.Hospital.LyingPoseFit.MinVertexY(npc.gameObject);
             Check(head.y > hips.y && head.y - hips.y < 0.25f, $"he lies straight, head a little up (head {head.y - hips.y:+0.00;-0.00} m vs hips)");
             Check(lowest > mattressTop - 0.03f, $"no part of him is inside the mattress (lowest {lowest - mattressTop:+0.000;-0.000} m)");
-            var bandage = npc.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Bandage (infected leg)");
+            var bandage = npc.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Bandage (infected knee)");
             Check(bandage != null && bandage.GetComponentInChildren<MeshFilter>()?.sharedMesh?.name == "BandageTube_Fitted"
                   && bandage.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Blood stain"),
-                "the bandage is fitted around his shin and has a blood stain");
+                "the bandage is fitted around his knee and has a blood stain");
             // patient-view-follows-day: no birthday card, photo, balloon or party clock in room 1A (they hinted at one worry)
             Check(Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.StoryProps>() == null
                   && Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.BirthdayCard>() == null
@@ -534,6 +536,22 @@ namespace ProCommVR.Editor.Testing
             Check(thoughtLines != null && thoughtLines.Worries.Count == 4
                   && thoughtLines.Get(Emotion.Fear, "losing_leg").Text.Contains("leg") && thoughtLines.Get(Emotion.Fear, "losing_leg").Clip != null,
                 $"the inner voice has thoughts per worry of the day ({thoughtLines?.Worries.Count})");
+            // handover-gives-context: per worry what he needs, played first in the patient view
+            Check(thoughtLines != null && new[] { "birthday", "dog", "wife_dementia", "losing_leg" }
+                      .All(w => thoughtLines.GetNeed(w) != null && thoughtLines.GetNeed(w).Clip != null),
+                "every worry has a 'need' thought with a clip");
+            if (thoughts != null && thoughtLines != null)
+            {
+                var before = PatientDayState.Get(npc.ScenarioId);
+                PatientDayState.Set(npc.ScenarioId, new AiDay { id = "sad+fine+wife_dementia+baker+lying", mood = "sad", room_clues = new string[0] });
+                var first = thoughts.NextLine(Emotion.Sadness);
+                Check(first != null && first.Text == "Someone has to call Anna. She doesn't know where I am.",
+                    $"wife day: the first thought in the patient view says what he needs ('{first?.Text}')");
+                if (before != null)
+                    PatientDayState.Set(npc.ScenarioId, before);
+                else
+                    PatientDayState.Reset();
+            }
 
             // varied-patient-day: the clues of the day in his room (as the AI server sends them per mood)
             var clues = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.PatientDayClues>();
@@ -608,12 +626,12 @@ namespace ProCommVR.Editor.Testing
             var openings = new Dictionary<string, string>
             {
                 ["sad"] = "What's the point",
-                ["afraid"] = "something wrong with my leg",
+                ["afraid"] = "something wrong with my knee", // case-facts-fix
                 ["angry"] = "Finally someone",
             };
             var notes = new Dictionary<string, string>
             {
-                ["sad"] = "Refused breakfast",
+                ["sad"] = "Left his dinner untouched", // case-facts-fix: the previous shifts report dinner
                 ["afraid"] = "call bell",
                 ["angry"] = "Snapped at the night nurse",
             };
@@ -644,6 +662,60 @@ namespace ProCommVR.Editor.Testing
             Check(opening != null && opening.reply.Contains(openings[day.mood]), $"the opening fits the {day.mood} mood: '{opening?.reply}'");
             Screenshot($"day-room-{day.mood}");
 
+            // pov-thoughts-explain: a visit to the patient view says how he heard the last sentence and what he misses
+            var pov = Object.FindAnyObjectByType<ProCommVR.Pov.PovController>();
+            var thoughts = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.InnerVoice>();
+            var thoughtLines = thoughts != null
+                ? (ProCommVR.Hospital.PatientPov.InnerVoiceLines)new SerializedObject(thoughts).FindProperty("_lines").objectReferenceValue
+                : null;
+            Check(pov != null && thoughts != null && thoughts.FollowsConversation,
+                "the inner voice follows the AI conversation (reaction and need)");
+            if (pov != null && thoughts != null && thoughtLines != null)
+            {
+                IEnumerable<object> SwitchTo(ProCommVR.Pov.PovMode mode)
+                {
+                    foreach (var s in WaitFor(() => pov.WhyNot() == null, 5f))
+                        yield return s;
+                    pov.TrySwitch();
+                    foreach (var s in WaitFor(() => pov.Mode == mode && !pov.IsSwitching, 5f))
+                        yield return s;
+                }
+
+                var played = thoughts.PlayedCount;
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Patient))
+                    yield return s;
+                Check(pov.Mode == ProCommVR.Pov.PovMode.Patient, $"Y next to him: the patient view ({pov.WhyNot()})");
+                foreach (var s in WaitFor(() => thoughts.PlayedCount > played && thoughts.SubtitleShown, 5f))
+                    yield return s;
+                var firstNeed = thoughtLines.GetNeed(day.Worry, "B1_withdrawn");
+                Check(thoughts.LastReaction == null && thoughts.LastNeed == firstNeed && thoughts.SubtitleShown,
+                    $"before the first sentence: only what he misses in B1 ('{thoughts.LastNeed?.Text}')");
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Nurse))
+                    yield return s;
+                Check(!thoughts.SubtitleShown && !thoughts.IsSpeaking, "leaving the patient view stops the thought");
+
+                thoughts.ApplyTurn(new AiTurn { transcript = "It is erysipelas.", phase = "B1_withdrawn", labels = new[] { "jargon" } });
+                played = thoughts.PlayedCount;
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Patient))
+                    yield return s;
+                foreach (var s in WaitFor(() => thoughts.PlayedCount > played, 5f))
+                    yield return s;
+                Check(thoughts.LastReaction != null && thoughts.LastReaction.Text == thoughtLines.GetReaction(new[] { "jargon" })?.Line.Text,
+                    $"after a jargon sentence he reacts to the jargon ('{thoughts.LastReaction?.Text}')");
+                Check(thoughts.LastNeed != null, "jargon is a mistake: he says again what he misses");
+                Screenshot("pov-thoughts-jargon");
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Nurse))
+                    yield return s;
+
+                played = thoughts.PlayedCount;
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Patient))
+                    yield return s;
+                yield return 1.5f;
+                Check(thoughts.PlayedCount == played && !thoughts.SubtitleShown, "Y again without a new sentence: no thought");
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Nurse))
+                    yield return s;
+            }
+
             // Try again: a new day, never the same worry
             npc.EndNow("stopped");
             yield return 0.5f;
@@ -670,7 +742,7 @@ namespace ProCommVR.Editor.Testing
             var actions = Object.FindAnyObjectByType<ProCommVR.Hospital.BedsideActions.BedsideActions>();
             var npc = Object.FindAnyObjectByType<AiNpc>();
             var flow = Object.FindAnyObjectByType<PrototypeFlow>();
-            Check(actions != null && npc != null && actions.Bindings.Count == 2, "room 1A has the two bedside actions");
+            Check(actions != null && npc != null && actions.Bindings.Count == 4, "room 1A has the four bedside actions (water, sit up, video call, glasses)");
             if (Errors.Count > 0)
                 yield break;
             var cup = (ProCommVR.Hospital.BedsideActions.WaterCup)actions.Bindings.First(b => b.Action == "give_water").Target;

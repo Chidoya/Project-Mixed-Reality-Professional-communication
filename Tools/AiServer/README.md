@@ -93,6 +93,7 @@ on the GPU, about 1.9 s on the CPU.
 | POST | `/session/{id}/event` | `{event}` (e.g. `curtain_closed`) | effect of a non-verbal action from the scenario's `events`, logged like a turn |
 | GET | `/scenarios` | | id, title, number, character model and tension name of every scenario |
 | GET | `/scenarios/{id}/meta` | `?day=random&avoid_worry=dog` (optional) | case, guide and progress limits for the briefing; with `day` also `day: {id, mood, room_clues, declines}` and the night notes in the case text. Send `day.id` back to `/session/start` |
+| POST | `/speak` | `{text, voice, length_scale}` | shift-handover: one line spoken with a Piper voice (`audio_wav_base64`, cached), for the night nurse's handover. `meta` also returns `handover: {speaker, voice, length_scale, lines}` from the scenario's `handover` block and the day's `handover` lines (mood, body, start; never the worry) |
 
 ### Debrief (`debrief.py`)
 
@@ -211,3 +212,33 @@ told to accept a small offer); Python has the last word: no offer, an action in 
 or a reply that starts with "no" means `false`. The matching `events` have `tension`/`trust` 0 (no score) and
 `reactions`: `/session/{id}/event` then returns one of them (never the same twice in a row) with `audio_wav_base64`, and
 logs the event like a turn (`kind: "event"`).
+
+## Tests without the headset (change `playthrough-tests`)
+
+```
+.venv\Scripts\python tests\run_playthroughs.py                  all playthroughs (needs Ollama, about 10 minutes)
+.venv\Scripts\python tests\run_playthroughs.py --only round1 --repeat 3
+.venv\Scripts\python tests\run_playthroughs.py --report out.md  a readable report with every transcript
+.venv\Scripts\python tests\run_playthroughs.py --offline        only checks the file (fast, no model)
+.venv\Scripts\python tools\session_report.py --latest 1         the last saved conversation, turn by turn
+```
+
+A playthrough in `tests/playthroughs.json` is data: a forced day (`mood+body+worry[+person[+start]]`), the student's lines
+(a string, `{"event": name}` for a bedside action, `{"wait": true}`), optional `interruptions` and `request`, and
+`expect` (every key is a function in `EXPECTATIONS`). `min_pass` with `--repeat`: the model does not answer the same way
+every time. Playthroughs never get random interruptions or requests, only the ones they ask for.
+
+## Scenario features since 2026-12-10
+
+| Key | What | Change |
+| --- | --- | --- |
+| `days.starts` | How the nurse finds him (fifth day part): `opening_prefix`, `opening_emotion`, `moods`, notes, chart lines | `patient-reacts-more` |
+| `days.moods.*.shifts` | The mood moves during the conversation: `to`, `like`, `after`, `when`, `actor_note` | `patient-reacts-more` |
+| `days.persons.*.hard_of_hearing` | `max_words`, `factor`: long sentences only half heard | `patient-reacts-more` |
+| `interruptions`, `rules.interruptions` | Drip pump, phone, pain peak: `actor_note`, `sound`, `handled_if_any`, effects | `patient-interrupts` |
+| `requests`, `rules.requests` | He asks for something: `line`, `action`, `event`, `trust_gte`, `ignored_after` | `patient-interrupts` |
+| `labels[].requires_any` | A label only counts with one of these words (`jargon`) | `fewer-wrong-labels` |
+| `rules.unsafe_words` | Insults: always unsafe (not when negated) | `fewer-wrong-labels` |
+| `debrief.day_review`, `days.worries.*.consequence`, `labels[].moment_en` | The debrief about this day, in English | `debrief-per-day`, `debrief-in-english` |
+
+The model in `config.json` is `qwen3.5:4b` (since 2026-12-10, before that `qwen3.5:9b`): `ollama pull qwen3.5:4b` on a new PC. The 9b did not fit in 8 GB VRAM next to Unity (12% on the CPU, 6.2 s vs 2.1 s per short reply); the 4b is about 3x faster but labels a bit less reliably (live playthroughs 19/20, label tests 36/38).
