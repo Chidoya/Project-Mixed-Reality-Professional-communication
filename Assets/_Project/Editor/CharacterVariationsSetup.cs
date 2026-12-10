@@ -392,6 +392,7 @@ namespace ProCommVR.Editor
                     new string[0], patient, false),
             };
             variations.AddRange(GeneratedVariations(patient, staff));
+            variations.AddRange(LodVariations(staff));
 
             var catalog = LoadCatalog();
             if (catalog == null)
@@ -462,6 +463,65 @@ namespace ProCommVR.Editor
                     Gen("Nurse_Male_Scrubs_Gen"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Male, 1f, 1.10f,
                     new[] { new SlotColor("Top", Rgb(0.20f, 0.36f, 0.62f)), new SlotColor("Bottom", Rgb(0.18f, 0.32f, 0.56f)) },
                     none, staff, false, new[] { Shape(CharacterVariationApplier.HairShortShape, 60f) }),
+            };
+        }
+
+        /// <summary>
+        /// nurse-lod-variants: the surgical nurse with three levels of detail in six looks (NurseLodVariantsSetup, made by
+        /// Tools/Blender/nurse_lod_variants.py). Gender and age are in the model; skin and hair are colours here (the skin
+        /// texture and the grey hair texture are multiplied with them), height is the root scale. The scrubs, cap, mask
+        /// and gloves stay as in the download (one mesh per LOD: nothing to hide). Left out, with a warning, when the
+        /// prefabs do not exist yet.
+        /// </summary>
+        private static IEnumerable<CharacterVariation> LodVariations(CharacterPoses staff)
+        {
+            var missing = NurseLodVariantsSetup.Looks.Where(look => AssetDatabase.LoadAssetAtPath<GameObject>(NurseLodVariantsSetup.PrefabPath(look)) == null).ToList();
+            if (missing.Count > 0)
+            {
+                Debug.LogWarning($"{LogPrefix}no LOD nurse prefabs ({string.Join(", ", missing)}): run 'ProCommVR > Setup > Nurse LOD Variants'. " +
+                                 $"The {NurseLodVariantsSetup.VariationPrefix}* variations are left out.");
+                return new CharacterVariation[0];
+            }
+            GameObject Lod(string look) => AssetDatabase.LoadAssetAtPath<GameObject>(NurseLodVariantsSetup.PrefabPath(look));
+            SlotColor Skin(Color c) => new SlotColor("Skin", c);
+            SlotColor Hair(Color c) => new SlotColor("Hair", c);
+            // Skin: multiplies the light skin texture (white keeps it). Hair: multiplies the grey hair texture.
+            var medium = Rgb(0.95f, 0.86f, 0.78f);
+            var tan = Rgb(0.85f, 0.70f, 0.56f);
+            var dark = Rgb(0.50f, 0.36f, 0.28f);
+            var black = Rgb(0.10f, 0.08f, 0.07f);
+            var darkBrown = Rgb(0.32f, 0.21f, 0.14f);
+            var blond = Rgb(0.95f, 0.80f, 0.52f);
+            var grey = Rgb(0.80f, 0.79f, 0.77f);
+            var greying = Rgb(0.56f, 0.52f, 0.48f);
+            var none = new string[0];
+            const string Lod3 = " Three levels of detail (17.7k, 7.2k, 2.7k triangles).";
+            return new[]
+            {
+                Variation(NurseLodVariantsSetup.VariationPrefix + "F_Young", "Young woman, light skin, blond hair (under the cap), 1.70 m." + Lod3,
+                    Lod("Female_Young"), CharacterCategory.Staff, CharacterAgeGroup.Young, CharacterGender.Female, 0.97f, 1f,
+                    new[] { Hair(blond) }, none, staff, false),
+                Variation(NurseLodVariantsSetup.VariationPrefix + "F_Young_Dark", "Young woman, dark skin, black hair, 1.68 m." + Lod3,
+                    Lod("Female_Young"), CharacterCategory.Staff, CharacterAgeGroup.Young, CharacterGender.Female, 0.96f, 1f,
+                    new[] { Skin(dark), Hair(black) }, none, staff, false),
+                Variation(NurseLodVariantsSetup.VariationPrefix + "F_Adult", "Woman of about 45, medium skin, dark brown hair, 1.75 m." + Lod3,
+                    Lod("Female_Adult"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Female, 1f, 1f,
+                    new[] { Skin(medium), Hair(darkBrown) }, none, staff, false),
+                Variation(NurseLodVariantsSetup.VariationPrefix + "F_Older", "Woman of about 60, light skin, grey hair, 1.68 m." + Lod3,
+                    Lod("Female_Older"), CharacterCategory.Staff, CharacterAgeGroup.Older, CharacterGender.Female, 0.96f, 1f,
+                    new[] { Hair(grey) }, none, staff, false),
+                Variation(NurseLodVariantsSetup.VariationPrefix + "M_Young", "Young man, tanned skin, black hair, 1.84 m." + Lod3,
+                    Lod("Male_Young"), CharacterCategory.Staff, CharacterAgeGroup.Young, CharacterGender.Male, 1.05f, 1f,
+                    new[] { Skin(tan), Hair(black) }, none, staff, false),
+                Variation(NurseLodVariantsSetup.VariationPrefix + "M_Adult", "Man of about 45, light skin, dark brown hair, 1.85 m." + Lod3,
+                    Lod("Male_Adult"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Male, 1.06f, 1f,
+                    new[] { Hair(darkBrown) }, none, staff, false),
+                Variation(NurseLodVariantsSetup.VariationPrefix + "M_Adult_Dark", "Man of about 45, dark skin, black hair, 1.87 m." + Lod3,
+                    Lod("Male_Adult"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Male, 1.07f, 1f,
+                    new[] { Skin(dark), Hair(black) }, none, staff, false),
+                Variation(NurseLodVariantsSetup.VariationPrefix + "M_Older", "Man of about 60, light skin, greying hair, 1.82 m." + Lod3,
+                    Lod("Male_Older"), CharacterCategory.Staff, CharacterAgeGroup.Older, CharacterGender.Male, 1.04f, 1f,
+                    new[] { Hair(greying) }, none, staff, false),
             };
         }
 

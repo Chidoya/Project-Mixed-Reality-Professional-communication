@@ -2436,3 +2436,98 @@ van Jalil, 2026-12-08): `RunWardDoors`, `RunPrototype1`, `RunWardNavigation`, `R
 compile-check en de builder (geen waarschuwingen; log: 3 werkende deuren, knoppen vrij, planten op dezelfde plek).
 **Niet getest** op de Quest 3 of via Quest Link: hoe de knoppen met de laser te raken zijn, het geluid in de headset en of
 de zwaai er natuurlijk uitziet.
+
+## 31. De LOD-verpleegkundige in zes looks (2026-12-10, Jalil)
+
+**Waarom.** Jalil vond de download (`nurse-surgical-rigged/`, 35.512 driehoeken) het mooist, vooral door hoe het licht
+erop glanst. Het doel: veel NPC's in een scene, maar van dichtbij die kwaliteit. Daarom drie levels of detail, en
+varianten in geslacht en leeftijd die in het model zitten, niet enkel in een kleur.
+
+**Wat de vorige LOD-versie (`nurse_surgical_lod.py`) slechter maakte.** De texturen waren verkleind (het gezicht tot de
+helft, de normal maps tot een kwart), en de vergelijking was niet eerlijk. Blender's FBX-import geeft de download
+Metallic 1 en Specular IOR Level 0, dus het origineel werd zonder spiegeling gerenderd en onze LOD0 met. Nu hebben beide
+kanten van de vergelijking hetzelfde materiaal, met elk hun eigen specular- en glossmap. LOD0 en de download zien er dan
+bijna gelijk uit (`docs/Screenshots/nurse_lod_variants/compare_original_vs_female_young_*.jpg`).
+
+**Blender.** `Tools/Blender/nurse_lod_variants.py` (uitleg in `Tools/Blender/README.md`) schrijft naar
+`Assets/_Project/Art/Generated/Characters/NurseLOD/`:
+- zes FBX's `NurseLOD_<look>.fbx` (`Female_Young`, `Female_Adult`, `Female_Older`, `Male_Young`, `Male_Adult`,
+  `Male_Older`), elk met Liam's 25 botten en drie skinned meshes: LOD0 17.668, LOD1 7.239 en LOD2 2.730 driehoeken;
+- de texturen op de grootte van de download, en per look een eigen huidtextuur (rimpels, wenkbrauwen, ouderdomsvlekken).
+
+Een man is een vloeiende vervorming van alle delen en botten samen: bredere schouders (gewrichten 0,395 m uit elkaar in
+plaats van 0,335 m), een platte borst, rechtere taille, smallere heupen, dikkere armen en nek, kortere wimpers. Ouder
+betekent rimpels in de textuur en de normal map, een buik die iets naar voren komt en een bredere taille. De lengte zit
+niet in Blender: dat is de schaal van de root in Unity (`HeightScale`).
+
+**Unity** (`ProCommVR > Setup > Nurse LOD Variants`, batchmode `ProCommVR.Editor.NurseLodVariantsSetup.Run`):
+- **Materialen** in `Assets/_Project/Materials/Characters/NurseLOD/`: URP Lit in de **specular-workflow**, met de
+  `_SpecGlossMap` (RGB de specular-kleur, A de gloss) zoals de download. `NurseLOD_Clothes` is één atlas voor scrubs,
+  muts, masker, handschoenen, schoenen en de ogen. Daarnaast `NurseLOD_<look>_Skin` en `NurseLOD_Hair` (cutout, beide
+  kanten, enkel in LOD0).
+- **Import:** Humanoid met Liam's botmapping en het eigen T-skelet (`TurnSkeletonToFaceForward`).
+- **Prefabs** `Assets/_Project/Prefabs/Characters/NurseLOD/NurseLOD_<look>.prefab`: Liam's Animator Controller (de
+  vrouwen `Nurse_Female_Scrubs`, de mannen `Nurse_Male_Scrubs`), geen root motion, geen schaduwen en een `LODGroup` met
+  overgangen 0,26, 0,10 en 0,01. Op de Quest (kwaliteitsniveau Mobile, LOD bias 1) is dat LOD0 tot ongeveer 3 m, LOD1
+  tot ongeveer 8 m, LOD2 daarna en niets meer na ongeveer 80 m. In de editor (PC, LOD bias 2) gebeurt elke wissel op
+  dubbele afstand.
+- **Catalogus:** `CharacterVariationsSetup.LodVariations` voegt acht variaties toe, zodat een rerun van de catalogus ze
+  houdt. Gaan enkel de slots `Skin` en `Hair` aan: de huidtextuur en de grijze haartextuur worden met die kleur
+  vermenigvuldigd. De scrubs blijven blauw, want de atlas bevat ook de ogen, en muts, masker en handschoenen blijven aan
+  (één mesh per LOD, niets om uit te zetten).
+
+| Id | Model | Huid, haar, lengte |
+| --- | --- | --- |
+| `LOD_Nurse_F_Young` | `Female_Young` | licht, blond, 0,97 (1,70 m) |
+| `LOD_Nurse_F_Young_Dark` | `Female_Young` | donker, zwart, 0,96 |
+| `LOD_Nurse_F_Adult` | `Female_Adult` | medium, donkerbruin, 1,00 |
+| `LOD_Nurse_F_Older` | `Female_Older` | licht, grijs, 0,96 |
+| `LOD_Nurse_M_Young` | `Male_Young` | getaand, zwart, 1,05 (1,84 m) |
+| `LOD_Nurse_M_Adult` | `Male_Adult` | licht, donkerbruin, 1,06 |
+| `LOD_Nurse_M_Adult_Dark` | `Male_Adult` | donker, zwart, 1,07 |
+| `LOD_Nurse_M_Older` | `Male_Older` | licht, grijzend, 1,04 |
+
+**De scene: een kopie van Prototype1** (`ProCommVR > Setup > 13. Build Prototype 1 LOD`, batchmode
+`ProCommVR.Editor.Prototype1LodSceneBuilder.BuildScene`). De builder opent de opgeslagen `Prototype1.unity`, verandert
+ze in het geheugen en bewaart ze als `Assets/_Project/Scenes/Prototype1_LOD.unity`; Prototype1 zelf verandert niet. De
+vijf verpleegkundigen in de lobby worden vervangen met `CharacterVariationEditorTools.SwapToVariation` (zelfde plek, pose
+en `CharacterPose`, voeten op de vloer, `HeadLookAt` opnieuw gebakken):
+
+| In Prototype1 | In de kopie |
+| --- | --- |
+| `Lobby_Nurse_CapMask_Blue` | `Lobby_LOD_Nurse_F_Young_Dark` |
+| `Lobby_Surgeon_Male` | `Lobby_LOD_Nurse_M_Older` |
+| `Lobby_Nurse_Cap_Green` | `Lobby_LOD_Nurse_F_Older` |
+| `Lobby_Nurse_Tall_Teal` | `Lobby_LOD_Nurse_F_Adult` |
+| `Lobby_Nurse_Male_White` | `Lobby_LOD_Nurse_M_Young` |
+
+Valkuil: deze personages droegen al een variatie. Het record daarvan (`AppliedCharacterVariation`) wijst naar de oude
+renderers en zou met de andere rootcomponenten meegekopieerd worden, waardoor het nieuwe personage niet herkleurt. De
+builder zet de oude look daarom eerst terug en verwijdert het record. Een tweede valkuil: een scene openen ruimt assets
+op die ervoor geladen waren, ook de variaties. De catalogus wordt dus pas na het openen geladen.
+
+De kopie staat niet in de Build Settings. De dokters, de patiënten en de rest van Prototype1 zijn ongewijzigd.
+
+**Previews** (met graphics): `NurseLodVariantsSetup.RenderPreviews` (de acht variaties in Unity: rij, gezichten, elke
+LOD geforceerd, automatisch op 1,5, 5 en 12 m) en `Prototype1LodSceneBuilder.RenderPreviews` (elke LOD-verpleegkundige
+in de lobby op 2 en 5 m, `scene_*.jpg`; een paar beelden op 5 m vallen in een muur). Alles in
+`docs/Screenshots/nurse_lod_variants/`.
+
+**De bomen en het ziekenhuis (check van 2026-12-10).** De planten van Joy (30.4) hebben dezelfde geometrie als de
+download, maar de textuur ging van 2K naar 1024, en de normal-, AO- en roughnessmap zijn weggelaten. Het gedownloade
+ziekenhuis wordt nog altijd niet gebruikt (30.1), dus Liam's U-afdeling is niet verkleind.
+
+**Tests.** Compile-check zonder fouten. De setup, de builder en beide previews draaiden in batchmode zonder fouten. In
+`RunCharacterVariations` geldt het budget van 3.000 driehoeken nu voor de verste LOD van een personage met een
+`LODGroup`, en hoogstens 18.000 voor LOD0. Op vraag van Jalil zijn de smoke tests niet gedraaid.
+
+**Beperkingen.**
+- Liam's low-poly dokters staan nu naast veel gedetailleerdere verpleegkundigen.
+- Huidskleur is een vermenigvuldiging van een lichte huidtextuur, geen eigen textuur. De wenkbrauwen en lippen worden
+  dus mee donkerder.
+- De scrubs zijn enkel blauw.
+- `NurseSurgical_LOD` (de eerste versie) is vervangen, maar staat nog in het project.
+- Ongeveer 26 MB extra in Git zonder LFS (modellen en texturen 16 MB, de scenekopie 7 MB).
+
+**Niet getest** op de Quest 3 of via Quest Link: de framerate met deze personages, hoe de glans er in de headset uitziet
+en de LOD-wissels.

@@ -78,7 +78,48 @@ Unity side: `ProCommVR > Setup > Nurse Surgical LOD` (`ProCommVR.Editor.NurseSur
 (Humanoid, Liam's bone mapping), makes the two URP materials and the prefab
 `Assets/_Project/Prefabs/Characters/NurseSurgical_LOD.prefab` with a `LODGroup` (LOD0 up to about 3 m, LOD1 up to about
 8 m, LOD2 beyond). `NurseSurgicalLodSetup.RenderPreviews` (with graphics) renders it in Unity into the same screenshot
-folder (`unity_*.jpg`). Not used in any scene yet.
+folder (`unity_*.jpg`). Not used in any scene yet. Superseded by `nurse_lod_variants.py` (below), which keeps the
+download's texture sizes and its specular and gloss maps.
+
+## nurse_lod_variants.py
+
+The LOD nurse in six looks (2026-12-10): woman and man, each young, adult and older. It imports the helpers of
+`nurse_surgical_lod.py` (same source, same skeleton, same LOD budgets: 17,668, 7,239 and 2,730 triangles).
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/nurse_lod_variants.py -- `
+  nurse-surgical-rigged `
+  Assets/_Project/Art/Generated/Characters/NurseLOD `
+  docs/Screenshots/nurse_lod_variants `
+  [--only Female_Young,Male_Older] [--debug <folder>]
+```
+
+What it does:
+- **Textures at the size of the download** (the first LOD nurse halved the face and quartered the normal maps):
+  `NurseLOD_Clothes_Albedo.jpg` and `_Normal.jpg` (an atlas of 4096 x 2048: top, trousers, shoes, mask, gloves, cap and
+  the eyes, each tile at its original size), `NurseLOD_Clothes_SpecGloss.png` (2048 x 1024), one skin texture per look
+  `NurseLOD_<look>_Skin.jpg` (2048), `NurseLOD_Skin_Normal_<age>.jpg` (2048), `NurseLOD_Skin_SpecGloss.png` (1024) and
+  `NurseLOD_Hair.png` (1024, grey with alpha: the colour comes from the material).
+- **SpecGloss:** RGB is the download's specular map, alpha its gloss map. That is where the shine of the original comes
+  from; Unity uses them in URP Lit's specular workflow. The specular value is capped at 0.3 (sRGB): the download has
+  almost white specular on the eyes and up to 0.8 on the gloves, which in a specular workflow makes a mirror.
+- **Male:** a smooth warp of every part and the bones together (so the scrubs stay on the skin): wider shoulders
+  (joints 0.335 to 0.395 m apart), the bust pulled flat, a straighter waist, narrower hips and a flatter seat, thicker arms
+  and neck, a little more brow ridge, shorter lashes, thicker brows in the texture.
+- **Age** (Adult, Older): wrinkles painted into the skin texture and its normal map from a position map (forehead,
+  frown lines, crow's feet, under the eyes), greyer brows, a little less saturation, age spots on the forearms (older);
+  the belly a little forward and the waist wider. Height is not done here: it is the root scale in Unity.
+- **Checks:** triangles per LOD, every vertex weighted, 25 bones, the largest move per part (logged). `all checks passed`
+  at the end, otherwise it stops.
+- **Screenshots** (with a screenshot folder): per look front, side and face, the LODs of `Female_Young`, three lineups,
+  and `compare_original_vs_female_young_*.jpg`: the download as it is next to LOD0, with the same light and the same
+  material setup (each with its own specular and gloss maps). The comparison of 2026-12-09 was not fair: Blender's FBX
+  import gave the original no specular reflection at all, LOD0 had it, so LOD0 looked paler than it is.
+- `NurseLOD.json`: per look triangles per LOD and part, how far each part moved, height, shoulder and hip width; the
+  textures, the hair colour and the face landmarks found.
+
+Unity side: `ProCommVR > Setup > Nurse LOD Variants` (`ProCommVR.Editor.NurseLodVariantsSetup.Run`), then
+`13. Build Prototype 1 LOD` for the copy of Prototype1 with them (`ARCHITECTURE.md` section 31).
 
 ## nurse_face.py
 
