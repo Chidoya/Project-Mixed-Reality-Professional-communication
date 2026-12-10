@@ -1026,7 +1026,7 @@ Het verschil tussen de twee views is het punt van het spel.
 | Emotie | Scherm (volume) | Licht | Effecten |
 | --- | --- | --- | --- |
 | Joy | iets groener en warmer, meer kleur, iets helderder | warmer en sterker, warm ambient | planten groeien bij het raam (op de vloer, op de vensterbank; in Prototype1 wilde planten en gras, sectie 36.4), warm zonlicht door het raam met stofjes |
-| Anger | roodachtig, rode vignette die pulseert | rood-oranje | kleine vuurtjes op de stoel, de vensterbank en het nachtkastje, een flikkerend vuurlicht |
+| Anger | roodachtig, rode vignette die pulseert | rood-oranje | kleine vuurtjes op de stoel, de vensterbank en het nachtkastje (sinds sectie 40 met vlammen, vonken, rook en een brandvlek), een flikkerend vuurlicht |
 | Fear | koud en grauw, sterke vignette, donkerder | licht en ambient bijna uit, zwarte fog | enkel een zaklamp op het hoofd (smalle kegel, zachte rand) verlicht de kamer |
 | Sadness | blauwer en grijzer | grijsblauw en zwakker, grijze fog | regen over het raam, een paar druppels van het plafond |
 
@@ -1148,7 +1148,9 @@ in de andere scenes blijft hij verborgen.
 **Effecten in kamer 1A** (`Prototype1SceneBuilder.BuildEffects`): elk punt op de vloer gaat via een raycast op de vloer en
 enkel waar geen meubel of muur staat (`EmotionWorldSetup.OnFloor`, nieuw), zodat niets zweeft.
 - Joy: drie bosjes wilde planten en gras op de vloer (sinds 30.4, voordien Kenney-potplanten) en zonlicht door het raam.
-- Anger: vuur op het nachtkastje, aan het voeteneinde en op de vloer.
+- Anger: vuur op het nachtkastje, aan het voeteneinde en op de vloer (sinds 40 met vlammen, vonken, rook en een
+  brandvlek, op het oppervlak eronder; het vuur op het bed staat in de hoek aan de kant van het nachtkastje en het licht
+  hangt bij de vuurtjes).
 - Fear: donkerder dan voor de playtest (profiel `EmotionWorld_Fear`: belichting -0,9, vignet 0,65, licht 0,01,
   ambient 0,02, mist 0,45), enkel de zaklamp op het hoofd.
 - Sadness: **regen binnen** in de kamer (`EmotionWorldSetup.AddIndoorRain`, van net onder het plafond tot de vloer, met
@@ -2706,3 +2708,54 @@ ziekenhuis wordt nog altijd niet gebruikt (36.1), dus Liam's U-afdeling is niet 
 
 **Niet getest** op de Quest 3 of via Quest Link: de framerate met deze personages, hoe de glans er in de headset uitziet
 en de LOD-wissels.
+
+## 40. Beter vuur bij Anger (2026-12-10, Jalil, change `better-fire`)
+
+**Waarom.** Het vuur van Anger in de patient view was per plek één wolk van 60 zachte oranje stippen (`SoftDot`): het
+leek op gloeiende mist, niet op vuur. Het licht hing midden in de kamer, ver van de vuurtjes.
+
+**Texturen** (`Editor/FireTextures.cs`, één keer gegenereerd met een vaste seed, geen download): in
+`Assets/_Project/Materials/Emotions/`
+- `FireFlipbook.png` (512 x 512): 8 kolommen x 4 rijen van 64 x 128. Elke rij is een vlamtong die over 8 frames likt,
+  zwaait en uiteenvalt (value noise die naar boven schuift over een druppelvorm). De kleur zit in de textuur (wit-geel
+  hart, oranje, rode rand), alpha is de dichtheid. Rand van 2 pixels transparant, zodat de kleinere mips niet in het
+  buurframe lopen.
+- `SmokePuff.png` (128): een zachte, wat bobbelige witte wolk; `Scorch.png` (256): een donkere brandvlek met bruine rand.
+- Compressie *High Quality* (ASTC 4x4 op de Quest): met de standaardcompressie kregen de vlammen gekleurde randjes.
+- Verwijder een textuur om ze opnieuw te maken; de materialen worden bij elke build herschreven.
+
+**Een vuur** (`EmotionWorldSetup.AddFire`, zelfde aanroep als voordien) heeft vier deeltjessystemen in de `_particles` van
+zijn anchor (dus gewicht en smoke test zoals voordien) en een brandvlek:
+
+| Deel | Materiaal | Wat | Levend (max) |
+| --- | --- | --- | --- |
+| `Flames` | `Particle_Fire` (additief, flipbook) | vlamtongen, *vertical billboard* (blijft rechtop als de speler zijn hoofd kantelt), onderkant op het deeltje (pivot 0,5), 1 cm boven het oppervlak geboren, een willekeurige rij, lichte noise | ongeveer 18 (40) |
+| `Glow` | `Particle_Additive` | zachte gloed laag in de vlammen; het heldere midden blijft boven het oppervlak (anders sneed het oppervlak er een harde lijn in) | ongeveer 4 (8) |
+| `Sparks` | `Particle_Additive` | vonken die stijgen, dwarrelen en doven, uitgerekt naar hun snelheid | ongeveer 15 (30) |
+| `Smoke` | `Particle_Smoke` (alpha) | een beetje donkere rook boven de vlammen, achter de vlammen getekend (`sortingFudge` 20) | ongeveer 12 (24) |
+| `Scorch` | `Scorch` (URP Unlit, transparant) | brandvlek 3 mm boven het oppervlak, groeit met het gewicht (`_grow`, zonder zwaaien); kleiner als het oppervlak kleiner is (nachtkastje) | |
+
+Het vuur gaat op het oppervlak onder het opgegeven punt (een straal van 5 cm erboven tot 40 cm eronder, het eerste vlak
+dat naar boven kijkt). Geen oppervlak: het vuur blijft op het punt, zonder brandvlek. Snelheden schalen met de grootte
+(afgesteld voor 0,3 m).
+
+**Licht.** `EmotionEffectAnchor` flikkert nu met een trage en een snelle ruis samen (`1 - flicker x (0,6 traag + 0,4
+snel)`, op 0,4 x en 1,9 x de flikkersnelheid): een vlam die ademt in plaats van een snelle tik. Enkel het vuurlicht
+flikkert.
+
+**Prototype1** (`Prototype1SceneBuilder.BuildEffects`): het vuur op het bed staat nu in de hoek van het voeteneinde aan
+de kant van het nachtkastje (12 cm van het einde van de matras, 0,25 m), niet meer midden op de voeten van Patiënt X; het
+vuur op de vloer zoekt een plek met 1,1 m vrij erboven (niet onder een tafel); het vuurlicht hangt 0,8 m boven het midden
+van de vuurtjes. `Prototype1` en `Prototype1_LOD` zijn opnieuw gebouwd. `Scenario01_PatientRoom` en `ShiftHospital`
+krijgen het nieuwe vuur pas als hun builder opnieuw draait.
+
+**Previews** (`Editor/FirePreview.cs`, met graphics): `RenderBefore`, `RenderAfter` en `RenderLodCopy` zetten de vuurtjes
+van Anger op vol, laten ze 1,5 s branden en renderen de kamer en elk vuur van dichtbij naar
+`docs/Screenshots/better_fire/` (`before_*` is het oude vuur). Zonder de rode kleurfilter van de patient view.
+
+**Budget.** Ongeveer 50 deeltjes per vuur (limiet 200 per systeem), één extra licht voor Anger, geen schaduwen, geen
+soft particles of vervorming (die hebben een extra pass of de dieptetextuur nodig).
+
+**Tests.** Compile-check, builders en previews in batchmode zonder fouten. Smoke tests (`RunEmotionWorld`,
+`RunPrototype1`) niet gedraaid. **Niet getest** op de Quest 3 of via Quest Link: overdraw als de speler met zijn hoofd in
+het vuur staat, en hoe het flikkeren in de headset aanvoelt.

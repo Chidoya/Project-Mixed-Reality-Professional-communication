@@ -293,36 +293,219 @@ namespace ProCommVR.Editor
         }
 
         /// <summary>
-        /// Anger: a small fire (additive particles) on a piece of furniture or a curtain. Size: about the flame width in meters.
+        /// Anger: a small fire on a piece of furniture, the mattress or the floor (better-fire). Size: about the flame
+        /// width in meters. The fire goes onto the surface under the given point (a ray from 5 cm above, 40 cm down; the
+        /// point itself when there is none) and has four particle systems: flame tongues (an animated flipbook, vertical
+        /// billboards so they stay upright when the player tilts their head), a glow at the base, rising sparks and a
+        /// little smoke; plus a scorch mark on the surface that grows with the weight. About 60 particles alive at full
+        /// weight, at most <see cref="MaxParticlesPerSystem"/> per system.
         /// </summary>
         internal static EmotionEffectAnchor AddFire(Transform parent, string name, Vector3 position, float size)
         {
+            var onSurface = TrySurface(position, out var surface);
+            if (onSurface)
+                position = surface;
             var anchor = NewAnchor(parent, name, position, Quaternion.identity, Emotion.Anger, EmotionEffectKind.Fire, out var content);
-            var fire = Particles(content.transform, "Flames", Vector3.zero, Quaternion.Euler(-90f, 0f, 0f), Additive(), 60, true);
-            var main = fire.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.35f * size / 0.3f, 0.7f * size / 0.3f);
-            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.45f, size * 0.85f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            var k = size / 0.3f; // speeds were tuned for a fire of 0.3 m
+            var up = Quaternion.Euler(-90f, 0f, 0f);
+
+            // Flames: tongues from the flipbook, born on the surface, rising and breaking up.
+            var flames = Particles(content.transform, "Flames", Vector3.zero, up, FireMaterial(), 40, true);
+            var main = flames.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.55f, 0.85f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.16f * k, 0.3f * k);
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(size * 0.55f, size * 0.85f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(size * 1.05f, size * 1.6f);
+            main.startSizeZ = 1f;
+            main.startRotation = new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
             main.startColor = Color.white;
-            var emission = fire.emission;
-            emission.rateOverTime = 45f;
-            var shape = fire.shape;
+            var emission = flames.emission;
+            emission.rateOverTime = 26f;
+            var shape = flames.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 8f;
-            shape.radius = size * 0.35f;
-            var colors = fire.colorOverLifetime;
-            colors.enabled = true;
+            shape.angle = 6f;
+            shape.radius = size * 0.28f;
+            shape.position = new Vector3(0f, 0f, 0.01f); // born 1 cm above the surface (the cone points up)
+            var sheet = flames.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = FireTextures.Columns;
+            sheet.numTilesY = FireTextures.Rows;
+            sheet.animation = ParticleSystemAnimationType.SingleRow;
+            sheet.rowMode = ParticleSystemAnimationRowMode.Random;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+            sheet.cycleCount = 1;
+            Fade(flames, new[] { (Color.white, 0f), (new Color(1f, 0.86f, 0.72f), 0.6f), (new Color(1f, 0.62f, 0.48f), 1f) },
+                new[] { (0f, 0f), (1f, 0.08f), (0.85f, 0.6f), (0f, 1f) });
+            var flameSizes = flames.sizeOverLifetime;
+            flameSizes.enabled = true;
+            flameSizes.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.75f), new Keyframe(0.25f, 1f), new Keyframe(1f, 0.55f)));
+            var flameNoise = flames.noise;
+            flameNoise.enabled = true;
+            flameNoise.strength = 0.12f * k;
+            flameNoise.frequency = 1.6f;
+            flameNoise.scrollSpeed = 0.6f;
+            flameNoise.damping = true;
+            flameNoise.quality = ParticleSystemNoiseQuality.Low;
+            var flameRenderer = flames.GetComponent<ParticleSystemRenderer>();
+            flameRenderer.renderMode = ParticleSystemRenderMode.VerticalBillboard;
+            // The bottom of a tongue at the particle: the quad never cuts the surface (that showed a hard, bright line).
+            flameRenderer.pivot = new Vector3(0f, 0.5f, 0f);
+            Set(anchor, "_particles", flames);
+
+            // Glow: a few soft dots low in the flames, the hot heart of the fire. Their bright middle stays above the
+            // surface and their edge (transparent) just reaches it, so the surface never cuts a bright part.
+            var glow = Particles(content.transform, "Glow", new Vector3(0f, size * 0.42f, 0f), up, Additive(), 8, true);
+            var glowMain = glow.main;
+            glowMain.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+            glowMain.startSpeed = new ParticleSystem.MinMaxCurve(0.01f * k, 0.04f * k);
+            glowMain.startSize = new ParticleSystem.MinMaxCurve(size * 0.8f, size * 1.05f);
+            glowMain.startColor = new Color(1f, 0.55f, 0.2f, 0.35f);
+            var glowEmission = glow.emission;
+            glowEmission.rateOverTime = 9f;
+            var glowShape = glow.shape;
+            glowShape.shapeType = ParticleSystemShapeType.Sphere;
+            glowShape.radius = size * 0.12f;
+            FadeInOut(glow, Color.white);
+            Set(anchor, "_particles", glow);
+
+            // Sparks: small bright streaks that rise, drift and dim.
+            var sparks = Particles(content.transform, "Sparks", new Vector3(0f, size * 0.25f, 0f), up, Additive(), 30, true);
+            var sparkMain = sparks.main;
+            sparkMain.startLifetime = new ParticleSystem.MinMaxCurve(0.7f, 1.4f);
+            sparkMain.startSpeed = new ParticleSystem.MinMaxCurve(0.45f * k, 0.95f * k);
+            sparkMain.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.024f);
+            sparkMain.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.88f, 0.5f), new Color(1f, 0.52f, 0.16f));
+            sparkMain.gravityModifier = -0.02f;
+            var sparkEmission = sparks.emission;
+            sparkEmission.rateOverTime = 12f;
+            var sparkShape = sparks.shape;
+            sparkShape.shapeType = ParticleSystemShapeType.Cone;
+            sparkShape.angle = 18f;
+            sparkShape.radius = size * 0.25f;
+            Fade(sparks, new[] { (Color.white, 0f), (new Color(1f, 0.45f, 0.12f), 1f) }, new[] { (1f, 0f), (1f, 0.6f), (0f, 1f) });
+            var sparkSizes = sparks.sizeOverLifetime;
+            sparkSizes.enabled = true;
+            sparkSizes.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.3f));
+            var sparkNoise = sparks.noise;
+            sparkNoise.enabled = true;
+            sparkNoise.strength = 0.35f * k;
+            sparkNoise.frequency = 2.2f;
+            sparkNoise.scrollSpeed = 1f;
+            sparkNoise.damping = true;
+            sparkNoise.quality = ParticleSystemNoiseQuality.Low;
+            var sparkRenderer = sparks.GetComponent<ParticleSystemRenderer>();
+            sparkRenderer.renderMode = ParticleSystemRenderMode.Stretch;
+            sparkRenderer.velocityScale = 0.035f;
+            sparkRenderer.lengthScale = 1.5f;
+            Set(anchor, "_particles", sparks);
+
+            // Smoke: a few dark puffs above the flames, drawn behind them.
+            var smoke = Particles(content.transform, "Smoke", new Vector3(0f, size * 1.1f, 0f), up, SmokeMaterial(), 24, true);
+            var smokeMain = smoke.main;
+            smokeMain.startLifetime = new ParticleSystem.MinMaxCurve(1.8f, 2.8f);
+            smokeMain.startSpeed = new ParticleSystem.MinMaxCurve(0.12f * k, 0.25f * k);
+            smokeMain.startSize = new ParticleSystem.MinMaxCurve(size * 0.5f, size * 0.8f);
+            smokeMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            smokeMain.startColor = new Color(0.16f, 0.15f, 0.14f, 1f);
+            var smokeEmission = smoke.emission;
+            smokeEmission.rateOverTime = 5f;
+            var smokeShape = smoke.shape;
+            smokeShape.shapeType = ParticleSystemShapeType.Sphere;
+            smokeShape.radius = size * 0.15f;
+            Fade(smoke, new[] { (Color.white, 0f), (Color.white, 1f) }, new[] { (0f, 0f), (0.3f, 0.2f), (0.18f, 0.6f), (0f, 1f) });
+            var smokeSizes = smoke.sizeOverLifetime;
+            smokeSizes.enabled = true;
+            smokeSizes.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.8f));
+            var smokeTurn = smoke.rotationOverLifetime;
+            smokeTurn.enabled = true;
+            smokeTurn.z = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
+            var smokeNoise = smoke.noise;
+            smokeNoise.enabled = true;
+            smokeNoise.strength = 0.1f * k;
+            smokeNoise.frequency = 0.8f;
+            smokeNoise.damping = true;
+            smokeNoise.quality = ParticleSystemNoiseQuality.Low;
+            smoke.GetComponent<ParticleSystemRenderer>().sortingFudge = 20f; // drawn before (behind) the flames
+            Set(anchor, "_particles", smoke);
+
+            // Scorch: a burn mark on the surface that grows with the anger (no sway).
+            if (onSurface)
+            {
+                var scorch = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                scorch.name = "Scorch";
+                Object.DestroyImmediate(scorch.GetComponent<Collider>());
+                scorch.transform.SetParent(content.transform, false);
+                scorch.transform.localPosition = Vector3.up * 0.003f;
+                scorch.transform.localRotation = Quaternion.Euler(90f, StableAngle(name), 0f);
+                scorch.transform.localScale = Vector3.one * ScorchSize(position, size);
+                var renderer = scorch.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = ScorchMaterial();
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                Set(anchor, "_grow", scorch.transform);
+                var serialized = new SerializedObject(anchor);
+                serialized.FindProperty("_swayDegrees").floatValue = 0f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return anchor;
+        }
+
+        /// <summary>
+        /// The size of the scorch quad: 2.2 x the fire, smaller when the surface is not that big (a nightstand), so the
+        /// burn mark never hangs over an edge. The dark part of the texture reaches about 0.45 of the quad from its
+        /// middle: there the surface has to be at the same height (within 1.5 cm) all around.
+        /// </summary>
+        private static float ScorchSize(Vector3 surface, float size)
+        {
+            for (var quad = size * 2.2f; quad > size * 1.0f; quad -= size * 0.1f)
+            {
+                var fits = true;
+                for (var i = 0; i < 8 && fits; i++)
+                {
+                    var angle = i * Mathf.PI / 4f;
+                    var point = surface + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * quad * 0.45f;
+                    fits = TrySurface(point, out var hit) && Mathf.Abs(hit.y - surface.y) < 0.015f;
+                }
+                if (fits)
+                    return quad;
+            }
+            return size * 1.0f;
+        }
+
+        /// <summary>
+        /// The first surface that faces up under a point (from 5 cm above it to 40 cm below), not a trigger.
+        /// </summary>
+        private static bool TrySurface(Vector3 point, out Vector3 surface)
+        {
+            Physics.SyncTransforms();
+            var hits = Physics.RaycastAll(point + Vector3.up * 0.05f, Vector3.down, 0.45f, ~0, QueryTriggerInteraction.Ignore);
+            var best = float.MaxValue;
+            surface = point;
+            foreach (var hit in hits)
+            {
+                if (hit.distance < best && hit.normal.y > 0.7f)
+                {
+                    best = hit.distance;
+                    surface = hit.point;
+                }
+            }
+            return best < float.MaxValue;
+        }
+
+        /// <summary>Colour and alpha over the lifetime of a particle: (colour, time) and (alpha, time) keys.</summary>
+        private static void Fade(ParticleSystem particles, (Color color, float time)[] colors, (float alpha, float time)[] alphas)
+        {
+            var overLifetime = particles.colorOverLifetime;
+            overLifetime.enabled = true;
             var gradient = new Gradient();
             gradient.SetKeys(
-                new[] { new GradientColorKey(new Color(1f, 0.85f, 0.4f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.1f), 0.4f), new GradientColorKey(new Color(0.6f, 0.08f, 0.02f), 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.12f), new GradientAlphaKey(0.5f, 0.6f), new GradientAlphaKey(0f, 1f) });
-            colors.color = gradient;
-            var sizes = fire.sizeOverLifetime;
-            sizes.enabled = true;
-            sizes.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.3f));
-            Set(anchor, "_particles", fire);
-            return anchor;
+                System.Array.ConvertAll(colors, c => new GradientColorKey(c.color, c.time)),
+                System.Array.ConvertAll(alphas, a => new GradientAlphaKey(a.alpha, a.time)));
+            overLifetime.color = gradient;
         }
 
         /// <summary>
@@ -621,7 +804,13 @@ namespace ProCommVR.Editor
 
         internal static Material AlphaBlended() => ParticleMaterial("Particle_Alpha", BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha);
 
-        private static Material ParticleMaterial(string name, BlendMode source, BlendMode destination)
+        /// <summary>The flame tongues: additive, the flipbook of <see cref="FireTextures"/>.</summary>
+        internal static Material FireMaterial() => ParticleMaterial("Particle_Fire", BlendMode.SrcAlpha, BlendMode.One, FireTextures.Flipbook());
+
+        /// <summary>The smoke: alpha blended soft puffs, made dark by the particle colour.</summary>
+        internal static Material SmokeMaterial() => ParticleMaterial("Particle_Smoke", BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha, FireTextures.Smoke());
+
+        private static Material ParticleMaterial(string name, BlendMode source, BlendMode destination, Texture2D texture = null)
         {
             var path = $"{MaterialFolder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -632,12 +821,51 @@ namespace ProCommVR.Editor
                 AssetDatabase.CreateAsset(material, path);
             }
             material.shader = Shader.Find(ParticleShader);
-            material.mainTexture = SoftDot();
+            material.mainTexture = texture != null ? texture : SoftDot();
             material.SetFloat("_SrcBlend", (float)source);
             material.SetFloat("_DstBlend", (float)destination);
             material.renderQueue = (int)RenderQueue.Transparent;
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        private const string ScorchMaterialPath = MaterialFolder + "/Scorch.mat";
+
+        /// <summary>
+        /// The scorch mark under a fire: URP Unlit, transparent (alpha blended), the burn mark of <see cref="FireTextures"/>.
+        /// Rewritten on every build.
+        /// </summary>
+        private static Material ScorchMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(ScorchMaterialPath);
+            if (material == null)
+            {
+                XRTestSceneBuilder.EnsureFolder(MaterialFolder);
+                material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "Scorch" };
+                AssetDatabase.CreateAsset(material, ScorchMaterialPath);
+            }
+            material.shader = Shader.Find("Universal Render Pipeline/Unlit");
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)RenderQueue.Transparent - 10; // before the flames and the smoke
+            material.SetTexture("_BaseMap", FireTextures.Scorch());
+            material.SetColor("_BaseColor", Color.white);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>A fixed angle (0 to 360) from a name, so a rebuild gives the same scene.</summary>
+        private static float StableAngle(string name)
+        {
+            var hash = 17;
+            foreach (var c in name)
+                hash = unchecked(hash * 31 + c);
+            return (hash & 0x7fffffff) % 360;
         }
 
         /// <summary>
