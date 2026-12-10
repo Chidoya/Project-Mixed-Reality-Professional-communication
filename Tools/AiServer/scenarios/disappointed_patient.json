@@ -26,8 +26,8 @@
   "persona": {
     "name": "Patient X",
     "description": [
-      "You are Patient X, a man of 51 lying in a hospital bed with an infection around your right knee replacement (your new knee, placed two years ago).",
-      "You have to stay in hospital for a few more days for antibiotics through a drip.",
+      "You are Patient X, a man of 51 lying in a hospital bed. You came in for a planned operation: a new right knee (knee replacement). The operation went well, but now the skin around your knee is infected: red, swollen and warm.",
+      "You have to stay in hospital for a few more days for antibiotics through a drip. The first dose was given this morning at 7.",
       "You speak in short sentences, in spoken English. You never swear.",
       "You never invent medical facts. Discharge is the doctor's decision and you know that.",
       "When the nurse says something that really helps you, let it show a little: a softer tone, a short thank you, or you tell a bit more.",
@@ -55,7 +55,7 @@
     "title": "CASE: ROOM 1A",
     "lines": [
       "<b>Patient:</b> Mr. X, 51, lies in bed in room 1A.",
-      "<b>Why he stays:</b> an infection around his knee replacement that needs antibiotics through a drip for a few more days. Only the doctor decides when he can go home. She comes by this evening.",
+      "<b>Why he stays:</b> he came in for a planned knee replacement. The operation went well, but now the skin around his new knee is infected. This morning at 7 he started antibiotics through a drip, which he needs for a few more days. Only the doctor decides when he can go home. She comes by this evening.",
       "<b>Today:</b> he feels useless and wants to stay in bed.",
       "<b>Your task:</b> talk with him at his bedside and help him find a little courage.",
       "",
@@ -75,7 +75,7 @@
     "voice": "en_US-amy-medium",
     "length_scale": 1.0,
     "intro": [
-      "Morning. So, room 1A, Mr. X, fifty-one. He has an infection around his knee replacement and gets antibiotics through a drip, so he has to stay a few more days. Only the doctor decides when he can go home, she comes by this evening."
+      "Morning. So, room 1A, Mr. X, fifty-one. He came in for a planned knee replacement, the operation went well, but now the skin around his new knee is infected. He started antibiotics through a drip at seven, so he has to stay a few more days. Only the doctor decides when he can go home, she comes by this evening."
     ],
     "state_template": "So, how is he today? {mood}, and {body}.",
     "closing": [
@@ -86,19 +86,19 @@
     "note": "patient-file-page: the patient file on the clipboard, in nursing terms. Fictional. Written by Claude, to be reviewed by the content expert. Today's status comes from days.bodies.*.chart_lines.",
     "title": "PATIENT FILE: ROOM 1A",
     "lines": [
-      "<b>Mr. X</b>, 51. Admitted 3 days ago via the emergency department.",
-      "<b>Diagnosis:</b> infection of the right knee replacement (total knee prosthesis, placed 2 years ago).",
-      "<b>Medical history:</b> no chronic illness known. <b>Allergies:</b> none known.",
-      "<b>Treatment:</b> IV flucloxacillin 2 g, 4x a day, through a peripheral IV line in the left forearm (day 3). Paracetamol 1 g if needed.",
-      "<b>Knee:</b> the red, swollen area around the knee was marked with a pen at admission. The redness is now just inside the line, less warm. Dressing over the knee changed once a day.",
-      "<b>Course:</b> CRP 168 at admission, 92 mg/L yesterday. No fever since yesterday morning. Improving, but not yet enough to switch to tablets.",
+      "<b>Mr. X</b>, 51 (born 14/03/1975). Admitted for a planned total knee replacement, right. The operation went well.",
+      "<b>Diagnosis:</b> total knee replacement right + erysipelas (skin infection around the new knee).",
+      "<b>Medical history:</b> hypertension. <b>Allergies:</b> none known.",
+      "<b>Treatment:</b> IV antibiotic course started at 7 am this morning, through a peripheral IV line in the left forearm. Paracetamol 1 g if needed.",
+      "<b>Knee:</b> red and swollen around the knee. Ice applied. Dressing over the wound changed once a day.",
+      "<b>Lab:</b> new blood test within 3 days.",
       "<b>Plan:</b> IV antibiotics for a few more days. The doctor reassesses this evening; discharge only after her decision.",
       "<b>Mobility:</b> bed rest with the leg raised, knee not loaded. To the toilet with help.",
       ""
     ]
   },
   "sbar": {
-    "note": "patient-sbar-sheet: the patient file on the clipboard as an SBAR nurse report sheet (two sides: S+B, A+R). Fictional, in nursing terms. Day parts (days.bodies/starts/persons) add or replace rows by label in 'sbar'. Checked items as [x]. Written by Claude, to be reviewed by the content expert.",
+    "note": "patient-sbar-sheet: the patient file on the clipboard as an SBAR nurse report sheet (two sides: S+B, A+R). Fictional, in nursing terms. Day parts (days.bodies/starts/persons) add or replace rows by label in 'sbar'. Checked items as [x]. Written by Claude, revised 2026-12-10 after content expert feedback (S short, B only history, A + R as the expert wrote them).",
     "title": "SBAR NURSE REPORT: ROOM 1A",
     "sections": [
       {
@@ -107,27 +107,11 @@
         "rows": [
           {
             "label": "Patient",
-            "value": "Mr. X, 51, male. Room 1A."
-          },
-          {
-            "label": "Admitted",
-            "value": "3 days ago via the emergency department. Code status: full."
+            "value": "Mr. X, male, 51 (born 14/03/1975). Room 1A."
           },
           {
             "label": "Diagnosis",
-            "value": "infection of the right knee replacement (total knee prosthesis, placed 2 years ago)."
-          },
-          {
-            "label": "Allergies",
-            "value": "none known."
-          },
-          {
-            "label": "Hospital course",
-            "value": "IV antibiotics since admission. CRP falling, no fever since yesterday morning. Improving, but not yet enough to switch to tablets."
-          },
-          {
-            "label": "Complaint",
-            "value": "wants to go home, finds it hard to stay in bed."
+            "value": "Total knee replacement, right (scheduled, went well) + erysipelas."
           }
         ]
       },
@@ -137,23 +121,7 @@
         "rows": [
           {
             "label": "Medical history",
-            "value": "no chronic illness known."
-          },
-          {
-            "label": "Safety",
-            "value": "[ ] Fall risk  [ ] Restraints  [ ] Confusion"
-          },
-          {
-            "label": "Isolation",
-            "value": "none."
-          },
-          {
-            "label": "Medications",
-            "value": "IV flucloxacillin 2 g, 4x a day (day 3). Paracetamol 1 g if needed."
-          },
-          {
-            "label": "Labs",
-            "value": "CRP 168 mg/L at admission, 92 mg/L yesterday."
+            "value": "hypertension."
           }
         ]
       },
@@ -162,28 +130,8 @@
         "name": "ASSESSMENT",
         "rows": [
           {
-            "label": "Neuro",
-            "value": "alert and oriented."
-          },
-          {
-            "label": "Resp",
-            "value": "breathing normally, no cough, room air."
-          },
-          {
-            "label": "Cardiac",
-            "value": "regular pulse, no oedema."
-          },
-          {
-            "label": "MSK",
-            "value": "bed rest, right leg raised, knee not loaded. To the toilet with help."
-          },
-          {
             "label": "Skin / wound",
-            "value": "right knee red and swollen, just inside the pen line drawn at admission, less warm. Dressing changed once a day."
-          },
-          {
-            "label": "Lines",
-            "value": "peripheral IV left forearm (day 3), site calm."
+            "value": "right knee red and swollen. Ice applied."
           }
         ]
       },
@@ -192,20 +140,12 @@
         "name": "RECOMMENDATION",
         "rows": [
           {
-            "label": "Consult",
-            "value": "[x] Ortho: the doctor reassesses this evening."
+            "label": "Antibiotics",
+            "value": "start the antibiotic course at 7 am."
           },
           {
-            "label": "Plan",
-            "value": "IV antibiotics for a few more days."
-          },
-          {
-            "label": "Discharge",
-            "value": "only after the doctor's decision. Not today."
-          },
-          {
-            "label": "Tests",
-            "value": "CRP again tomorrow morning."
+            "label": "Lab",
+            "value": "new blood test within 3 days."
           }
         ]
       }
@@ -240,7 +180,7 @@
   ],
   "facts": [
     {
-      "text": "I have an infection around my new knee, the knee they replaced, and I have to stay a few more days for the antibiotics",
+      "text": "I came in for a new knee, the operation went well, but now the skin around it is infected, and I have to stay a few more days for the antibiotics",
       "tier": "always"
     },
     {
@@ -770,7 +710,7 @@
       "tension": -3,
       "trust": 3,
       "description": "Calmly reassures him: takes his worry seriously and says simply what happens now or next, or that he is safe and being looked after. Saying 'don't worry' without any explanation is NOT this.",
-      "example": "The antibiotics are working on the infection, and we check your knee every few hours, so you're in good hands.",
+      "example": "The antibiotics will fight the infection, and we check your knee every few hours, so you're in good hands.",
       "moment_nl": "Je stelde hem gerust met uitleg",
       "moment_en": "You reassured him with an explanation"
     },
@@ -1228,7 +1168,15 @@
         "handover": [
           "He barely said a word during my night round, and he left his dinner untouched last night. He seems really down, he says he feels useless."
         ],
-        "handover_state": "Very down"
+        "handover_state": "Very down",
+        "sbar": {
+          "A": [
+            {
+              "label": "Mood",
+              "value": "very down."
+            }
+          ]
+        }
       },
       "afraid": {
         "weight": 1,
@@ -1355,7 +1303,15 @@
         "handover": [
           "He rang the call bell three times last night and kept his lamp on all night. He's restless and keeps asking what's wrong with his knee."
         ],
-        "handover_state": "Anxious and restless"
+        "handover_state": "Anxious and restless",
+        "sbar": {
+          "A": [
+            {
+              "label": "Mood",
+              "value": "anxious and restless."
+            }
+          ]
+        }
       },
       "angry": {
         "weight": 1,
@@ -1484,7 +1440,15 @@
         "handover": [
           "He snapped at me last night, and the late shift said he pushed his dinner tray away. He's fed up with lying here, so expect some frustration."
         ],
-        "handover_state": "Irritated and fed up"
+        "handover_state": "Irritated and fed up",
+        "sbar": {
+          "A": [
+            {
+              "label": "Mood",
+              "value": "irritated and fed up."
+            }
+          ]
+        }
       }
     },
     "bodies": {
@@ -1545,7 +1509,7 @@
           "R": [
             {
               "label": "Plan",
-              "value": "IV antibiotics for a few more days. Re-assess the pain."
+              "value": "Re-assess the pain."
             }
           ]
         }
@@ -1600,10 +1564,10 @@
           "give_water"
         ],
         "chart_lines": [
-          "<b>This morning (7 am):</b> T 37.2 °C, HR 84, BP 128/80, SpO2 97%. Pain 2/10. Nauseous since 5 am (possibly the antibiotics), ondansetron given at 5:30. Watch fluid intake."
+          "<b>This morning (7 am):</b> T 37.2 °C, HR 84, BP 128/80, SpO2 97%. Pain 2/10. Nauseous since 5 am (possibly the painkillers), ondansetron given at 5:30. Watch fluid intake."
         ],
         "handover": [
-          "He's been nauseous since five, probably the antibiotics. He got something for the nausea at half past five, but he drank very little, so keep an eye on his fluids."
+          "He's been nauseous since five, probably the painkillers. He got something for the nausea at half past five, but he drank very little, so keep an eye on his fluids."
         ],
         "handover_state": "he feels sick",
         "sbar": {
@@ -1614,7 +1578,7 @@
             },
             {
               "label": "GI",
-              "value": "nauseous since 5 am (possibly the antibiotics), ondansetron given at 5:30. Drank very little."
+              "value": "nauseous since 5 am (possibly the painkillers), ondansetron given at 5:30. Drank very little."
             },
             {
               "label": "Vitals (7 am)",
@@ -1624,7 +1588,7 @@
           "R": [
             {
               "label": "Plan",
-              "value": "IV antibiotics for a few more days. Watch his fluid intake."
+              "value": "Watch his fluid intake."
             }
           ]
         }
@@ -1977,7 +1941,7 @@
           "And careful: at four he tried to get out of bed on his own and nearly fell. High fall risk, stay with him when he moves."
         ],
         "sbar": {
-          "B": [
+          "A": [
             {
               "label": "Safety",
               "value": "[x] Fall risk: high (tried to get up alone at night). Stay with him when he moves."

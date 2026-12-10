@@ -1906,8 +1906,8 @@ weg zijn en de gedachten per zorg er zijn; de debrieftests dat er geen slotkaart
 
 ## 29. Het patiëntendossier op het klembord (Liam, change `patient-file-page`)
 
-Na "Case" heeft het klembord een pagina **Patient**: het dossier in vaktaal (sinds `case-facts-fix` de diagnose infectie van de rechterknieprothese,
-behandeling IV flucloxacilline, wonde, verloop met CRP en koorts, plan, mobiliteit, allergieën) en de status van vanochtend
+Na "Case" heeft het klembord een pagina **Patient**: het dossier in vaktaal (sinds de feedback van de inhoudsexpert van 2026-12-10:
+geplande totale knieprothese rechts + erysipelas, voorgeschiedenis hypertensie, antibioticakuur gestart om 7u, ijs, bloedname binnen 3 dagen) en de status van vanochtend
 van de geloten dag (parameters, pijn, misselijkheid). Waarden zijn fictief, door Claude geschreven, na te lezen door de
 inhoudsexpert. Het dossier noemt nooit de verborgen zorg of het beroep van de dag.
 
@@ -2598,7 +2598,7 @@ klembord houdt 4 pagina's):
 
 | Onderdeel | Waar | Wat |
 | --- | --- | --- |
-| `sbar` | `scenarios/disappointed_patient.json` | Titel en vier secties met rijen. Dagdelen (`days.bodies/starts/persons.*.sbar`) vervangen of voegen rijen toe per label: pijn, vitale parameters, slaap, GI, valrisico, gehoor |
+| `sbar` | `scenarios/disappointed_patient.json` | Titel en vier secties met rijen. Dagdelen (`days.bodies/starts/persons.*.sbar`) vervangen of voegen rijen toe per label: pijn, vitale parameters, slaap, GI, valrisico, gehoor; `days.moods.*.sbar` zet de rij Mood in A. Na de feedback van de inhoudsexpert (2026-12-10): S = naam, leeftijd, geboortedatum + diagnose; B = enkel hypertensie; A = wonde + ijs, stemming; R = antibioticakuur 7u + bloedname binnen 3 dagen. De verborgen zorg staat nooit op het blad |
 | `Engine.sbar_of` | `Tools/AiServer/engine.py` | Voegt de rijen van de dag in en stuurt `meta.sbar`; `meta.chart` blijft voor oudere clients |
 | `AiSbar`, `AiSbarSection`, `AiSbarRow` | `AiTalkData.cs` | `meta.sbar` in Unity |
 | `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Tekent twee blokken per kant; zonder `sbar` de oude lopende tekst |

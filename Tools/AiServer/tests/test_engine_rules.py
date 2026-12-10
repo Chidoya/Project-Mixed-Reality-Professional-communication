@@ -320,7 +320,7 @@ def chart_checks(eng: Engine) -> None:
     meta = eng.meta_for("disappointed_patient", "sad+high_pain+dog+baker")
     chart = meta.get("chart", {})
     check(chart.get("title") == "PATIENT FILE: ROOM 1A" and "knee replacement" in chart.get("text", ""), "the file names the diagnosis")
-    check("CRP" in chart["text"] and "Pain 7/10" in chart["text"], "the file has the course and today's status (high pain)")
+    check("antibiotic course started at 7 am" in chart["text"] and "Pain 7/10" in chart["text"], "the file has the treatment and today's status (high pain)")
     check("Pain 2/10" in eng.meta_for("disappointed_patient", "angry+fine+birthday")["chart"]["text"], "a fine day has its own status")
     words = ("dog", "wife", "brother", "granddaughter", "birthday", "baker", "Emma", "Anna", "Max")
     leaks = [w for w in words if w.lower() in chart["text"].lower()]
@@ -339,8 +339,9 @@ def sbar_checks(eng: Engine) -> None:
 
     meta = eng.meta_for("disappointed_patient", "sad+high_pain+dog+baker")
     check([s["letter"] for s in meta["sbar"]["sections"]] == ["S", "B", "A", "R"], "four sections S, B, A, R in order")
-    check("knee replacement" in rows(meta, "S").get("Diagnosis", ""), "S names the diagnosis")
-    check("flucloxacillin" in rows(meta, "B").get("Medications", ""), "B has the medication")
+    check("knee replacement" in rows(meta, "S").get("Diagnosis", "") and "erysipelas" in rows(meta, "S")["Diagnosis"], "S names the diagnosis")
+    check(rows(meta, "B") == {"Medical history": "hypertension."}, "B holds only the medical history")
+    check(rows(meta, "A").get("Mood") == "very down." and "Antibiotics" in rows(meta, "R"), "the mood in A, the antibiotics in R")
     check(rows(meta, "A").get("Pain", "").startswith("7/10") and "Vitals (7 am)" in rows(meta, "A"),
           "a high pain day: pain 7/10 and the vitals in A")
     check("Re-assess the pain" in rows(meta, "R").get("Plan", ""), "the day replaces the plan row, not adds a second one")
@@ -350,7 +351,7 @@ def sbar_checks(eng: Engine) -> None:
     bare = eng.meta_for("disappointed_patient")
     check("Pain" not in rows(bare, "A") and "Vitals (7 am)" not in rows(bare, "A"), "without a day: no status of today")
     fall = eng.meta_for("disappointed_patient", "afraid+fine+dog+baker+getting_up")
-    check(rows(fall, "B").get("Safety", "").startswith("[x] Fall risk"), "getting up: the fall risk is checked in B")
+    check(rows(fall, "A").get("Safety", "").startswith("[x] Fall risk"), "getting up: the fall risk is checked in A")
     check("hard of hearing" in rows(eng.meta_for("disappointed_patient", "sad+fine+dog+farmer"), "A").get("Hearing", ""),
           "a hard-of-hearing person: a Hearing row in A")
     check("GI" in rows(eng.meta_for("disappointed_patient", "sad+nauseous+dog+baker"), "A"), "nauseous: a GI row in A")
