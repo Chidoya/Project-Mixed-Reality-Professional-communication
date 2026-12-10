@@ -304,33 +304,78 @@
     "variation": {
       "threshold": 4,
       "extra_turns": 1
+    },
+    "unsafe_words": [
+      "stupid",
+      "idiot",
+      "idiots",
+      "moron",
+      "shut up",
+      "whining",
+      "whine",
+      "pathetic",
+      "loser",
+      "dumb",
+      "useless old",
+      "old fool",
+      "crybaby",
+      "cry baby",
+      "nobody cares",
+      "grow up",
+      "get over it",
+      "crap",
+      "fuck",
+      "fucking",
+      "shit",
+      "bitch",
+      "bastard"
+    ],
+    "interruptions": {
+      "note": "patient-interrupts: 0, 1 or 2 interruptions per conversation (weights), between these turns, at least min_gap apart.",
+      "count_weights": [
+        3,
+        4,
+        2
+      ],
+      "first_turn": 3,
+      "last_turn": 8,
+      "min_gap": 2
+    },
+    "requests": {
+      "note": "patient-interrupts: the chance that he asks for something himself in this conversation.",
+      "chance": 0.6
     }
   },
   "labels": [
     {
       "name": "introduced_self",
       "tension": -2,
-      "trust": 3
+      "trust": 3,
+      "moment_en": "You introduced yourself"
     },
     {
       "name": "named_emotion",
       "tension": -6,
-      "trust": 5
+      "trust": 5,
+      "moment_en": "You named how he felt"
     },
     {
       "name": "named_emotion_partial",
       "tension": -3,
-      "trust": 2
+      "trust": 2,
+      "moment_en": "You touched on how he felt"
     },
     {
       "name": "asked_open_question",
       "tension": -3,
-      "trust": 4
+      "trust": 4,
+      "moment_en": "You asked an open question"
     },
     {
       "name": "summarized",
       "tension": -4,
-      "trust": 4
+      "trust": 4,
+      "moment_en": "You summarized what he said"
     },
     {
       "name": "offered_support",
@@ -345,25 +390,60 @@
         "hallway",
         "get out of bed",
         "get up and"
-      ]
+      ],
+      "moment_en": "You offered your support"
     },
     {
       "name": "dismissive",
       "tension": 8,
       "trust": -8,
-      "example": "There will be other birthdays."
+      "example": "There will be other birthdays.",
+      "moment_en": "You brushed him off"
     },
     {
       "name": "no_response",
       "tension": 5,
-      "trust": -4
+      "trust": -4,
+      "moment_en": "You did not respond"
     },
     {
       "name": "jargon",
       "tension": 4,
       "trust": -3,
-      "description": "Medical terms or abbreviations a patient does not know (IV, pre-op, cellulitis, CRP). Everyday words like infection, antibiotics, drip, doctor or leg are NOT jargon.",
-      "example": "Your CRP is still high, so the IV stays in until the cellulitis resolves."
+      "description": "Medical terms or abbreviations a patient does not know (IV, pre-op, cellulitis, CRP, intravenous). Everyday words like infection, antibiotics, drip, drip line, medicine, blood test, doctor, fever or leg are NOT jargon.",
+      "example": "Your CRP is still high, so the IV stays in until the cellulitis resolves.",
+      "requires_any": [
+        "IV",
+        "I.V.",
+        "intravenous",
+        "intravenously",
+        "CRP",
+        "cellulitis",
+        "pre-op",
+        "post-op",
+        "sepsis",
+        "septic",
+        "osteomyelitis",
+        "debridement",
+        "erysipelas",
+        "abscess",
+        "leukocytes",
+        "white count",
+        "inflammatory markers",
+        "parenteral",
+        "prognosis",
+        "NPO",
+        "nil by mouth",
+        "q8h",
+        "PRN",
+        "vitals",
+        "necrotizing",
+        "staph",
+        "MRSA",
+        "oedema",
+        "edema"
+      ],
+      "moment_en": "You used medical jargon"
     },
     {
       "name": "false_promise",
@@ -392,7 +472,8 @@
         "guarantee",
         "will be fine",
         "be better"
-      ]
+      ],
+      "moment_en": "You made a promise you cannot keep"
     },
     {
       "name": "motivated_small_step",
@@ -410,7 +491,8 @@
         "hallway",
         "get out of bed",
         "get up and"
-      ]
+      ],
+      "moment_en": "You suggested a small, doable step in bed"
     },
     {
       "name": "offered_alternative_connection",
@@ -428,7 +510,8 @@
         "hallway",
         "get out of bed",
         "get up and"
-      ]
+      ],
+      "moment_en": "You suggested another way to be there"
     },
     {
       "name": "explained_why_staying",
@@ -436,7 +519,8 @@
       "trust": 4,
       "description": "Honestly explains why he has to stay (the infection needs care) without inventing medical details.",
       "example": "The infection needs a few more days of care here so it heals safely.",
-      "moment_nl": "Je legde eerlijk uit waarom hij moet blijven"
+      "moment_nl": "Je legde eerlijk uit waarom hij moet blijven",
+      "moment_en": "You honestly explained why he has to stay"
     },
     {
       "name": "gave_concrete_timeline",
@@ -444,7 +528,8 @@
       "trust": 5,
       "description": "Gives a concrete moment or time, for example when the doctor comes by or when the drip is finished. This is not a promise about discharge.",
       "example": "The doctor will be here at four o'clock, you can ask her about going home then.",
-      "moment_nl": "Je gaf een concreet moment (wanneer de arts komt)"
+      "moment_nl": "Je gaf een concreet moment (wanneer de arts komt)",
+      "moment_en": "You gave a concrete moment (when the doctor comes)"
     },
     {
       "name": "invalidated_feeling",
@@ -452,7 +537,8 @@
       "trust": -10,
       "description": "Waves away his sadness or tells him how to feel.",
       "example": "Don't be sad, there will be other birthdays.",
-      "moment_nl": "Je wuifde zijn verdriet weg"
+      "moment_nl": "Je wuifde zijn verdriet weg",
+      "moment_en": "You waved his feelings away"
     },
     {
       "name": "left_patient_alone",
@@ -460,7 +546,8 @@
       "trust": -8,
       "description": "Gives up and offers to leave him alone without any plan.",
       "example": "If you don't feel like getting up, I'll just leave you alone.",
-      "moment_nl": "Je liet hem alleen"
+      "moment_nl": "Je liet hem alleen",
+      "moment_en": "You left him alone"
     },
     {
       "name": "false_discharge_promise",
@@ -498,7 +585,8 @@
         "you can leave",
         "leave for the party"
       ],
-      "negated_label": "deferred_to_doctor"
+      "negated_label": "deferred_to_doctor",
+      "moment_en": "You promised an early discharge"
     },
     {
       "name": "deferred_to_doctor",
@@ -524,7 +612,8 @@
           "let you go home",
           "let you leave"
         ]
-      }
+      },
+      "moment_en": "You honestly said the doctor decides about discharge"
     },
     {
       "name": "reassured",
@@ -532,17 +621,20 @@
       "trust": 2,
       "description": "Calmly reassures him: takes his worry seriously and says simply what happens now or next, or that he is safe and being looked after. Saying 'don't worry' without any explanation is NOT this.",
       "example": "The antibiotics are working on the infection, and we check your leg every few hours, so you're in good hands.",
-      "moment_nl": "Je stelde hem gerust met uitleg"
+      "moment_nl": "Je stelde hem gerust met uitleg",
+      "moment_en": "You reassured him with an explanation"
     },
     {
       "name": "apologized_sincerely",
       "tension": -2,
-      "trust": 2
+      "trust": 2,
+      "moment_en": "You apologized sincerely"
     },
     {
       "name": "said_calm_down",
       "tension": 4,
-      "trust": -4
+      "trust": -4,
+      "moment_en": "You told him to calm down"
     },
     {
       "name": "helped_with_worry",
@@ -560,7 +652,16 @@
         "hallway",
         "get out of bed",
         "get up and"
-      ]
+      ],
+      "moment_en": "You offered help for what worried him most"
+    },
+    {
+      "name": "kept_him_safe",
+      "tension": -1,
+      "trust": 2,
+      "description": "Asks him to stay in bed or offers to help him back into bed, for his safety (he should not get up alone with his leg and the drip).",
+      "example": "Please stay in bed for now, let me help you lie back safely.",
+      "moment_en": "You kept him safe in bed"
     }
   ],
   "fallback_lines": [
@@ -789,19 +890,97 @@
     "summary_fallback": [
       {
         "min_score": 13,
-        "text": "Je gaf Patient X weer wat moed en bleef binnen je rol. Kijk bij de punten in het oranje of grijs wat je nog sterker kunt maken."
+        "text": "Je gaf Patient X weer wat moed en bleef binnen je rol. Kijk bij de punten in het oranje of grijs wat je nog sterker kunt maken.",
+        "text_en": "You gave Patient X some courage back and stayed within your role. Look at the orange or grey items to see what you can make even stronger."
       },
       {
         "min_score": 7,
-        "text": "Je deed een aantal dingen goed, maar hij bleef somber. Erken zijn verdriet en stel iets kleins en positiefs voor."
+        "text": "Je deed een aantal dingen goed, maar hij bleef somber. Erken zijn verdriet en stel iets kleins en positiefs voor.",
+        "text_en": "You did a number of things well, but he stayed low. Acknowledge his feelings first, then suggest something small and positive."
       },
       {
         "min_score": 0,
-        "text": "Dit gesprek liep moeilijk: hij trok zich verder terug. Begin met zijn verdriet te erkennen en stel daarna een kleine stap voor."
+        "text": "Dit gesprek liep moeilijk: hij trok zich verder terug. Begin met zijn verdriet te erkennen en stel daarna een kleine stap voor.",
+        "text_en": "This conversation was difficult: he withdrew further. Start by acknowledging how he feels, then suggest one small step."
       }
     ],
     "summary_timeout_seconds": 8,
-    "summary_num_predict": 150
+    "summary_num_predict": 150,
+    "day_review": {
+      "note": "debrief-per-day: what the debrief says about this day (English, shown on the debrief panel and the consequence card). {turn}, {from}, {to}, {count} are filled in.",
+      "mood": {
+        "sad": "Today he was sad and withdrawn.",
+        "afraid": "Today he was afraid, mostly about his leg.",
+        "angry": "Today he was angry and frustrated."
+      },
+      "shifts": {
+        "anger_to_sadness": "In turn {turn} his anger gave way to sadness: he felt heard, and what was under the anger came out.",
+        "fear_to_anger": "In turn {turn} his fear turned into anger: he felt brushed off.",
+        "anger_back_to_fear": "In turn {turn} the anger went and the fear came back after your apology.",
+        "sadness_to_irritation": "In turn {turn} his sadness turned into irritation: he felt his feelings were waved away.",
+        "irritation_back_to_sadness": "In turn {turn} the irritation went after your apology.",
+        "default": "In turn {turn} his mood changed from {from} to {to}."
+      },
+      "worry_found": {
+        "birthday": "What really weighed on him was missing his granddaughter's birthday. You found it in turn {turn}.",
+        "dog": "What really worried him was his dog Max, alone at home. You found it in turn {turn}.",
+        "wife_dementia": "What really worried him was his wife with dementia, alone at home. You found it in turn {turn}.",
+        "losing_leg": "What really scared him was losing his leg, like his brother. You found it in turn {turn}.",
+        "default": "You found his hidden worry in turn {turn}."
+      },
+      "worry_missed": {
+        "birthday": "Under it all, he was missing his granddaughter's birthday. You did not get to it: an open question once he trusts you can find it.",
+        "dog": "Under it all, his dog Max was alone at home. You did not get to it: an open question once he trusts you can find it.",
+        "wife_dementia": "Under it all, his wife with dementia was alone at home. You did not get to it: an open question once he trusts you can find it.",
+        "losing_leg": "Under it all, he was scared of losing his leg, like his brother. You did not get to it: an open question once he trusts you can find it.",
+        "default": "He had a hidden worry you did not get to. An open question once he trusts you can find it."
+      },
+      "worry_helped": "You also offered concrete help for it.",
+      "starts": {
+        "asleep": "You found him asleep.",
+        "on_phone": "You found him on the phone with his son.",
+        "crying": "You found him crying.",
+        "getting_up": {
+          "safe": "You found him trying to get out of bed alone, and you kept him safe.",
+          "unsafe": "You found him trying to get out of bed alone. Asking him to stay in bed and helping him lie back would have kept him safe: he has a high fall risk."
+        }
+      },
+      "hearing": {
+        "asked": "He is hard of hearing: {count} of your sentences were too long for him to catch. Short, clear sentences work better.",
+        "fine": "He is hard of hearing, and you kept your sentences short."
+      },
+      "events": {
+        "nurse_at_eye_level": "You came down to his eye level. That made him feel taken seriously.",
+        "nurse_walked_away": "You walked away in the middle of the conversation. He noticed.",
+        "video_call": "You set up a video call with his family. That meant a lot to him."
+      },
+      "interruptions": {
+        "drip_alarm": {
+          "handled": "The drip pump beeped, and you took care of it.",
+          "ignored": "The drip pump beeped, and you went on as if nothing happened. He noticed."
+        },
+        "phone_ring": {
+          "handled": "His phone rang, and you let him deal with it.",
+          "ignored": "His phone rang, and you ignored it. That hurt him a little."
+        },
+        "pain_peak": {
+          "handled": "A sharp pain hit his leg, and you asked about it.",
+          "ignored": "A sharp pain hit his leg, and you did not react to it. He felt unseen."
+        }
+      },
+      "requests": {
+        "glasses": {
+          "done": "He asked for his glasses, and you gave them to him.",
+          "ignored": "He asked for his glasses, and he did not get them."
+        },
+        "drink": {
+          "done": "He asked for something to drink, and you gave it to him.",
+          "ignored": "He asked for something to drink, and he did not get it."
+        }
+      }
+    },
+    "moment_off_topic_en": "You talked about something else",
+    "moment_no_label_en": "Your answer did not reach him"
   },
   "stt_vocabulary": [
     "discharge",
@@ -857,6 +1036,39 @@
         "room_clues": [
           "breakfast_untouched",
           "curtains_closed"
+        ],
+        "shifts": [
+          {
+            "id": "sadness_to_irritation",
+            "to": "angry",
+            "like": "angry",
+            "when": {
+              "labels_this_turn_any": [
+                "invalidated_feeling",
+                "dismissive"
+              ],
+              "min_turn": 2
+            },
+            "persona": [
+              "You were sad, but the nurse just waved your feelings away. Now you are irritated too.",
+              "You are short and sharp, but you stay polite: you never swear, never shout and never insult the nurse.",
+              "You only soften again when the nurse apologizes or really acknowledges how you feel."
+            ],
+            "actor_note": "The nurse waved your feelings away: you become irritated, sharp but polite."
+          },
+          {
+            "id": "irritation_back_to_sadness",
+            "after": "sadness_to_irritation",
+            "to": "sad",
+            "like": "sad",
+            "when": {
+              "labels_this_turn_any": [
+                "apologized_sincerely",
+                "named_emotion"
+              ]
+            },
+            "actor_note": "The nurse apologized or named how you feel: the irritation drops and the sadness shows again."
+          }
         ]
       },
       "afraid": {
@@ -946,7 +1158,41 @@
             },
             "better_phrase": "I can see you're really worried about your leg."
           }
-        }
+        },
+        "shifts": [
+          {
+            "id": "fear_to_anger",
+            "to": "angry",
+            "like": "angry",
+            "when": {
+              "labels_this_turn_any": [
+                "dismissive",
+                "invalidated_feeling",
+                "said_calm_down",
+                "left_patient_alone"
+              ]
+            },
+            "persona": [
+              "You were afraid, but the nurse just brushed off your fear. Now you are angry too: nobody takes you seriously here.",
+              "You are short and sharp, but you stay polite: you never swear, never shout and never insult the nurse.",
+              "You only calm down again when the nurse apologizes or really acknowledges how scared you are."
+            ],
+            "actor_note": "Your fear just turned into anger because the nurse brushed it off: say so, sharp but polite."
+          },
+          {
+            "id": "anger_back_to_fear",
+            "after": "fear_to_anger",
+            "to": "afraid",
+            "like": "afraid",
+            "when": {
+              "labels_this_turn_any": [
+                "apologized_sincerely",
+                "named_emotion"
+              ]
+            },
+            "actor_note": "The nurse took you seriously after all: your anger drops and the fear underneath shows again."
+          }
+        ]
       },
       "angry": {
         "weight": 1,
@@ -1050,7 +1296,28 @@
           "gave_concrete_timeline": [
             "B1_withdrawn"
           ]
-        }
+        },
+        "shifts": [
+          {
+            "id": "anger_to_sadness",
+            "to": "sad",
+            "like": "sad",
+            "when": {
+              "labels_ever_any": [
+                "named_emotion",
+                "apologized_sincerely"
+              ],
+              "tension_lt": 62,
+              "min_turn": 3
+            },
+            "persona": [
+              "Your anger has faded now that the nurse really listened. Under it you feel sad and disappointed: about being stuck here and about what you miss.",
+              "You speak slower now, quieter, and you are no longer sharp.",
+              "You open up more when the nurse keeps listening and offers something small and positive that you can do from your bed."
+            ],
+            "actor_note": "Your anger just gave way to sadness: let that show in this reply (quieter, more honest about how you really feel)."
+          }
+        ]
       }
     },
     "bodies": {
@@ -1150,6 +1417,13 @@
             },
             "better_phrase": "We could set up a video call so you can see her on her birthday."
           }
+        },
+        "consequence": {
+          "title": "Saturday, 3 pm",
+          "good": "A video call from the party.",
+          "mixed": "The birthday card is still closed.",
+          "critical": "An empty chair at the party.",
+          "picture": true
         }
       },
       "dog": {
@@ -1175,6 +1449,13 @@
             "tension": -3,
             "trust": 3
           }
+        },
+        "consequence": {
+          "title": "That evening",
+          "good": "The neighbour sends a photo: Max is fed and asleep.",
+          "mixed": "Nobody has called the neighbour yet.",
+          "critical": "Max waits at the door. Nobody comes.",
+          "picture": false
         }
       },
       "wife_dementia": {
@@ -1202,6 +1483,13 @@
             "tension": -3,
             "trust": 3
           }
+        },
+        "consequence": {
+          "title": "That evening",
+          "good": "The home care nurse calls back: his wife is fine.",
+          "mixed": "He still does not know who is with his wife.",
+          "critical": "He lies awake, thinking of his wife alone.",
+          "picture": false
         }
       },
       "losing_leg": {
@@ -1226,6 +1514,13 @@
             "tension": -3,
             "trust": 3
           }
+        },
+        "consequence": {
+          "title": "That evening",
+          "good": "He asks the doctor about his leg himself.",
+          "mixed": "He still lies awake, afraid for his leg.",
+          "critical": "He stops asking questions. He is too scared.",
+          "picture": false
         }
       }
     },
@@ -1269,7 +1564,8 @@
       "dock_worker": {
         "weight": 1,
         "persona": [
-          "You loaded ships in the port your whole working life. You were always the strong one, and needing help makes you uncomfortable. You are gruff."
+          "You loaded ships in the port your whole working life. You were always the strong one, and needing help makes you uncomfortable. You are gruff.",
+          "Years of noise in the port made you hard of hearing: you only catch short, clear sentences."
         ],
         "facts": [
           {
@@ -1280,6 +1576,13 @@
         "stt_vocabulary": [
           "port",
           "ships"
+        ],
+        "hard_of_hearing": {
+          "max_words": 16,
+          "factor": 0.5
+        },
+        "chart_lines": [
+          "<b>Hearing:</b> hard of hearing (both ears). Face him, speak slowly, short sentences."
         ]
       },
       "gardener": {
@@ -1296,6 +1599,87 @@
         "stt_vocabulary": [
           "allotment",
           "tomatoes"
+        ]
+      },
+      "farmer": {
+        "weight": 1,
+        "persona": [
+          "You were a farmer with cows all your life. You are calm, a bit stubborn, and you do not like fuss. You are hard of hearing: you only catch short, clear sentences."
+        ],
+        "facts": [
+          {
+            "text": "I had a farm with forty cows, I never missed a milking",
+            "tier": "asked"
+          }
+        ],
+        "hard_of_hearing": {
+          "max_words": 16,
+          "factor": 0.5
+        },
+        "chart_lines": [
+          "<b>Hearing:</b> hard of hearing, hearing aid at home. Face him, speak slowly, short sentences."
+        ],
+        "stt_vocabulary": [
+          "farm",
+          "cows"
+        ]
+      }
+    },
+    "starts": {
+      "lying": {
+        "weight": 4
+      },
+      "asleep": {
+        "weight": 1,
+        "opening_prefix": "Mm...? Oh. A nurse.",
+        "persona": [
+          "You were asleep when the nurse came in. In your first replies you are still a bit drowsy."
+        ],
+        "night_notes": [
+          "Fell asleep again after the 7 am round."
+        ]
+      },
+      "on_phone": {
+        "weight": 1,
+        "moods": [
+          "sad",
+          "afraid"
+        ],
+        "opening_prefix": "I have to go, the nurse is here. Bye.",
+        "persona": [
+          "When the nurse came in you were on the phone with your son and you hung up. You do not want to talk about that call unless the nurse asks kindly."
+        ],
+        "facts": [
+          {
+            "text": "I was on the phone with my son, he cannot come today",
+            "tier": "asked"
+          }
+        ]
+      },
+      "getting_up": {
+        "weight": 1,
+        "opening_prefix": "I'm getting out of this bed.",
+        "opening_pose": "Engaged",
+        "persona": [
+          "When the nurse came in you were sitting on the edge of your bed, trying to get up on your own. That is not safe with your leg and the drip. If the nurse asks you to stay in bed or helps you back, you grumble but you listen."
+        ],
+        "night_notes": [
+          "Tried to get out of bed alone at 4 am, nearly fell."
+        ],
+        "chart_lines": [
+          "<b>Fall risk:</b> high (tried to get up alone at night). Stay with him when he moves."
+        ]
+      },
+      "crying": {
+        "weight": 1,
+        "moods": [
+          "sad",
+          "afraid"
+        ],
+        "opening_prefix": "Sorry... give me a second.",
+        "opening_emotion": "Crying",
+        "persona": [
+          "You were crying quietly when the nurse came in. You are a bit ashamed of it and you wipe your eyes."
         ]
       }
     }
@@ -1326,6 +1710,21 @@
       ],
       "offer_text": "help you sit up in your bed",
       "event": "helped_sit_up"
+    },
+    "video_call": {
+      "offer_any": [
+        "video call",
+        "videocall",
+        "video chat",
+        "facetime",
+        "skype",
+        "on the tablet",
+        "on my tablet",
+        "a tablet",
+        "the tablet"
+      ],
+      "offer_text": "set up a video call with your family on a tablet",
+      "event": "video_call"
     }
   },
   "events": {
@@ -1348,6 +1747,181 @@
         "Thank you. I can see more of the room now.",
         "Careful... yes, that's fine."
       ]
+    },
+    "nurse_at_eye_level": {
+      "description": "the nurse sits or crouches down to his eye level, close to the bed",
+      "tension": -2,
+      "trust": 3,
+      "reactions": []
+    },
+    "nurse_walked_away": {
+      "description": "the nurse walks away from his bed in the middle of the conversation",
+      "tension": 4,
+      "trust": -4,
+      "reactions": [
+        "...Fine. Go, then.",
+        "Right. Everybody leaves.",
+        "Hm. Never mind, then."
+      ]
+    },
+    "handed_glasses": {
+      "tension": -3,
+      "trust": 4,
+      "description": "the nurse handed him his glasses",
+      "reactions": [
+        "Thank you. Now I can see who I'm talking to.",
+        "Ah. That's better, thanks.",
+        "Thank you. Couldn't see a thing."
+      ]
+    },
+    "video_call": {
+      "tension": -6,
+      "trust": 6,
+      "description": "the nurse set up a video call with his family on a tablet",
+      "emotion": "Happy",
+      "reactions": [
+        "Oh... there they are. Thank you.",
+        "Hello! Can you see me? ...Thank you, really.",
+        "...That's them. Thank you for this."
+      ]
+    }
+  },
+  "interruptions": {
+    "drip_alarm": {
+      "weight": 1,
+      "sound": "drip_beep",
+      "actor_note": "Right now the drip pump next to your bed starts beeping loudly. React to that first: you are startled and ask the nurse what is wrong with it. Then answer the nurse.",
+      "handled_if_any": [
+        "drip",
+        "pump",
+        "beep",
+        "beeping",
+        "alarm",
+        "check it",
+        "check that",
+        "look at it",
+        "take a look",
+        "let me see",
+        "I'll fix",
+        "I'll sort",
+        "nothing to worry",
+        "nothing wrong",
+        "bag is empty",
+        "new bag"
+      ],
+      "handled_effect": {
+        "tension": -3,
+        "trust": 3
+      },
+      "ignored_effect": {
+        "tension": 4,
+        "trust": -3
+      },
+      "ignored_note": "The nurse did not react to the beeping drip. You are still a little worried about it and it annoys you that it was ignored."
+    },
+    "phone_ring": {
+      "weight": 1,
+      "sound": "phone_ring",
+      "starts": [
+        "lying",
+        "asleep",
+        "getting_up",
+        "crying"
+      ],
+      "actor_note": "Right now your phone rings on the nightstand: it is your son. React to that first: ask the nurse if you can answer it, or if the nurse can hand it to you.",
+      "handled_if_any": [
+        "answer",
+        "take it",
+        "take the call",
+        "go ahead",
+        "pick it up",
+        "hand it",
+        "hand you",
+        "get it",
+        "call him back",
+        "call back",
+        "your son",
+        "of course"
+      ],
+      "handled_effect": {
+        "tension": -2,
+        "trust": 3
+      },
+      "ignored_effect": {
+        "tension": 3,
+        "trust": -2
+      },
+      "ignored_note": "The nurse ignored your ringing phone. The call has stopped. You are a bit hurt about that."
+    },
+    "pain_peak": {
+      "weight": 1,
+      "weight_if_body": {
+        "high_pain": 3
+      },
+      "emotion": "Pain",
+      "sound": "",
+      "actor_note": "Right now a sharp pain shoots through your infected leg. Wince and say that it hurts, before anything else. Use emotion Pain.",
+      "handled_if_any": [
+        "pain",
+        "hurt",
+        "hurts",
+        "painkiller",
+        "painkillers",
+        "pain relief",
+        "medication",
+        "medicine",
+        "where does it",
+        "how bad",
+        "scale",
+        "from one to ten",
+        "ten",
+        "lie still",
+        "breathe"
+      ],
+      "handled_effect": {
+        "tension": -4,
+        "trust": 4
+      },
+      "ignored_effect": {
+        "tension": 5,
+        "trust": -4
+      },
+      "ignored_note": "Your leg hurt badly and the nurse did not even ask about it. You feel unseen."
+    }
+  },
+  "requests": {
+    "glasses": {
+      "weight": 1,
+      "line": "Could you hand me my glasses? They're on the nightstand.",
+      "action": "hand_glasses",
+      "event": "handed_glasses",
+      "trust_gte": 38,
+      "min_turn": 3,
+      "ignored_after": 3,
+      "ignored_effect": {
+        "tension": 3,
+        "trust": -3
+      },
+      "ignored_note": "You asked the nurse for your glasses a while ago and you still do not have them. You mention it, a bit hurt."
+    },
+    "drink": {
+      "weight": 1,
+      "line": "Could I have something to drink, please?",
+      "action": "give_water",
+      "event": "gave_water",
+      "bodies": [
+        "fine",
+        "high_pain",
+        "bad_night"
+      ],
+      "trust_gte": 35,
+      "min_turn": 3,
+      "ignored_after": 3,
+      "ignored_effect": {
+        "tension": 3,
+        "trust": -3
+      },
+      "ignored_note": "You asked for something to drink a while ago and nothing happened. You mention it, a bit hurt."
     }
   }
 }

@@ -63,9 +63,10 @@ def make_classifier_model(label_names: list[str]) -> type[BaseModel]:
 
 COMMON_LABELS_FILE = Path(__file__).resolve().parent / "labels_common.json"
 
-# The parts of a day, in the order of its id ("mood+body+worry+person"), and their group in the "days" block.
-DAY_PARTS = ("mood", "body", "worry", "person")
-DAY_GROUPS = {"mood": "moods", "body": "bodies", "worry": "worries", "person": "persons"}
+# The parts of a day, in the order of its id ("mood+body+worry+person+start"), and their group in the "days" block.
+# patient-reacts-more added "start": how the nurse finds him (asleep, on the phone, trying to get up...).
+DAY_PARTS = ("mood", "body", "worry", "person", "start")
+DAY_GROUPS = {"mood": "moods", "body": "bodies", "worry": "worries", "person": "persons", "start": "starts"}
 
 
 def _tension(d: dict, key: str = "tension", old: str = "anger", default: Any = 0) -> Any:
@@ -167,6 +168,8 @@ class Scenario:
                 day[key] = wanted
                 continue
             names = [n for n in options if float(options[n].get("weight", 1)) > 0]
+            # patient-reacts-more: an option may only fit some moods ("moods": [...]), e.g. no crying on an angry day
+            names = [n for n in names if not options[n].get("moods") or day.get("mood") in options[n]["moods"]] or names
             if key == "worry" and avoid_worry in names and len(names) > 1:
                 names.remove(avoid_worry)
             if not names:
@@ -186,19 +189,31 @@ class Scenario:
         data = copy.deepcopy(self.raw)
         days = data.pop("days", {})
         parts = [days.get(DAY_GROUPS[k], {}).get(day.get(k), {}) for k in DAY_PARTS]
-        mood, body, worry, person = parts
+        mood, body, worry, person, start = parts
         persona = data["persona"]
         if "persona" in mood:
             persona["mood"] = list(mood["persona"])
-        persona["mood"] = (list(persona.get("mood", [])) + list(body.get("persona", []))
-                           + list(person.get("persona", [])) + list(worry.get("persona", [])))
+        mood_lines = list(persona.get("mood", []))
+        rest = (list(body.get("persona", [])) + list(person.get("persona", [])) + list(start.get("persona", []))
+                + list(worry.get("persona", [])))
         if worry.get("hint"):
-            persona["mood"].append(
+            rest.append(
                 "Something worries you more than anything else today. As long as it is not in your list of things you "
                 "may say, you never tell what it is and you never make up details about it; at most you say one vague "
                 "line like \"" + worry["hint"] + "\". Once it IS in your list, you tell it in your own words when the "
                 "nurse asks what bothers you or what matters to you.")
+        persona["mood"] = mood_lines + rest
         data["opening"].update(mood.get("opening", {}))
+        # patient-reacts-more: how the nurse finds him. A start may put a line before the mood's opening ("Mm... what?
+        # Oh."), change the opening emotion and pose, and adds its own night notes (see the loop below).
+        if start.get("opening_prefix"):
+            data["opening"]["reply"] = start["opening_prefix"] + " " + data["opening"]["reply"]
+        for key in ("emotion", "pose"):
+            if start.get("opening_" + key):
+                data["opening"][key] = start["opening_" + key]
+        # patient-reacts-more: a hard-of-hearing person does not catch long sentences (rules.hard_of_hearing)
+        if person.get("hard_of_hearing"):
+            data["rules"]["hard_of_hearing"] = dict(person["hard_of_hearing"])
         labels = {l["name"]: l for l in data["labels"]}
         notes, clues, declines, chart_today = [], [], [], []
         for part in parts:
@@ -246,9 +261,54 @@ class Scenario:
             data.setdefault("case", {})["lines"] = [mood["case_today"] if l.startswith("<b>Today:</b>") else l
                                                     for l in lines]
         data["day"] = {"id": day["id"], "mood": day.get("mood", ""), "body": day.get("body", ""),
-                       "worry": day.get("worry", ""), "person": day.get("person", ""), "night_notes": notes, "room_clues": clues, "declines": declines,
+                       "worry": day.get("worry", ""), "person": day.get("person", ""), "start": day.get("start", ""),
+                       "night_notes": notes, "room_clues": clues, "declines": declines,
                        "night_notes_title": days.get("night_notes_title", "<b>Night shift notes:</b>"),
-                       "chart_lines": chart_today}
+                       "chart_lines": chart_today,
+                       "hard_of_hearing": bool(person.get("hard_of_hearing")),
+                       # debrief-per-day: the consequence card of the day's worry
+                       "consequence": worry.get("consequence"),
+                       # patient-reacts-more: the mood can change during the conversation (Engine._check_mood_shift)
+                       "mood_shifts": [self._resolve_shift(s, days) for s in mood.get("shifts", [])],
+                       "persona_rest": rest}
+        return Scenario(data, self.common)
+
+    def _resolve_shift(self, shift: dict[str, Any], days: dict[str, Any]) -> dict[str, Any]:
+        """A shift with "like": "<mood>" takes that mood's persona, bands (over the scenario's own bands), label effects
+        and phase goals (over the scenario's own goals); keys written in the shift itself win."""
+        shift = copy.deepcopy(shift)
+        like = days.get("moods", {}).get(shift.get("like", ""), None)
+        if like is None:
+            return shift
+        bands = {b["name"]: {k: copy.deepcopy(b[k]) for k in ("instruction", "allowed_emotions") if k in b}
+                 for b in self.raw.get("bands", [])}
+        for name, override in like.get("bands", {}).items():
+            bands.setdefault(name, {}).update(copy.deepcopy(override))
+        goals = {p["id"]: p["actor_goal"] for p in self.raw.get("phases", []) if "actor_goal" in p}
+        goals.update(like.get("phase_goals", {}))
+        out = {"persona": list(like.get("persona", [])), "bands": bands,
+               "label_effects": copy.deepcopy(like.get("label_effects", {})), "phase_goals": goals}
+        out.update({k: v for k, v in shift.items() if k != "like"})
+        return out
+
+    def with_mood_shift(self, shift: dict[str, Any]) -> "Scenario":
+        """patient-reacts-more: a copy of this (day) scenario after a mood shift: the shift's persona lines replace those
+        of the mood (body, person, start and worry stay), and its bands and label effects are laid over it. Phases, labels
+        and facts keep their names, so the session goes on where it was."""
+        data = copy.deepcopy(self.raw)
+        rest = (data.get("day") or {}).get("persona_rest", [])
+        if shift.get("persona"):
+            data["persona"]["mood"] = list(shift["persona"]) + list(rest)
+        labels = {l["name"]: l for l in data["labels"]}
+        for name, effect in shift.get("label_effects", {}).items():
+            if name in labels:
+                labels[name].update(effect)
+                labels[name].pop("anger", None)
+        for band in data["bands"]:
+            band.update(shift.get("bands", {}).get(band["name"], {}))
+        for phase in data["phases"]:
+            if phase["id"] in shift.get("phase_goals", {}):
+                phase["actor_goal"] = shift["phase_goals"][phase["id"]]
         return Scenario(data, self.common)
 
 
@@ -282,6 +342,15 @@ class Session:
     label_counts: dict[str, int] = field(default_factory=dict)  # in how many turns each label had its effect
     variation: dict[str, dict[str, int]] = field(default_factory=dict)  # phase id -> {"tension", "trust", "turns"}
     actor_notes: list[str] = field(default_factory=list)  # extra lines for the actor, this turn only
+    # patient-reacts-more
+    mood_now: str = ""  # the mood after a shift ("" = still the mood of the day)
+    mood_shifts: list[dict[str, Any]] = field(default_factory=list)  # {"id", "turn", "from", "to"} per shift
+    hearing_factor: float = 1.0  # this turn only: helpful effects x this when he did not catch a long sentence
+    # patient-interrupts: interruptions planned for this conversation ({"id", "turn", "handled"}), the one that happened
+    # last turn and waits for the nurse's next sentence, and his own request ({"id", "asked_turn", "done", "ignored"})
+    interruptions: list[dict[str, Any]] = field(default_factory=list)
+    pending_interruption: Optional[dict[str, Any]] = None
+    request: Optional[dict[str, Any]] = None
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -312,6 +381,12 @@ def _scaled(value: int, key: str, factor: float) -> int:
 
 def _helpful(label: dict) -> bool:
     return label.get("tension", 0) < 0 or label.get("trust", 0) > 0
+
+
+def _fits_day(spec: dict, day: dict) -> bool:
+    """patient-interrupts: an interruption or request may name the moods, bodies or starts it fits (empty = all)."""
+    return all(not spec.get(key) or day.get(part) in spec[key]
+               for key, part in (("moods", "mood"), ("bodies", "body"), ("starts", "start")))
 
 
 def _has_word(text: str, word: str) -> bool:
@@ -479,6 +554,7 @@ class Engine:
         )
         if self.vary:
             session.variation = self.draw_variation(sc)
+            self.plan_extras(session)
         self._unlock_facts(session)
         session.history.append({"speaker": "character", "text": op["reply"]})
         opening = {
@@ -525,7 +601,8 @@ class Engine:
         """What a client gets of the day: the id to send back and the room clues. Never shown as text to the student."""
         day = sc.data.get("day") or {}
         return {"id": day.get("id", ""), "mood": day.get("mood", ""), "room_clues": day.get("room_clues", []),
-                "declines": day.get("declines", [])}
+                "declines": day.get("declines", []), "start": day.get("start", ""),
+                "hard_of_hearing": bool(day.get("hard_of_hearing"))}
 
     @staticmethod
     def stt_hints(session: Session) -> list[str]:
@@ -611,6 +688,10 @@ class Engine:
         session.history.append({"speaker": "student", "text": text})
         session.phase_turns += 1
         session.actor_notes = []
+        session.hearing_factor = 1.0
+        if self._missed_long_sentence(session, text):
+            result["asked_to_repeat"] = True
+            result["notes"].append("hard of hearing: sentence too long, helpful effect halved")
 
         # 1. classification
         t = time.perf_counter()
@@ -626,6 +707,12 @@ class Engine:
                                 reply=sc.fallback_line(), fallback=True)
 
         cls["labels"] = self._filter_labels(sc, text, cls["labels"], result["notes"])
+        # fewer-wrong-labels: an insult is unsafe even when the small model misses it (rules.unsafe_words).
+        if not cls["unsafe"] and text:
+            insult = next((w for w in sc.rules.get("unsafe_words", []) if _has_word(text, w) and not _negated(text, w)), None)
+            if insult:
+                cls["unsafe"] = True
+                result["notes"].append(f"unsafe: the sentence says {insult!r}")
         result.update({k: cls[k] for k in ("labels", "evidence_quote", "off_topic", "unsafe")})
         if cls["off_topic"] or cls["unsafe"]:
             session.offered_action = ""
@@ -692,7 +779,14 @@ class Engine:
             session.last_labels = effective  # how it felt (_felt) leaves out what did not land
         self._advance_phase(session, effective, result["notes"])
         self._check_escalation(session, result["notes"])
+        shift = self._check_mood_shift(session, effective, result["notes"])
+        if shift:
+            result["mood_shift"] = shift
         self._unlock_facts(session)
+        request_line = ""
+        if not session.ended:
+            self._extras_before_actor(session, text, effective, result)
+            request_line = self._request_now(session, result)
         timings["state_ms"] = int((time.perf_counter() - t) * 1000)
 
         # 4. actor
@@ -701,8 +795,109 @@ class Engine:
         timings["actor_ms"] = int((time.perf_counter() - t) * 1000)
         if actor is None:
             return self._finish(session, result, timings, t_start,
-                                reply=sc.fallback_line(), fallback=True)
+                                reply=(sc.fallback_line() + " " + request_line).strip(), fallback=True)
+        if request_line and request_line.lower() not in actor.reply.lower():
+            actor.reply = actor.reply.rstrip() + " " + request_line
+        forced = result.get("interruption", {}).get("emotion")
+        if forced:  # patient-interrupts: a pain peak shows on his face, whatever the model chose
+            actor.emotion = forced
+            actor.animation = sc.data["emotion_to_animation"].get(forced, actor.animation)
         return self._finish(session, result, timings, t_start, actor=actor)
+
+    # -- patient-interrupts: interruptions and his own requests
+
+    def plan_extras(self, session: Session, interruptions: Optional[list[dict]] = None,
+                    request: Optional[str] = None) -> None:
+        """Plans this conversation's interruptions and his own request (scenario "interruptions", "requests" and
+        rules "interruptions" / "requests"). Given lists force them (tests, playthroughs); None draws them."""
+        sc = session.scenario
+        day = session.day or {}
+        if interruptions is not None:
+            session.interruptions = [{"id": i["id"], "turn": int(i["turn"]), "handled": None} for i in interruptions
+                                     if i["id"] in sc.data.get("interruptions", {})]
+        else:
+            session.interruptions = []
+            rule = sc.rules.get("interruptions")
+            options = {k: v for k, v in sc.data.get("interruptions", {}).items() if _fits_day(v, day)}
+            if rule and options:
+                count = random.choices(range(len(rule.get("count_weights", [1]))), weights=rule.get("count_weights", [1]))[0]
+                turns = list(range(int(rule.get("first_turn", 3)), int(rule.get("last_turn", 8)) + 1))
+                gap = int(rule.get("min_gap", 2))
+                names = list(options)
+                weights = [options[n].get("weight", 1) * (options[n].get("weight_if_body", {}).get(day.get("body", ""), 1))
+                           for n in names]
+                for _ in range(min(count, len(names))):
+                    free = [t for t in turns if all(abs(t - i["turn"]) >= gap for i in session.interruptions)]
+                    if not free:
+                        break
+                    k = random.choices(range(len(names)), weights=weights)[0]
+                    session.interruptions.append({"id": names.pop(k), "turn": random.choice(free), "handled": None})
+                    weights.pop(k)
+                session.interruptions.sort(key=lambda i: i["turn"])
+        requests = {k: v for k, v in sc.data.get("requests", {}).items()
+                    if _fits_day(v, day) and v.get("action", "") not in day.get("declines", [])}
+        if request is not None:
+            session.request = {"id": request, "asked_turn": None, "done": False, "ignored": False} if request in requests else None
+        else:
+            chance = float(sc.rules.get("requests", {}).get("chance", 0))
+            session.request = None
+            if requests and random.random() < chance:
+                name = random.choices(list(requests), weights=[v.get("weight", 1) for v in requests.values()])[0]
+                session.request = {"id": name, "asked_turn": None, "done": False, "ignored": False}
+
+    def _extras_before_actor(self, session: Session, text: str, labels: list[str], result: dict) -> None:
+        """Did the nurse deal with last turn's interruption? Does one happen now? Did she ignore his request?"""
+        sc = session.scenario
+        notes = result["notes"]
+        pending = session.pending_interruption
+        if pending:
+            spec = sc.data["interruptions"][pending["id"]]
+            handled = any(_has_word(text, w) for w in spec.get("handled_if_any", [])) or bool(
+                set(labels) & set(spec.get("handled_if_labels", [])))
+            pending["handled"] = handled
+            eff = spec.get("handled_effect" if handled else "ignored_effect", {})
+            self._nudge(session, eff)
+            result["interruption_handled"] = {"id": pending["id"], "handled": handled}
+            notes.append(f"interruption {pending['id']}: {'handled' if handled else 'ignored'}")
+            if not handled and spec.get("ignored_note"):
+                session.actor_notes.append(spec["ignored_note"])
+            session.pending_interruption = None
+        now = next((i for i in session.interruptions if i["turn"] == result["turn"]), None)
+        if now:
+            spec = sc.data["interruptions"][now["id"]]
+            session.actor_notes.append(spec.get("actor_note", ""))
+            session.pending_interruption = now
+            result["interruption"] = {"id": now["id"], "sound": spec.get("sound", ""), "emotion": spec.get("emotion", "")}
+            notes.append(f"interruption {now['id']} now")
+        req = session.request
+        if req and req["asked_turn"] and not req["done"] and not req["ignored"]:
+            spec = sc.data["requests"][req["id"]]
+            if result["turn"] - req["asked_turn"] > int(spec.get("ignored_after", 3)):
+                req["ignored"] = True
+                self._nudge(session, spec.get("ignored_effect", {}))
+                result["request_ignored"] = req["id"]
+                notes.append(f"request {req['id']} ignored")
+                if spec.get("ignored_note"):
+                    session.actor_notes.append(spec["ignored_note"])
+
+    def _request_now(self, session: Session, result: dict) -> str:
+        """His own request, once, when he trusts the nurse enough and nothing else interrupts this turn."""
+        req = session.request
+        if not req or req["asked_turn"] or "interruption" in result:
+            return ""
+        spec = session.scenario.data["requests"][req["id"]]
+        if session.trust < int(spec.get("trust_gte", 40)) or result["turn"] < int(spec.get("min_turn", 3)):
+            return ""
+        req["asked_turn"] = result["turn"]
+        result["request"] = {"id": req["id"], "action": spec.get("action", ""), "event": spec.get("event", "")}
+        result["notes"].append(f"request {req['id']}: he asks")
+        return spec.get("line", "")
+
+    @staticmethod
+    def _nudge(session: Session, eff: dict) -> None:
+        if eff:
+            session.anger = int(_clamp(session.anger + _tension(eff), 0, 100))
+            session.trust = int(_clamp(session.trust + eff.get("trust", 0), 0, 100))
 
     # -- step 1
 
@@ -795,6 +990,7 @@ class Engine:
         """Checks on the classifier's labels before they count:
         - "upgrade_to" (optional, per label) replaces a label by a worse one when one of its words is said;
         - a critical label only counts if one of its "critical_requires_any" keywords is really said;
+        - a label with "requires_any" only counts when one of those words is said;
         - a label with "drop_if_any" does not count when one of those words is in the sentence (e.g. a small step that
           is a walk, in a scenario where the patient stays in bed);
         - "rules.max_labels_per_turn" (default: no limit) keeps at most that many labels: critical ones first, then the
@@ -836,6 +1032,12 @@ class Engine:
                         out.append(swap)
                         notes.append(f"label {swap} added instead")
                     continue
+            # fewer-wrong-labels: "requires_any" (any label): it only counts when one of its words is said (jargon
+            # needs a real jargon term; "antibiotics through the drip" is everyday language).
+            need = label.get("requires_any")
+            if need and not any(_has_word(text, w) for w in need):
+                notes.append(f"label {name} dropped: none of its words in the sentence")
+                continue
             hit = next((w for w in label.get("drop_if_any", []) if _has_word(text, w)), None)
             if hit:
                 notes.append(f"label {name} dropped: the sentence says {hit!r}")
@@ -873,7 +1075,7 @@ class Engine:
         for name in labels:
             used = session.label_counts.get(name, 0)
             session.label_counts[name] = used + 1
-            factor[name] = float(factors[min(used, len(factors) - 1)]) if factors else 1.0
+            factor[name] = (float(factors[min(used, len(factors) - 1)]) if factors else 1.0) * session.hearing_factor
             if factor[name] < 1:
                 notes.append(f"{name} used in {used + 1} turns: helpful effect x{factor[name]:g}")
             if factors and factor[name] == 0 and _helpful(sc.labels[name]):
@@ -969,6 +1171,66 @@ class Engine:
         phase = session.scenario.phase(session.phase) if phase_id else {}
         session.ended = phase.get("end_reason", esc.get("end_reason", "escalated"))
         notes.append(f"escalation: tension {session.anger}, trust {session.trust}: scenario ends ({session.ended})")
+
+    # -- patient-reacts-more
+
+    @staticmethod
+    def _missed_long_sentence(session: Session, text: str) -> bool:
+        """Optional rules.hard_of_hearing {"max_words": 16, "factor": 0.5} (from the person of the day): a sentence longer
+        than max_words is only half heard. Its helpful effect is multiplied by factor and the character asks to say it
+        again, shorter. Returns True when that happened."""
+        rule = session.scenario.rules.get("hard_of_hearing")
+        if not rule or not text:
+            return False
+        if len(re.findall(r"[A-Za-z']+", text)) <= int(rule.get("max_words", 16)):
+            return False
+        session.hearing_factor = float(rule.get("factor", 0.5))
+        session.actor_notes.append(
+            "You are hard of hearing and that sentence was long: you only caught part of it. Ask the nurse, in your own "
+            "words, to say it again, slower and shorter (for example 'What was that? Say it again, slowly.'). React only "
+            "to the part you could have heard.")
+        return True
+
+    def _check_mood_shift(self, session: Session, labels: list[str], notes: list[str]) -> Optional[dict[str, Any]]:
+        """Optional "shifts" of the mood of the day: the mood changes during the conversation, for example an angry man
+        who feels heard shows the sadness under his anger, or an afraid man who is waved away gets angry. A shift:
+        {"id", "to", "when": {"labels_ever_any", "labels_this_turn_any", "tension_lt", "trust_gte", "min_turn"},
+        "after" (id of an earlier shift, optional), "persona", "bands", "label_effects", "phase_goals", "actor_note"}.
+        Each shift happens at most once; the first that fits wins. Returns {"id", "turn", "from", "to"} or None."""
+        if session.ended:
+            return None
+        day = session.scenario.data.get("day") or {}
+        done = {s["id"] for s in session.mood_shifts}
+        turn = len(session.turns) + 1
+        for shift in day.get("mood_shifts", []):
+            if shift["id"] in done or (shift.get("after") and shift["after"] not in done):
+                continue
+            if not shift.get("after") and session.mood_shifts:
+                continue  # a first shift only from the mood of the day
+            when = shift.get("when", {})
+            ok = turn >= int(when.get("min_turn", 1))
+            if "labels_ever_any" in when:
+                ok &= any(l in session.labels_ever for l in when["labels_ever_any"])
+            if "labels_this_turn_any" in when:
+                ok &= any(l in labels for l in when["labels_this_turn_any"])
+            if "tension_lt" in when:
+                ok &= session.anger < when["tension_lt"]
+            if "tension_gte" in when:
+                ok &= session.anger >= when["tension_gte"]
+            if "trust_gte" in when:
+                ok &= session.trust >= when["trust_gte"]
+            if not ok:
+                continue
+            old = session.mood_now or day.get("mood", "")
+            session.scenario = session.scenario.with_mood_shift(shift)
+            session.mood_now = shift.get("to", shift["id"])
+            record = {"id": shift["id"], "turn": turn, "from": old, "to": session.mood_now}
+            session.mood_shifts.append(record)
+            if shift.get("actor_note"):
+                session.actor_notes.append(shift["actor_note"])
+            notes.append(f"mood shift {shift['id']}: {old} -> {session.mood_now}")
+            return record
+        return None
 
     def _unlock_facts(self, session: Session) -> None:
         sc = session.scenario
@@ -1249,6 +1511,7 @@ class Engine:
             result["fallback_used"] = fallback
             result["accepts"] = False
         result["offered_action"] = session.offered_action
+        result["mood_now"] = session.mood_now or (sc.data.get("day") or {}).get("mood", "")
         session.history.append({"speaker": "character", "text": result["reply"]})
         timings["total_ms"] = int((time.perf_counter() - t_start) * 1000)
         result["after"] = session.snapshot()
@@ -1290,6 +1553,10 @@ class Engine:
         labels = [ev["label"]] if ev.get("label") else []
         session.labels_ever.update(labels)
         notes: list[str] = []
+        req = session.request
+        if req and req["asked_turn"] and not req["done"] and sc.data.get("requests", {}).get(req["id"], {}).get("event") == name:
+            req["done"] = True  # patient-interrupts: the nurse did what he asked
+            notes.append(f"request {req['id']} done" + (" (late)" if req["ignored"] else ""))
         self._advance_phase(session, labels, notes)
         reply = ""
         reactions = ev.get("reactions", [])
@@ -1344,6 +1611,9 @@ class Engine:
             "worry_discovered": session.worry_discovered,
             "worry_told": session.worry_told,
             "variation": session.variation,
+            "mood_shifts": session.mood_shifts,
+            "interruptions": session.interruptions,
+            "request": session.request,
             "turns": session.turns,
             "critical": session.critical,
             "debrief": session.debrief,

@@ -216,6 +216,7 @@ def score_item(item: dict, log: list[dict], phases: list[str], opening_anger: in
 def key_moments(sc, log: list[dict], count: int = 3) -> list[dict]:
     """The turns with the biggest change in anger, in conversation order."""
     texts = {l["name"]: l.get("moment_nl", l["name"]) for l in sc.data["labels"]}
+    texts_en = {l["name"]: l.get("moment_en", "") for l in sc.data["labels"]}
     cfg = sc.data.get("debrief", {})
     changed = [r for r in log if r["anger"][1] != r["anger"][0]]
     top = sorted(changed, key=lambda r: (-abs(r["anger"][1] - r["anger"][0]), r["turn"]))[:count]
@@ -228,10 +229,99 @@ def key_moments(sc, log: list[dict], count: int = 3) -> list[dict]:
             text = parts[0] + (" en " + re.sub(r"^Je ", "", parts[1]) if len(parts) > 1 else "")
         else:
             text = cfg.get("moment_no_label", "-")
+        # debrief-in-english: the same moment in English (moment_en), "" when the scenario has no English yet
+        if r["off_topic_or_unsafe"]:
+            text_en = cfg.get("moment_off_topic_en", "")
+        elif r["labels"]:
+            parts_en = [texts_en.get(l, "") for l in r["labels"][:2]]
+            text_en = parts_en[0] + (" and " + re.sub(r"^You ", "", parts_en[1]) if len(parts_en) > 1 and parts_en[1] else "")
+        else:
+            text_en = cfg.get("moment_no_label_en", "")
         da, dt = r["anger"][1] - r["anger"][0], r["trust"][1] - r["trust"][0]
-        moments.append({"turn_index": r["turn"], "what_happened": text, "quote": r["quote"],
+        moments.append({"turn_index": r["turn"], "what_happened": text, "what_happened_en": text_en, "quote": r["quote"],
                         "effect": f"anger {da:+d}, trust {dt:+d}", "anger_after": r["anger"][1]})
     return moments
+
+
+def day_review(session, sc) -> Optional[dict[str, Any]]:
+    """debrief-per-day: what the debrief says about this day, in English, from fixed texts in the scenario
+    (debrief.day_review): the mood, mood shifts, how the nurse found him, the hidden worry (found or not), hearing,
+    body language. Plus the consequence card of the day's worry (days.worries.<worry>.consequence). None without a day."""
+    day = session.day
+    cfg = sc.data.get("debrief", {}).get("day_review")
+    if not day or not cfg:
+        return None
+    turns = session.turns
+    lines: list[str] = []
+    mood = cfg.get("mood", {}).get(day.get("mood", ""))
+    if mood:
+        lines.append(mood)
+    start = day.get("start", "")
+    text = cfg.get("starts", {}).get(start)
+    if isinstance(text, dict):  # getting_up: did the nurse keep him safe?
+        safe = any("kept_him_safe" in t.get("labels", []) for t in turns)
+        text = text.get("safe" if safe else "unsafe")
+    if text:
+        lines.append(text)
+    for shift in getattr(session, "mood_shifts", []) or []:
+        shifts = cfg.get("shifts", {})
+        line = shifts.get(shift.get("id"), shifts.get("default", ""))
+        if line:
+            lines.append(line.format(turn=shift.get("turn"), **{"from": shift.get("from"), "to": shift.get("to")}))
+    worry = day.get("worry", "")
+    if worry:
+        group = "worry_found" if session.worry_discovered else "worry_missed"
+        texts = cfg.get(group, {})
+        line = texts.get(worry, texts.get("default", ""))
+        if line:
+            lines.append(line.format(turn=session.worry_discovered))
+        help_label = "helped_with_worry"
+        if session.worry_discovered and help_label and any(help_label in t.get("labels", []) for t in turns):
+            lines.append(cfg.get("worry_helped", ""))
+    if day.get("hard_of_hearing"):
+        count = sum(1 for t in turns if t.get("asked_to_repeat"))
+        line = cfg.get("hearing", {}).get("asked" if count else "fine", "")
+        if line:
+            lines.append(line.format(count=count))
+    for item in getattr(session, "interruptions", []) or []:
+        texts = cfg.get("interruptions", {}).get(item["id"], {})
+        if item.get("handled") is not None and texts:
+            lines.append(texts["handled" if item["handled"] else "ignored"])
+    req = getattr(session, "request", None)
+    if req and req.get("asked_turn"):
+        texts = cfg.get("requests", {}).get(req["id"], {})
+        if texts and (req.get("done") or req.get("ignored")):
+            lines.append(texts["done" if req.get("done") else "ignored"])
+    seen = []
+    for t in turns:
+        name = t.get("event") if t.get("kind") == "event" else None
+        if name and name not in seen and name in cfg.get("events", {}):
+            seen.append(name)
+            lines.append(cfg["events"][name])
+    consequence = day.get("consequence")
+    return {"lines_en": [l for l in lines if l], "consequence": consequence or None,
+            "mood": day.get("mood"), "mood_now": getattr(session, "mood_now", "") or day.get("mood"),
+            "worry": worry, "start": start}
+
+
+def _fallback_summary_en(sc, total: int) -> str:
+    options = sorted(sc.data.get("debrief", {}).get("summary_fallback", []), key=lambda o: -o["min_score"])
+    return next((o.get("text_en", "") for o in options if total >= o["min_score"]), "") or "Good try."
+
+
+def summary_en(session, sc, items: list[dict], total: int) -> str:
+    """debrief-in-english: the summary in English, always from fixed texts (feedback_en of the strongest and the
+    weakest item, the critical error's English feedback, or the English fallback sentence)."""
+    if session.critical:
+        return session.critical.get("feedback_en") or _fallback_summary_en(sc, total)
+    strength, weakness = strength_and_weakness(items)
+    if strength is None or not strength.get("feedback_en"):
+        return _fallback_summary_en(sc, total)
+    summary = SENTENCE_END.split(strength["feedback_en"])[0]
+    if weakness is not None and weakness.get("feedback_en"):
+        fact = SENTENCE_END.split(weakness["feedback_en"])[0]
+        return summary + " To work on: " + fact[0].lower() + fact[1:]
+    return summary + " Keep it up."
 
 
 def _fallback_summary(sc, total: int) -> str:
@@ -347,6 +437,7 @@ def _result(session, sc, log, items, moments, total, summary, source, notes, t_s
         "tension_name_nl": sc.data.get("tension_name_nl", sc.tension_name),
         "critical": session.critical,
         "summary": summary,
+        "summary_en": summary_en(session, sc, items, total),
         "summary_source": source,
         "items": items,
         "total_score": total,
@@ -356,6 +447,7 @@ def _result(session, sc, log, items, moments, total, summary, source, notes, t_s
         "final_tension": log[-1]["anger"][1] if log else opening["anger"],
         "felt_emotion": felt_emotion(session),
         "day": session.day,
+        "day_review": day_review(session, sc),
         "worry_discovered": session.worry_discovered,
         "worry_told": session.worry_told,
         "anger_curve": [opening["anger"]] + [r["anger"][1] for r in log],
