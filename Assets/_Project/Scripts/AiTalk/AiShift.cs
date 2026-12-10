@@ -43,6 +43,10 @@ namespace ProCommVR.AiTalk
             [NonSerialized] public int Score;
             [NonSerialized] public int MaxScore;
             [NonSerialized] public int Attempts;
+            // best-attempt (Liam, 2026-12-10): the best try counts for the shift, not the last one.
+            [NonSerialized] public int BestScore = -1;
+            [NonSerialized] public int BestMax;
+            [NonSerialized] public bool EverDone;
         }
 
         [SerializeField] private PrototypeFlow _flow;
@@ -146,6 +150,12 @@ namespace ProCommVR.AiTalk
             task.MaxScore = result != null && !result.Failed ? result.max_score : 0;
             var failed = reason == "critical_error" || reason == "escalated";
             task.Status = failed ? TaskStatus.Failed : TaskStatus.Done;
+            if (task.MaxScore > 0 && task.Score > task.BestScore)
+            {
+                task.BestScore = task.Score;
+                task.BestMax = task.MaxScore;
+            }
+            task.EverDone |= !failed;
             task.Reason = reason switch
             {
                 "resolved" => _resolvedReason,
@@ -182,9 +192,10 @@ namespace ProCommVR.AiTalk
             var done = 0;
             foreach (var task in _tasks)
             {
-                TotalScore += task.Score;
-                TotalMax += task.MaxScore;
-                if (task.Status == TaskStatus.Done)
+                // best-attempt: the best try of each task counts
+                TotalScore += task.BestScore >= 0 ? task.BestScore : task.Score;
+                TotalMax += task.BestScore >= 0 ? task.BestMax : task.MaxScore;
+                if (task.Status == TaskStatus.Done || task.EverDone)
                     done++;
             }
             if (_report != null)
@@ -203,7 +214,12 @@ namespace ProCommVR.AiTalk
         {
             if (_report == null)
                 return;
-            _report.text = $"<b>SHIFT REPORT</b>\n{TaskLines(true)}\n<b>A</b>: Try again    <b>B</b>: Finish shift";
+            // debrief-per-day (Liam): what happened on this day, small, under the tasks
+            var review = _debrief != null ? _debrief.Result?.day_review : null;
+            var today = review != null && review.Present
+                ? $"\n<size=60%><b>About today:</b> {string.Join(" ", review.lines_en)}</size>\n"
+                : "";
+            _report.text = $"<b>SHIFT REPORT</b>\n{TaskLines(true)}\n{today}<b>A</b>: Try again    <b>B</b>: Finish shift";
             _report.gameObject.SetActive(true);
         }
 
@@ -238,6 +254,8 @@ namespace ProCommVR.AiTalk
                 text.Append($"Task {i + 1}, {task.Title}: {StatusText(task)}");
                 if (task.MaxScore > 0)
                     text.Append($", score {task.Score} / {task.MaxScore}");
+                if (task.Attempts > 1 && task.BestScore > task.Score)
+                    text.Append($" (your best of {task.Attempts} tries counts: {task.BestScore} / {task.BestMax})");
                 if (withReason && !string.IsNullOrEmpty(task.Reason))
                     text.Append($"\n<size=80%>{task.Reason}</size>");
                 if (i < _tasks.Length - 1)
