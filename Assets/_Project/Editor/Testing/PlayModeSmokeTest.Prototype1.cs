@@ -31,6 +31,16 @@ namespace ProCommVR.Editor.Testing
             Launch("prototype1", Prototype1SceneBuilder.ScenePath);
         }
 
+        /// <summary>
+        /// Back in the hand after a clipboard screenshot, if the hand is there. Without a headset (batchmode) XRI turns
+        /// the controllers off: in that hand the name entry would be inactive, so the clipboard stays on the desk.
+        /// </summary>
+        private static void TakeBackIfHandActive(ProCommVR.Testing.DevClipboard clipboard)
+        {
+            if (clipboard.Hand != null && clipboard.Hand.gameObject.activeInHierarchy)
+                clipboard.Take();
+        }
+
         private static IEnumerator Prototype1Test()
         {
             _screenshotFolder = ReadArgument("-smokeTestScreenshots");
@@ -75,11 +85,12 @@ namespace ProCommVR.Editor.Testing
             var doorTask = GameObject.Find("Door Task Sign");
             Check(doorTask == null, "before the start the door of 1A does not point to a task yet");
             Screenshot("prototype1-lobby");
+            var carriedAtStart = lobbyClipboard != null && lobbyClipboard.IsCarried;
             if (lobbyClipboard != null)
             {
                 lobbyClipboard.PutDown();
                 ClipboardShot(lobbyClipboard, "prototype1-clipboard-tasks-waiting");
-                lobbyClipboard.Take();
+                TakeBackIfHandActive(lobbyClipboard);
             }
 
             // ---- The mode at the start: the panel is shown, the computer refuses until a mode is chosen ----
@@ -117,7 +128,7 @@ namespace ProCommVR.Editor.Testing
                 {
                     lobbyClipboard.PutDown();
                     ClipboardShot(lobbyClipboard, "prototype1-clipboard-name");
-                    lobbyClipboard.Take();
+                    TakeBackIfHandActive(lobbyClipboard);
                 }
                 nameEntry.Confirm();
             }
@@ -244,7 +255,7 @@ namespace ProCommVR.Editor.Testing
 
             // The dev clipboard starts in the left hand.
             var clipboardAtStart = Object.FindAnyObjectByType<ProCommVR.Testing.DevClipboard>(FindObjectsInactive.Include);
-            Check(clipboardAtStart != null && clipboardAtStart.IsCarried,
+            Check(clipboardAtStart != null && carriedAtStart, // checked before the test put it on the desk for its pictures
                 $"the dev clipboard is in the left hand from the start (parent {clipboardAtStart?.transform.parent?.name}, hand {(clipboardAtStart != null ? clipboardAtStart.Hand : null)?.name})");
 
             // Y: the patient view, with the trust meter.
@@ -340,6 +351,10 @@ namespace ProCommVR.Editor.Testing
                 {
                     // On the desk for the pictures (the left controller is not tracked in batchmode, so the hand is off).
                     clipboard.PutDown();
+                    // In the patient view the board is hidden: show it, so its pages fill in also without screenshots.
+                    var clipboardVisual = clipboard.transform.Find("Visual").gameObject;
+                    var visualWasActive = clipboardVisual.activeSelf;
+                    clipboardVisual.SetActive(true);
                     clipboard.ShowFear();
                     clipboard.TrustSlider.value = 85f;
                     yield return holder.BlendSeconds + 0.3f;
@@ -361,7 +376,7 @@ namespace ProCommVR.Editor.Testing
                     yield return null;
                     // patient-file-page: the patient file in nursing terms, after the case
                     var file = Object.FindAnyObjectByType<ProCommVR.Hospital.AiTalk.PatientFilePage>(FindObjectsInactive.Include);
-                    Check(clipboard.Page == 2 && clipboard.PageName(2) == "Patient" && file != null && file.Text.Contains("cellulitis")
+                    Check(clipboard.Page == 2 && clipboard.PageName(2) == "Patient" && file != null && file.Text.Contains("knee replacement") // case-facts-fix
                           && file.Text.Contains("CRP"), $"> shows the patient file ({clipboard.Page}, {file?.Text})");
                     ClipboardShot(clipboard, "prototype1-clipboard-patient");
                     clipboard.NextPage();
@@ -381,6 +396,7 @@ namespace ProCommVR.Editor.Testing
                     clipboard.Take();
                     reputation.Set(trustBefore2);
                     holder.SetImmediate(new EmotionState(0.05f, 0.05f, 0.05f, 0.76f));
+                    clipboardVisual.SetActive(visualWasActive);
                     yield return 1f;
                 }
 
