@@ -804,6 +804,7 @@ namespace ProCommVR.Hospital.PatientPov
             CreateIfMissing<ScenarioOneStoryProps>(StoryPropsPath);
             var lines = CreateIfMissing<InnerVoiceLines>(InnerVoicePath);
             var changed = FillWorryThoughts(lines);
+            changed |= FillConversationThoughts(lines);
             foreach (var line in lines.Lines)
             {
                 if (line.Clip != null)
@@ -875,6 +876,61 @@ namespace ProCommVR.Hospital.PatientPov
                     });
             }
             return lines.Worries.Count > 0;
+        }
+
+        public static string InnerThoughtsPath => $"{DataFolder}/InnerThoughts.json";
+
+        [System.Serializable] private class ThoughtsFile
+        {
+            public string[] reaction_priority = new string[0];
+            public string[] mistakes = new string[0];
+            public ReactionEntry[] reactions = new ReactionEntry[0];
+            public NeedEntry[] needs = new NeedEntry[0];
+        }
+        [System.Serializable] private class ReactionEntry { public string label, text; }
+        [System.Serializable] private class NeedEntry { public string worry, phase, text; }
+
+        /// <summary>
+        /// pov-thoughts-explain: copies InnerThoughts.json (reactions per label, needs per worry and phase) into the asset,
+        /// on every build (the json is the source; edit it, not the asset). Clips: thought_reaction_&lt;label&gt;.wav and
+        /// thought_need_&lt;worry&gt;_&lt;phase&gt;.wav (Tools/AiServer/tools/gen_inner_voice.py). Returns true when filled.
+        /// </summary>
+        public static bool FillConversationThoughts(InnerVoiceLines lines)
+        {
+            if (lines == null || !File.Exists(InnerThoughtsPath))
+                return false;
+            var data = JsonUtility.FromJson<ThoughtsFile>(File.ReadAllText(InnerThoughtsPath));
+            if (data == null)
+                return false;
+            lines.ReactionPriority = new List<string>(data.reaction_priority ?? new string[0]);
+            lines.Mistakes = new List<string>(data.mistakes ?? new string[0]);
+            lines.Reactions = new List<InnerVoiceLines.Reaction>();
+            foreach (var r in data.reactions ?? new ReactionEntry[0])
+            {
+                lines.Reactions.Add(new InnerVoiceLines.Reaction
+                {
+                    Label = r.label,
+                    Line = new InnerVoiceLines.Line
+                    {
+                        Emotion = Emotion.Sadness, Text = r.text,
+                        Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/thought_reaction_{r.label}.wav"),
+                    },
+                });
+            }
+            lines.Needs = new List<InnerVoiceLines.Need>();
+            foreach (var n in data.needs ?? new NeedEntry[0])
+            {
+                lines.Needs.Add(new InnerVoiceLines.Need
+                {
+                    Worry = n.worry, Phase = n.phase,
+                    Line = new InnerVoiceLines.Line
+                    {
+                        Emotion = Emotion.Sadness, Text = n.text,
+                        Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/thought_need_{n.worry}_{n.phase}.wav"),
+                    },
+                });
+            }
+            return lines.Reactions.Count > 0 || lines.Needs.Count > 0;
         }
 
         private static T CreateIfMissing<T>(string path) where T : ScriptableObject

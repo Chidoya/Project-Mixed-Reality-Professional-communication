@@ -2559,3 +2559,27 @@ van Jalil, 2026-12-08): `RunWardDoors`, `RunPrototype1`, `RunWardNavigation`, `R
 compile-check en de builder (geen waarschuwingen; log: 3 werkende deuren, knoppen vrij, planten op dezelfde plek).
 **Niet getest** op de Quest 3 of via Quest Link: hoe de knoppen met de laser te raken zijn, het geluid in de headset en of
 de zwaai er natuurlijk uitziet.
+
+## 37. Gedachten van de patiënt leggen het gesprek uit (Liam, change `pov-thoughts-explain`, roadmap 26)
+
+Explore 2026-12-10: de patient view toonde *dat* het gesprek beter of slechter ging, maar niet *waarom* en niet *wat
+nu*. Tijdens het AI-gesprek speelt elk bezoek (Y) nu tot twee gedachten na elkaar (samen hoogstens ongeveer 8 s):
+
+1. **Reactie op je laatste zin**: het eerste label uit `reaction_priority` dat de laatste beurt heeft (fouten eerst,
+   `unsafe` is de unsafe-vlag van de server). Valt weg als er sinds het vorige bezoek geen nieuwe zin was (de
+   openingszin en een lokaal reserveantwoord tellen niet).
+2. **Wat hij nu mist**: per zorg van de dag en fase (`B1_withdrawn`, `B2_opening_up`, `B3_considering`; zonder dag
+   `neutral`, die geen zorg noemt), in zijn eigen woorden, nooit een instructie. Niet opnieuw in dezelfde fase, behalve
+   na een fout. B1 is de "need"-zin van `handover-gives-context`. `END` en `ESCALATED` hebben er geen.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `InnerThoughts.json` | `Assets/Hospital/Data/PatientPov/` | Alle teksten: `reaction_priority`, `mistakes`, `reactions` (label, tekst), `needs` (worry, phase, tekst). Door Claude geschreven, na te lezen door de inhoudsexpert |
+| `PatientPovSetup.FillConversationThoughts` | `Assets/Hospital/Editor/PatientPov/` | Kopieert de json bij elke build in `InnerVoiceLines.asset` (de json is de bron, niet het asset) |
+| `InnerVoiceLines.Reactions`, `.Needs`, `GetReaction`, `GetNeed(worry, phase)`, `IsMistake`, `Gap`, `MaxSeconds` | `Assets/Hospital/Scripts/PatientPov/` | De data en de keuze per label en per fase |
+| `InnerVoice.ApplyTurn`, `NextThoughts`, `FollowsConversation`, `LastReaction`, `LastNeed` | idem | Luistert naar `AiNpc.TurnApplied` en `ConversationStarting` (de `AiNpc` wordt in de scene gezocht); speelt de twee gedachten met de ondertitel die wisselt. Zonder `AiNpc` (Jalils Scenario 1 met keuzeknoppen) blijft de oude gedachte per emotie |
+| `gen_inner_voice.py` | `Tools/AiServer/tools/` | Maakt `thought_reaction_<label>.wav` en `thought_need_<worry>_<phase>.wav` (Piper `en_US-norman-medium`, iets trager), knipt de stilte vooraan en achteraan weg en waarschuwt als de langste reactie plus een behoefte boven 8 s komt |
+
+Geen serverwijziging: `AiTurn.labels` en `AiTurn.phase` kwamen al binnen. Tests: EditMode
+`ProCommVR.Hospital.PatientPov.Tests.InnerThoughtsTests` (14), Play mode `RunPatientDayLive` (Y voor de eerste zin, na
+een jargonzin, opnieuw Y zonder zin, de gedachte stopt bij het verlaten). Niet getest op de Quest 3.

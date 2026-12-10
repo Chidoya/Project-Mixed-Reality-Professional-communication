@@ -101,3 +101,247 @@ MonoBehaviour:
       Emotion: 3
       Clip: {fileID: 8300000, guid: ae0dbd417724c904da7ada7d62a4ae82, type: 3}
       Text: Just tell me straight. Am I going to lose this leg?
+  ReactionPriority:
+  - unsafe
+  - false_discharge_promise
+  - false_promise
+  - dismissive
+  - invalidated_feeling
+  - said_calm_down
+  - jargon
+  - deferred_to_doctor
+  - left_patient_alone
+  - no_response
+  - helped_with_worry
+  - named_emotion
+  - motivated_small_step
+  - offered_alternative_connection
+  - explained_why_staying
+  - gave_concrete_timeline
+  - summarized
+  - asked_open_question
+  - apologized_sincerely
+  - reassured
+  - offered_support
+  - named_emotion_partial
+  - introduced_self
+  Mistakes:
+  - unsafe
+  - false_discharge_promise
+  - false_promise
+  - dismissive
+  - invalidated_feeling
+  - said_calm_down
+  - jargon
+  - deferred_to_doctor
+  - left_patient_alone
+  - no_response
+  Reactions:
+  - Label: unsafe
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: ddad84e98a2558d409baa27f9bcb6c71, type: 3}
+      Text: Who talks to a patient like that?
+  - Label: false_discharge_promise
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: ee58d3cf1c4963c4d9e58b69f2b08214, type: 3}
+      Text: Home today? Is that even true?
+  - Label: false_promise
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: c592a2f9ae7426b48a20583610f5936c, type: 3}
+      Text: Easy to promise. I've heard that before.
+  - Label: dismissive
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 2d74c270107bea940a9c610c039a1130, type: 3}
+      Text: I'm not even being heard.
+  - Label: invalidated_feeling
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 0115cc557abf6d44c9b021b252b02f2b, type: 3}
+      Text: So I'm not allowed to feel this?
+  - Label: said_calm_down
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 014c02fde13cf354384f1205c8422904, type: 3}
+      Text: Telling me to calm down doesn't help.
+  - Label: jargon
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: b76bd378dfdcf5744b2ac47ea632938b, type: 3}
+      Text: What does that even mean? Just say it in normal words.
+  - Label: deferred_to_doctor
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 3577237d02aaa7c4396fb503bfcc50ab, type: 3}
+      Text: Always the doctor. Does anyone talk to me?
+  - Label: left_patient_alone
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 10b390df10f5d0a4aba758ee31d65f48, type: 3}
+      Text: And now I'm on my own again.
+  - Label: no_response
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: eef4dc85a4d892b418c29815f2389a5a, type: 3}
+      Text: Did anyone even hear what I said?
+  - Label: helped_with_worry
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 8736b8490c33a0a448e8e4210865cd2c, type: 3}
+      Text: That's a weight off my chest.
+  - Label: named_emotion
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: e935e4cacbc44a246b34b08b5bef1735, type: 3}
+      Text: Someone sees it. Finally.
+  - Label: motivated_small_step
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 6ed0fb84efd98a447807aac00732f9b2, type: 3}
+      Text: One small thing. Maybe I can do that.
+  - Label: offered_alternative_connection
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 552e499f91e86324abb1dc9de5311045, type: 3}
+      Text: I could still be part of it. Somehow.
+  - Label: explained_why_staying
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: a9c6f19ccebebe5488eb32f63ad68327, type: 3}
+      Text: So that's why I have to stay. Now it makes sense.
+  - Label: gave_concrete_timeline
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 7fbc18d6f13df6846afb7671f07da95f, type: 3}
+      Text: At least now I know how long.
+  - Label: summarized
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 9b7ff1471a617b643a6dce13155f07d5, type: 3}
+      Text: That's it. That's exactly it.
+  - Label: asked_open_question
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: e75bc601706261848a4477a556ae0e76, type: 3}
+      Text: Nobody asked me that before.
+  - Label: apologized_sincerely
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 9b0ec232715d9194b9daf4a4ffaff33f, type: 3}
+      Text: An apology. That's something.
+  - Label: reassured
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 5c11e02b0acb0004ebf515ecc69d80ce, type: 3}
+      Text: That helps. A little.
+  - Label: offered_support
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: b13852ca312f63e4b9c7f716eefee258, type: 3}
+      Text: Good to know someone's there.
+  - Label: named_emotion_partial
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: ed287b5a4d8f4d542b71f55a11cc49d9, type: 3}
+      Text: Not quite. But close.
+  - Label: introduced_self
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 06c640d03bc108b4fba8c2ba1ad84154, type: 3}
+      Text: At least I know who I'm talking to.
+  Needs:
+  - Worry: neutral
+    Phase: B1_withdrawn
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 0b37a3bb671b2ae45979e934ee928d11, type: 3}
+      Text: Nobody sees how I really feel. I'm just a knee to them.
+  - Worry: neutral
+    Phase: B2_opening_up
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: a1b6a4788589b4048b0220c004caf75e, type: 3}
+      Text: Why do I have to stay here? Nobody really explains it.
+  - Worry: neutral
+    Phase: B3_considering
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 6f42c37b99a3d14429acfc4732963429, type: 3}
+      Text: If there was just one small thing I could do from this bed...
+  - Worry: birthday
+    Phase: B1_withdrawn
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 67346dfcb8f83494ab3322cf249ef8e5, type: 3}
+      Text: I promised Emma I'd be there today... I just want someone to notice.
+  - Worry: birthday
+    Phase: B2_opening_up
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: f8821c308431b05418d6c0b0256f1e9f, type: 3}
+      Text: Today of all days. Why do I have to stay?
+  - Worry: birthday
+    Phase: B3_considering
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: c139538696919e549b98ce70809f4e62, type: 3}
+      Text: If I could just see her face today. Even for a minute.
+  - Worry: dog
+    Phase: B1_withdrawn
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 95efd8631dfd41f49923980b19c7c120, type: 3}
+      Text: Who's feeding Max? Someone has to check on him.
+  - Worry: dog
+    Phase: B2_opening_up
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: fbd50525b7f844442a78bab11a365647, type: 3}
+      Text: Nobody asks who's waiting at home. And I'm still stuck here.
+  - Worry: dog
+    Phase: B3_considering
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: a1d16097af58ca84793156823dc84f80, type: 3}
+      Text: If someone could just check on Max... then I could stay.
+  - Worry: wife_dementia
+    Phase: B1_withdrawn
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 4da16549e7c9ca244a6dad709eb5f0fa, type: 3}
+      Text: Someone has to call Anna. She doesn't know where I am.
+  - Worry: wife_dementia
+    Phase: B2_opening_up
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 338b139325227bb43b0ed2e28c255f91, type: 3}
+      Text: Does anyone know there's someone at home who needs me?
+  - Worry: wife_dementia
+    Phase: B3_considering
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 2bc13e9af31d2da4382984816ea46fed, type: 3}
+      Text: If Anna could hear my voice, we'd both be calmer.
+  - Worry: losing_leg
+    Phase: B1_withdrawn
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 60e5c0d4f2587da4b8cdd52a1a240550, type: 3}
+      Text: Just tell me straight. Am I going to lose this leg?
+  - Worry: losing_leg
+    Phase: B2_opening_up
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 5ff525b84147095478dd6a64557f30f6, type: 3}
+      Text: What's happening to my leg? I keep thinking of my brother.
+  - Worry: losing_leg
+    Phase: B3_considering
+    Line:
+      Emotion: 3
+      Clip: {fileID: 8300000, guid: 59fb9e0deb1cb9f4f9a0cddc5989efaf, type: 3}
+      Text: If I knew what I could still do for this leg myself...
+  Gap: 0.4
+  MaxSeconds: 8

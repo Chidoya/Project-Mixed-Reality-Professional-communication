@@ -662,6 +662,60 @@ namespace ProCommVR.Editor.Testing
             Check(opening != null && opening.reply.Contains(openings[day.mood]), $"the opening fits the {day.mood} mood: '{opening?.reply}'");
             Screenshot($"day-room-{day.mood}");
 
+            // pov-thoughts-explain: a visit to the patient view says how he heard the last sentence and what he misses
+            var pov = Object.FindAnyObjectByType<ProCommVR.Pov.PovController>();
+            var thoughts = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.InnerVoice>();
+            var thoughtLines = thoughts != null
+                ? (ProCommVR.Hospital.PatientPov.InnerVoiceLines)new SerializedObject(thoughts).FindProperty("_lines").objectReferenceValue
+                : null;
+            Check(pov != null && thoughts != null && thoughts.FollowsConversation,
+                "the inner voice follows the AI conversation (reaction and need)");
+            if (pov != null && thoughts != null && thoughtLines != null)
+            {
+                IEnumerable<object> SwitchTo(ProCommVR.Pov.PovMode mode)
+                {
+                    foreach (var s in WaitFor(() => pov.WhyNot() == null, 5f))
+                        yield return s;
+                    pov.TrySwitch();
+                    foreach (var s in WaitFor(() => pov.Mode == mode && !pov.IsSwitching, 5f))
+                        yield return s;
+                }
+
+                var played = thoughts.PlayedCount;
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Patient))
+                    yield return s;
+                Check(pov.Mode == ProCommVR.Pov.PovMode.Patient, $"Y next to him: the patient view ({pov.WhyNot()})");
+                foreach (var s in WaitFor(() => thoughts.PlayedCount > played && thoughts.SubtitleShown, 5f))
+                    yield return s;
+                var firstNeed = thoughtLines.GetNeed(day.Worry, "B1_withdrawn");
+                Check(thoughts.LastReaction == null && thoughts.LastNeed == firstNeed && thoughts.SubtitleShown,
+                    $"before the first sentence: only what he misses in B1 ('{thoughts.LastNeed?.Text}')");
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Nurse))
+                    yield return s;
+                Check(!thoughts.SubtitleShown && !thoughts.IsSpeaking, "leaving the patient view stops the thought");
+
+                thoughts.ApplyTurn(new AiTurn { transcript = "It is erysipelas.", phase = "B1_withdrawn", labels = new[] { "jargon" } });
+                played = thoughts.PlayedCount;
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Patient))
+                    yield return s;
+                foreach (var s in WaitFor(() => thoughts.PlayedCount > played, 5f))
+                    yield return s;
+                Check(thoughts.LastReaction != null && thoughts.LastReaction.Text == thoughtLines.GetReaction(new[] { "jargon" })?.Line.Text,
+                    $"after a jargon sentence he reacts to the jargon ('{thoughts.LastReaction?.Text}')");
+                Check(thoughts.LastNeed != null, "jargon is a mistake: he says again what he misses");
+                Screenshot("pov-thoughts-jargon");
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Nurse))
+                    yield return s;
+
+                played = thoughts.PlayedCount;
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Patient))
+                    yield return s;
+                yield return 1.5f;
+                Check(thoughts.PlayedCount == played && !thoughts.SubtitleShown, "Y again without a new sentence: no thought");
+                foreach (var s in SwitchTo(ProCommVR.Pov.PovMode.Nurse))
+                    yield return s;
+            }
+
             // Try again: a new day, never the same worry
             npc.EndNow("stopped");
             yield return 0.5f;
