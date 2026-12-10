@@ -2683,7 +2683,8 @@ renderers en zou met de andere rootcomponenten meegekopieerd worden, waardoor he
 builder zet de oude look daarom eerst terug en verwijdert het record. Een tweede valkuil: een scene openen ruimt assets
 op die ervoor geladen waren, ook de variaties. De catalogus wordt dus pas na het openen geladen.
 
-De kopie staat niet in de Build Settings. De dokters, de patiënten en de rest van Prototype1 zijn ongewijzigd.
+De kopie staat niet in de Build Settings. De patiënten en de rest van Prototype1 zijn ongewijzigd; de dokters zijn sinds
+sectie 41 ook LOD-personages.
 
 **Previews** (met graphics): `NurseLodVariantsSetup.RenderPreviews` (de acht variaties in Unity: rij, gezichten, elke
 LOD geforceerd, automatisch op 1,5, 5 en 12 m) en `Prototype1LodSceneBuilder.RenderPreviews` (elke LOD-verpleegkundige
@@ -2699,7 +2700,7 @@ ziekenhuis wordt nog altijd niet gebruikt (36.1), dus Liam's U-afdeling is niet 
 `LODGroup`, en hoogstens 18.000 voor LOD0. Op vraag van Jalil zijn de smoke tests niet gedraaid.
 
 **Beperkingen.**
-- Liam's low-poly dokters staan nu naast veel gedetailleerdere verpleegkundigen.
+- Liam's low-poly dokters staan nu naast veel gedetailleerdere verpleegkundigen (in de kopie opgelost in sectie 41).
 - Huidskleur is een vermenigvuldiging van een lichte huidtextuur, geen eigen textuur. De wenkbrauwen en lippen worden
   dus mee donkerder.
 - De scrubs zijn enkel blauw.
@@ -2759,3 +2760,89 @@ soft particles of vervorming (die hebben een extra pass of de dieptetextuur nodi
 **Tests.** Compile-check, builders en previews in batchmode zonder fouten. Smoke tests (`RunEmotionWorld`,
 `RunPrototype1`) niet gedraaid. **Niet getest** op de Quest 3 of via Quest Link: overdraw als de speler met zijn hoofd in
 het vuur staat, en hoe het flikkeren in de headset aanvoelt.
+
+## 41. De LOD-dokters (2026-12-11, Jalil, change `lod-doctors`)
+
+**Waarom.** In `Prototype1_LOD` stonden de gedetailleerde LOD-verpleegkundigen (39) naast Liam's low-poly dokters.
+Jalil vroeg dokters in dezelfde kwaliteit, uit de download `doctorsurgeon-breathing-idle` ("Breathing Idle", Mixamo-
+personage Ch16: een jonge chirurg in teal scrubs met muts, masker en schoenen, ongeveer 58.000 driehoeken, texturen van
+4096 en 2048). De download zelf staat niet in Git.
+
+**Blender.** `Tools/Blender/doctor_lod.py` (uitleg in `Tools/Blender/README.md`) volgt het patroon van de
+LOD-verpleegkundige en schrijft naar `Assets/_Project/Art/Generated/Characters/DoctorLOD/` (ongeveer 12 MB):
+- `DoctorLOD_Male.fbx` en `DoctorLOD_Female.fbx` met Liam's 25 botten en drie skinned meshes: de man 17.427, 6.613 en
+  2.435 driehoeken, de vrouw 17.652, 6.730 en 2.481. De 14 gezichtsvormen van Liam's `FaceController` zitten op LOD0.
+- De texturen op de grootte van de download, met een eigen huidtextuur voor de vrouw.
+
+**Zonder masker.** De dokters praten met de student, dus het masker gaat eruit. Onder het masker was de huid in de
+textuur een grijze schaduw met strepen van de bandjes. Het script maakt die huid even licht als de huid errond en vult
+de strepen en de ongeschilderde plekjes. Hetzelfde voor de donkere band waar het scrubtopje op de huid lag (de V van de
+hals en de mouwranden): die band wordt naast de mesh van het topje gezocht en opgetild naar de huid errond.
+
+**De vrouw** is dezelfde mesh met hetzelfde skelet, vloeiend vervormd (smallere schouders, borsten, smallere taille,
+bredere heupen, kleinere kaak en neus, vollere lippen), met langere wimpers, een rondere muts en een kleine knot. Haar
+huidtextuur is die van de man zonder stoppels en baardschaduw, met dunnere gebogen wenkbrauwen, een beetje make-up
+(wimperlijn, oogleden, wangen, lippen), een gladdere huid en bruin haar onder de muts.
+
+**Gezichtsvormen.** Twee fouten die enkel zonder masker opvielen:
+- *MouthOpen*: `nurse_face` beweegt alles tot 2 mm boven de mondlijn mee met de kaak. Bij deze dokter was dat de
+  onderrand van de bovenlip, die dan als een vlies over de open mond hing. `keep_upper_lip` leest in de textuur welke
+  kant van de donkere binnenkant van de lippen een punt ligt en houdt de bovenlip stil (ook in Grimace). De binnenkant
+  van de lippen is nu egaal donkerrood met weinig glans.
+- *Blink*: met `importBlendShapeNormals = None` (zoals Liam's low-poly personages) hield het gesloten ooglid de normalen
+  van de ooglidrand, die de oogkas in wijzen: knipperen was een donkere vlek. Unity berekent nu de normalen van de vormen
+  (`Calculate`, zoals bij de LOD-verpleegkundige), en de rand van de bovenleden in de textuur is lichter.
+
+**Unity** (`ProCommVR > Setup > Doctor LOD`, batchmode `ProCommVR.Editor.DoctorLodSetup.Run`):
+- Materialen in `Assets/_Project/Materials/Characters/DoctorLOD/`: URP Lit in de specular-workflow (`DoctorLOD_Clothes`,
+  `DoctorLOD_Gear`, `DoctorLOD_Lashes` cutout, `DoctorLOD_Male_Skin`, `DoctorLOD_Female_Skin`), met de textuurfuncties van
+  `NurseLodVariantsSetup`.
+- Import: Humanoid met de botmapping van Liam's verpleegkundige, gezichtsvormen met berekende normalen.
+- Prefabs `Assets/_Project/Prefabs/Characters/DoctorLOD/DoctorLOD_<look>.prefab`: Liam's `Doctor_Male` of
+  `Doctor_Female` Animator Controller, een `LODGroup` (0,26, 0,10, 0,01: op de Quest LOD0 tot ongeveer 3 m, LOD1 tot 8 m)
+  en de gezichtscomponenten van de catalogus.
+- Catalogus (`CharacterVariationsSetup.DoctorLodVariations`), alleen het slot `Skin` gekleurd:
+
+| Id | Model | Huid, lengte |
+| --- | --- | --- |
+| `LOD_Doctor_M` | `Male` | licht, 1,01 |
+| `LOD_Doctor_M_Tan` | `Male` | getaand, 1,00 |
+| `LOD_Doctor_M_Dark` | `Male` | donker, 1,04 |
+| `LOD_Doctor_F` | `Female` | licht, 0,96 (de hoofddokter) |
+| `LOD_Doctor_F_Medium` | `Female` | medium, 0,98 |
+| `LOD_Doctor_F_Dark` | `Female` | donker, 0,95 |
+
+**De scene.** `Prototype1LodSceneBuilder` (menu `13. Build Prototype 1 LOD (copy with the LOD nurses and doctors)`)
+vervangt in de kopie ook de dokters; `Prototype1` verandert niet.
+
+| In Prototype1 | In de kopie |
+| --- | --- |
+| `Lobby_Doctor_Male` | `Lobby_LOD_Doctor_M_Dark` |
+| `Lobby_Doctor_Female` | `Lobby_LOD_Doctor_F_Medium` |
+| `HeadDoctor` | `HeadDoctor` (look `LOD_Doctor_F`) |
+
+De hoofddokter houdt haar naam (andere code zoekt haar zo), Liam's `DoctorSpeaker` en `DoctorPointer` verhuizen mee
+naar het nieuwe personage, de builder controleert dat hun verwijzingen (gezicht, kijkrichting, Animator) binnen het
+nieuwe personage wijzen, en `HeadLookAt` houdt een bereik van 5 m.
+
+**Previews** (met graphics): `DoctorLodSetup.RenderPreviews` (rij, gezichten, elke LOD geforceerd, gezichtsvormen van
+beide looks, automatisch op 1,5, 5 en 12 m) en `Prototype1LodSceneBuilder.RenderDoctorPreviews` (`scene_*.jpg`), in
+`docs/Screenshots/lod_doctors/`, samen met de Blender-renders (`doctor_*`). De dokterpreviews renderen met het
+kwaliteitsniveau Mobile, zoals de Quest. Het PC-niveau heeft SSAO (radius 0,3 m) en dat tekende een donkere vlek op de
+zijkant van de hals die de headset niet toont. Het niveau gaat daarna terug en `QualitySettings.asset` wordt niet
+opnieuw bewaard.
+
+**Tests.** Compile-check zonder fouten. `doctor_lod.py` eindigt met `all checks passed`; setup, builder en previews
+draaiden in batchmode zonder fouten. Op vraag van Jalil zijn de smoke tests (`RunCharacterVariations`,
+`RunPrototype1`) niet gedraaid.
+
+**Beperkingen.**
+- De vrouw is een vervormde man: haar gezicht oogt nog wat mannelijk.
+- Bij een wijd open mond scheuren de mondhoeken een beetje; bij spreken (kleinere gewichten) valt dat weinig op.
+- Met het PC-kwaliteitsniveau (in de editor als PC het huidige niveau is, bijvoorbeeld via Quest Link) maakt SSAO de
+  zijkant van de hals donkerder. Een kleinere SSAO-radius in `PC_Renderer` zou dat oplossen, maar raakt alle scenes.
+- Licentie en bron van de download nog na te kijken (`CREDITS.md`).
+- Patiënt X als LOD-personage wacht op de download van Jalil (Sketchfab *Female Patient*, een mannelijke versie).
+
+**Niet getest** op de Quest 3 of via Quest Link: de framerate met drie extra gedetailleerde personages, het gezicht en
+het knipperen in de headset, de LOD-wissels.

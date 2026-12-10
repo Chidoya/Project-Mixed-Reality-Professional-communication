@@ -1,0 +1,251 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &8543234769560725801
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7832993606246684005, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7832993606246684005, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_ReceiveShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7832993606246684005, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_SkinnedMotionVectors
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3084951474835999444, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.04030166
+      objectReference: {fileID: 0}
+    - target: {fileID: -3084951474835999444, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.0652236
+      objectReference: {fileID: 0}
+    - target: {fileID: 256269145878195699, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 256269145878195699, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_ReceiveShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 256269145878195699, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_SkinnedMotionVectors
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_Name
+      value: DoctorLOD_Female
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742473837712756890, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LODs.Array.data[0].screenRelativeHeight
+      value: 0.26
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742473837712756890, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_LODs.Array.data[1].screenRelativeHeight
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 2a4fb0ee167b2cb4b8769819a40e5182, type: 2}
+    - target: {fileID: 5866666021909216657, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6548359533931099877, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6548359533931099877, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_ReceiveShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6548359533931099877, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      propertyPath: m_SkinnedMotionVectors
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7640093186148300681}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4064817038071230741}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2118765046472609167}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8401361653004197431}
+  m_SourcePrefab: {fileID: 100100000, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+--- !u!137 &3202015970418728908 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6548359533931099877, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+  m_PrefabInstance: {fileID: 8543234769560725801}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8813196010074657912 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: b6f22a389c64e6945ba7a453acc71e65, type: 3}
+  m_PrefabInstance: {fileID: 8543234769560725801}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7640093186148300681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8813196010074657912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfd9750273dbb3d4bab9a55c7dc21f0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Hospital.Face.FaceController
+  _presets: {fileID: 11400000, guid: 933f074660a701c4bbf81ffe4e7cdcda, type: 2}
+  _startExpression: 0
+  _intensity: 1
+  _autoBlink: 1
+  _microMotion: 1
+  _renderer: {fileID: 3202015970418728908}
+--- !u!114 &4064817038071230741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8813196010074657912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5626f8b4fdf062644823b05d38203ba5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Hospital.Face.FaceFromAnimator
+  _map:
+  - State: Angry
+    Expression: 3
+  - State: Sad
+    Expression: 2
+  - State: Crying
+    Expression: 7
+  _restExpression: 0
+  _overrideSeconds: 5
+--- !u!114 &2118765046472609167
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8813196010074657912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da0117d5b41682740ad1a76127a718e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Hospital.Face.HeadLookAt
+  _mode: 0
+  _weight: 1
+  _target: {fileID: 0}
+  _range: 3
+  _maxYaw: 60
+  _maxPitch: 25
+  _layingMaxYaw: 30
+  _layingState: Laying
+  _smoothTime: 0.25
+  _neckShare: 0.35
+  _localForward: {x: 0.012576505, y: 0.014895424, z: -0.99980986}
+  _localUp: {x: 0, y: 0.9998889, z: 0.014896632}
+  _nodDegrees: 7
+  _nodSpeed: 1.4
+--- !u!114 &8401361653004197431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8813196010074657912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1151936166b2b744cba230bd74b4c919, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Hospital.Face.TearDrops
+  _material: {fileID: 2100000, guid: 2d612ad8bc6684448914be703999de80, type: 2}
+  _startWeight: 70
+  _interval: {x: 0.7, y: 1.5}
+  _size: 0.011
+  _maxPerEye: 3
+  _pathLeft:
+  - {x: 0.036820993, y: 0.112003885, z: -0.07030654}
+  - {x: 0.038531523, y: 0.10954713, z: -0.07225792}
+  - {x: 0.03737339, y: 0.10908553, z: -0.073699854}
+  - {x: 0.03874826, y: 0.11293436, z: -0.07346281}
+  - {x: 0.03259705, y: 0.110745125, z: -0.07533091}
+  - {x: 0.029428892, y: 0.11509308, z: -0.074892804}
+  - {x: 0.030525545, y: 0.11440347, z: -0.07631525}
+  - {x: 0.028924793, y: 0.11536596, z: -0.07715045}
+  - {x: 0.026135512, y: 0.11514906, z: -0.07823896}
+  - {x: 0.028394658, y: 0.114873566, z: -0.07931009}
+  - {x: 0.02545701, y: 0.1068677, z: -0.08323076}
+  - {x: 0.0191731, y: 0.09009468, z: -0.09076808}
+  _pathRight:
+  - {x: -0.036907833, y: 0.11208654, z: -0.0702102}
+  - {x: -0.03657063, y: 0.11502386, z: -0.07075481}
+  - {x: -0.036353804, y: 0.11002989, z: -0.074146}
+  - {x: -0.032453727, y: 0.11285744, z: -0.07431933}
+  - {x: -0.029935097, y: 0.115289785, z: -0.07487467}
+  - {x: -0.030396735, y: 0.11447365, z: -0.076415}
+  - {x: -0.025994413, y: 0.11568605, z: -0.077097684}
+  - {x: -0.026387472, y: 0.11476737, z: -0.078447334}
+  - {x: -0.02655522, y: 0.11490265, z: -0.079395235}
+  - {x: -0.021832908, y: 0.102190204, z: -0.08491362}
+  - {x: -0.01761479, y: 0.09155372, z: -0.09032299}
+  _forward: {x: 0.002418013, y: 0.94413596, z: 0.32954744}
+  _up: {x: 0, y: -0.32954848, z: 0.94413865}
+  _headBone: mixamorig:Head

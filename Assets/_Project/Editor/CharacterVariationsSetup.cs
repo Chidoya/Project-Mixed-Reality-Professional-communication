@@ -281,14 +281,15 @@ namespace ProCommVR.Editor
         /// The face components Liam's CharacterSetup puts on his characters (his components and assets, referenced, not
         /// changed): FaceController with his FacePresets, FaceFromAnimator, HeadLookAt and TearDrops, both baked from the
         /// nurse's own face shape keys (Blink: the eyes, Tears: the tear path). Liam's PerceivedNurse finds the
-        /// FaceController on the player's avatar (a variant of this prefab) and makes her smile or look stern.
+        /// FaceController on the player's avatar (a variant of this prefab) and makes her smile or look stern. Also used
+        /// for the LOD doctors (<see cref="DoctorLodSetup"/>: the face of LOD0).
         /// </summary>
-        private static void AddFaceComponents(GameObject root)
+        internal static void AddFaceComponents(GameObject root)
         {
             var face = root.GetComponentsInChildren<SkinnedMeshRenderer>(true)
                 .FirstOrDefault(s => s.sharedMesh != null && s.sharedMesh.GetBlendShapeIndex("Blink") >= 0);
             if (face == null)
-                throw new InvalidOperationException($"{LogPrefix}the nurse has no face blend shapes: run Tools/Blender/nurse_surgical.py (with nurse_face.py) again.");
+                throw new InvalidOperationException($"{LogPrefix}{root.name} has no face blend shapes: run its Blender script (with nurse_face.py) again.");
             var presets = AssetDatabase.LoadAssetAtPath<ProCommVR.Hospital.Face.FacePresets>(FacePresetsPath);
             if (presets == null)
                 throw new InvalidOperationException($"{LogPrefix}Liam's {FacePresetsPath} not found.");
@@ -301,10 +302,10 @@ namespace ProCommVR.Editor
                 root.AddComponent<ProCommVR.Hospital.Face.FaceFromAnimator>();
             var look = root.GetComponent<ProCommVR.Hospital.Face.HeadLookAt>() ?? root.AddComponent<ProCommVR.Hospital.Face.HeadLookAt>();
             if (!look.Bake())
-                throw new InvalidOperationException($"{LogPrefix}HeadLookAt could not bake the nurse's eyes (blend shape Blink).");
+                throw new InvalidOperationException($"{LogPrefix}HeadLookAt could not bake the eyes of {root.name} (blend shape Blink).");
             var tears = root.GetComponent<ProCommVR.Hospital.Face.TearDrops>() ?? root.AddComponent<ProCommVR.Hospital.Face.TearDrops>();
             if (!tears.Bake(face))
-                Debug.LogWarning($"{LogPrefix}TearDrops could not bake the nurse's tear path (blend shape Tears).");
+                Debug.LogWarning($"{LogPrefix}TearDrops could not bake the tear path of {root.name} (blend shape Tears).");
             var tearsSerialized = new SerializedObject(tears);
             tearsSerialized.FindProperty("_size").floatValue = 0.011f;
             tearsSerialized.FindProperty("_material").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(TearDropMaterialPath);
@@ -393,6 +394,7 @@ namespace ProCommVR.Editor
             };
             variations.AddRange(GeneratedVariations(patient, staff));
             variations.AddRange(LodVariations(staff));
+            variations.AddRange(DoctorLodVariations(staff));
 
             var catalog = LoadCatalog();
             if (catalog == null)
@@ -522,6 +524,54 @@ namespace ProCommVR.Editor
                 Variation(NurseLodVariantsSetup.VariationPrefix + "M_Older", "Man of about 60, light skin, greying hair, 1.82 m." + Lod3,
                     Lod("Male_Older"), CharacterCategory.Staff, CharacterAgeGroup.Older, CharacterGender.Male, 1.04f, 1f,
                     new[] { Hair(greying) }, none, staff, false),
+            };
+        }
+
+        /// <summary>
+        /// lod-doctors: the doctors with three levels of detail (DoctorLodSetup, made by Tools/Blender/doctor_lod.py from
+        /// the downloaded surgeon): a man and a woman in teal scrubs and cap, without the mask, with face shapes on LOD0.
+        /// Skin is a colour here (it multiplies the skin texture, her painted hair and bun too: darker skin, darker hair),
+        /// height is the root scale (the model is 1.78 m with the cap). Scrubs, eyes, cap and shoes keep their colours.
+        /// Left out, with a warning, when the prefabs do not exist yet.
+        /// </summary>
+        private static IEnumerable<CharacterVariation> DoctorLodVariations(CharacterPoses staff)
+        {
+            var missing = DoctorLodSetup.Looks.Where(look => AssetDatabase.LoadAssetAtPath<GameObject>(DoctorLodSetup.PrefabPath(look)) == null).ToList();
+            if (missing.Count > 0)
+            {
+                Debug.LogWarning($"{LogPrefix}no LOD doctor prefabs ({string.Join(", ", missing)}): run 'ProCommVR > Setup > Doctor LOD'. " +
+                                 $"The {DoctorLodSetup.VariationPrefix}* variations are left out.");
+                return new CharacterVariation[0];
+            }
+            GameObject Lod(string look) => AssetDatabase.LoadAssetAtPath<GameObject>(DoctorLodSetup.PrefabPath(look));
+            SlotColor[] Skin(Color c) => new[] { new SlotColor("Skin", c) };
+            var light = new SlotColor[0];
+            var medium = Rgb(0.95f, 0.86f, 0.78f);
+            var tan = Rgb(0.85f, 0.70f, 0.56f);
+            var dark = Rgb(0.50f, 0.36f, 0.28f);
+            var none = new string[0];
+            const string Man = " Three levels of detail (17.4k, 6.6k, 2.4k triangles), face shapes on LOD0.";
+            const string Woman = " Brown hair in a bun under the cap. Three levels of detail (17.7k, 6.7k, 2.5k triangles), face shapes on LOD0.";
+            return new[]
+            {
+                Variation(DoctorLodSetup.VariationPrefix + "M", "Doctor, man of about 30, light skin, 1.80 m with the cap." + Man,
+                    Lod("Male"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Male, 1.01f, 1f,
+                    light, none, staff, false),
+                Variation(DoctorLodSetup.VariationPrefix + "M_Tan", "Doctor, man of about 30, tanned skin, 1.78 m with the cap." + Man,
+                    Lod("Male"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Male, 1f, 1f,
+                    Skin(tan), none, staff, false),
+                Variation(DoctorLodSetup.VariationPrefix + "M_Dark", "Doctor, man of about 30, dark skin, 1.85 m with the cap." + Man,
+                    Lod("Male"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Male, 1.04f, 1f,
+                    Skin(dark), none, staff, false),
+                Variation(DoctorLodSetup.VariationPrefix + "F", "Doctor, woman of about 30, light skin, 1.71 m with the cap. The head doctor." + Woman,
+                    Lod("Female"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Female, 0.96f, 1f,
+                    light, none, staff, false),
+                Variation(DoctorLodSetup.VariationPrefix + "F_Medium", "Doctor, woman of about 30, medium skin, 1.74 m with the cap." + Woman,
+                    Lod("Female"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Female, 0.98f, 1f,
+                    Skin(medium), none, staff, false),
+                Variation(DoctorLodSetup.VariationPrefix + "F_Dark", "Doctor, woman of about 30, dark skin, 1.69 m with the cap." + Woman,
+                    Lod("Female"), CharacterCategory.Staff, CharacterAgeGroup.Adult, CharacterGender.Female, 0.95f, 1f,
+                    Skin(dark), none, staff, false),
             };
         }
 

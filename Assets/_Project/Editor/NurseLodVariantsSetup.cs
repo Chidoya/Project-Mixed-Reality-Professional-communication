@@ -65,7 +65,8 @@ namespace ProCommVR.Editor
         private static string AgeOf(string look) => look.Substring(look.IndexOf('_') + 1);
         private static bool IsMale(string look) => look.StartsWith("Male", StringComparison.Ordinal);
 
-        private enum TextureKind
+        /// <summary>How a texture is imported (also used by <see cref="DoctorLodSetup"/>).</summary>
+        internal enum TextureKind
         {
             Colour,
             Normal,
@@ -126,11 +127,11 @@ namespace ProCommVR.Editor
             return new Color(F(1), F(2), F(3), 1f).gamma;
         }
 
-        private static Texture2D SetupTexture(string path, int size, TextureKind kind)
+        internal static Texture2D SetupTexture(string path, int size, TextureKind kind)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null)
-                throw new InvalidOperationException($"{LogPrefix}texture {path} not found.");
+                throw new InvalidOperationException($"texture {path} not found.");
             importer.textureType = kind == TextureKind.Normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.maxTextureSize = size;
             importer.mipmapEnabled = true;
@@ -151,7 +152,7 @@ namespace ProCommVR.Editor
         /// smoothness (times _Smoothness 1), as the download's specular and gloss maps. Without one (the hair): the
         /// reflectance of skin and cloth (4%) and smoothness 0.5, as the Blender previews.
         /// </summary>
-        private static Material SetupMaterial(string path, Texture2D baseMap, Texture2D normalMap, Texture2D specGloss, Color color, bool clip)
+        internal static Material SetupMaterial(string path, Texture2D baseMap, Texture2D normalMap, Texture2D specGloss, Color color, bool clip)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);

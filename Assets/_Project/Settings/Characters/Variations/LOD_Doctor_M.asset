@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: LOD_Doctor_M
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: LOD_Doctor_M
+  _notes: Doctor, man of about 30, light skin, 1.80 m with the cap. Three levels
+    of detail (17.4k, 6.6k, 2.4k triangles), face shapes on LOD0.
+  _basePrefab: {fileID: 8587703483076451728, guid: 11fc40efb925b3a4aa774b8cf9fae3c4, type: 3}
+  _category: 1
+  _ageGroup: 2
+  _gender: 1
+  _heightScale: 1.01
+  _weight: 1
+  _blendShapes: []
+  _colors: []
+  _hiddenParts: []
+  _allowedPoses: 3
+  _allowedInRoom1A: 0
