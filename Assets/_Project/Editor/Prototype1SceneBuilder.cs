@@ -5,6 +5,7 @@ using ProCommVR.AiTalk;
 using ProCommVR.Emotions;
 using ProCommVR.Hospital;
 using ProCommVR.Hospital.AiTalk;
+using ProCommVR.Navigation;
 using ProCommVR.Pov;
 using ProCommVR.Scenarios;
 using ProCommVR.Session;
@@ -28,6 +29,8 @@ namespace ProCommVR.Editor
     /// emotions, the trust (reputation) and the AI bridge; Y switches to his eyes (patient view, emotion HUD with the
     /// trust meter, the room reacts to his emotion: plants, sun, fire, darkness, rain inside and puddles).</item>
     /// <item>After the conversation: to the doctor in the briefing room, who opens Liam's debrief panel (PrototypeFlow).</item>
+    /// <item>The doors on the path (room 1A, both doors of the briefing room) open with a button next to them
+    /// (WardDoorSetup, list in Settings/Navigation/WardDoors.asset).</item>
     /// </list>
     /// Only works in the Editor or over Quest Link: the AI server runs on the laptop (Tools/AiServer). Batchmode:
     ///   -executeMethod ProCommVR.Editor.Prototype1SceneBuilder.BuildScene
@@ -77,7 +80,7 @@ namespace ProCommVR.Editor
             foreach (var camera in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 Object.DestroyImmediate(camera.gameObject);
             AddTeleportAreas(hospital);
-            OpenDoor(RequireChild(hospital, $"Floor1/Door_{RoomLabel}"), RequireChild(hospital, $"Floor1/Room_{RoomLabel}"));
+            // The door of 1A stays closed: it works with a button since working-doors (WardDoorSetup, below).
 
             var room = RequireChild(hospital, $"Floor1/Room_{RoomLabel}");
             var patient = RequireChild(hospital, $"Characters/Patient_{RoomLabel}");
@@ -126,9 +129,7 @@ namespace ProCommVR.Editor
             Set(progress, "_camera", origin.Camera);
             Set(progress, "_imageMaterial", AssetDatabase.LoadAssetAtPath<Material>(EmotionHudSetup.ImageMaterialPath));
             Set(progress, "_textMaterial", AssetDatabase.LoadAssetAtPath<Material>(EmotionHudSetup.TextMaterialPath));
-            // The ward map at the lobby entrance and the murmur of people in the lobby and the corridors.
-            var map = WardMapAndAmbienceSetup.AddMap(prototype, new Vector2(15.0f, 20.3f));
-            var mapTask = WardMapAndAmbienceSetup.AddMapNote(map, new Vector2(3.0f, 9.7f), "TASK 1");
+            // The murmur of people in the lobby and the corridors (the ward map follows below, once the places are known).
             WardMapAndAmbienceSetup.AddAmbience(prototype);
 
             var emotions = patient.gameObject.AddComponent<EmotionHolder>();
@@ -152,6 +153,24 @@ namespace ProCommVR.Editor
             var lookAt = new GameObject("Patient Looks At (foot of the bed)").transform;
             lookAt.SetParent(places, false);
             lookAt.position = patientSpotPoint + Vector3.up * 1.2f;
+
+            // ---- The ward map at the lobby entrance (ward-map-gps): live dots, the targets of the shift as data ----
+            var navData = WardNavigationSetup.EnsureData(
+                new WardTarget { Id = "reception", Label = "Reception", Plan = ToPlan(start.position) },
+                new WardTarget { Id = $"room_{RoomLabel}", Label = $"Room {RoomLabel}", Plan = ToPlan(patientSpotPoint) },
+                new WardTarget { Id = "doctor", Label = "Doctor", Plan = DoctorPlan });
+            var map = WardMapAndAmbienceSetup.AddMap(prototype, navData);
+            // Under the target dot in room 1A, shown while the task runs (AiShift).
+            var mapTask = WardMapAndAmbienceSetup.AddMapNote(map, ToPlan(patientSpotPoint) + new Vector2(0f, 1.75f), "TASK 1");
+
+            // ---- Working doors (working-doors): the doors on the path open with a button next to them. The list is data;
+            // the route check adds any other door the walk from the lobby to room 1A and the doctor goes through.
+            var doorList = WardDoorSetup.EnsureList();
+            foreach (var leg in WardDoorSetup.AddDoorsOnRoute(doorList, navData,
+                         ("reception", $"room_{RoomLabel}"), ("reception", "doctor"), ($"room_{RoomLabel}", "doctor")))
+                Debug.Log($"{LogPrefix}doors on the route {leg}");
+            var doors = WardDoorSetup.MakeWorking(hospital, doorList);
+            Debug.Log($"{LogPrefix}{doors.Count} working doors: {string.Join(", ", doors.Select(d => d.name))}.");
 
             var pov = PovSetup.AddToScene(null, patient, origin);
             pov.name = $"POV Controller (Room {RoomLabel})";
@@ -204,7 +223,7 @@ namespace ProCommVR.Editor
             // ---- Signs ----
             var signs = new GameObject("Signs").transform;
             signs.SetParent(prototype, false);
-            // Above the open door of 1A: Liam's patient card next to the door already tells who the patient is.
+            // Above the door of 1A: Liam's patient card next to the door already tells who the patient is.
             var briefing = CreateSign(signs, "Briefing Sign",
                 "<b>Room 1A: Mr. X, 51</b>\n" +
                 "Leg infection, antibiotics through a drip for a few more days. Only the doctor decides about discharge.\n" +
@@ -240,7 +259,7 @@ namespace ProCommVR.Editor
             serializedFlow.FindProperty("_waitForShiftStart").boolValue = true; // nothing runs before the shift starts
             serializedFlow.ApplyModifiedPropertiesWithoutUndo();
             // Whose turn it is, at the top of the view during the conversation (nurse and patient view).
-            TalkStatusHudSetup.AddToScene(prototype, flow, npc, voice, origin.Camera);
+            var talkStatus = TalkStatusHudSetup.AddToScene(prototype, flow, npc, voice, origin.Camera);
 
             // ---- The shift: one task (data in the inspector of AiShift), started at the reception desk ----
             var doorTask = CreateSign(signs, "Door Task Sign",
@@ -295,9 +314,16 @@ namespace ProCommVR.Editor
             sessionMode.transform.SetParent(prototype, false);
             Set(devClipboard, "_sessionMode", sessionMode);
             Set(button, "_sessionMode", sessionMode);
-            BuildModeMenu(prototype, sessionMode, start);
+            var modeMenu = BuildModeMenu(prototype, sessionMode, start);
+
+            // ward-map-gps: the target of the shift (reception, room 1A, doctor), the route, and the GPS minimap at the top
+            // of the view, just under the talk status line; the wall map's live dots read the same navigation.
+            WardNavigationSetup.AddToScene(prototype, navData, map, shift, flow, pov, origin.Camera,
+                origin.Camera.GetComponentInChildren<ScreenFade>(true), endingCard, npc, talkStatus, modeMenu);
 
             ProCommVR.Hospital.Prototype1.Editor.LiamPrototype1Setup.AddToScene(prototype); // Liam: patient X with the infected leg, patient POV plus, doctor-led debrief
+            // character-variations: task 1's patient look (MrX_51) on Patient X, the lobby staff as variations (after Liam's swap).
+            Prototype1CharacterSetup.AddToScene(shift);
 
             // Saved under a new path, last in the Build Settings: a headset build still starts with the shift.
             ScenarioTestSceneBuilder.SaveSceneInBuild(scene, ScenePath);
@@ -381,6 +407,14 @@ namespace ProCommVR.Editor
         {
             var effects = new GameObject($"Emotion Effects (Room {RoomLabel})").transform;
             effects.SetParent(room, true);
+            // The door of 1A is open while the effects are placed (where its leaf swings stays free, as before
+            // working-doors, when the builder left it open) and closed again at the end.
+            var swingDoor = FindSwingDoor(room);
+            if (swingDoor != null)
+            {
+                swingDoor.SetOpenImmediate(1f);
+                Physics.SyncTransforms();
+            }
             var f = Flat(room.forward).normalized;
             var r = Vector3.Cross(Vector3.up, f);
             var floor = OnFloor(room.position + f * 2.8f).y;
@@ -389,15 +423,32 @@ namespace ProCommVR.Editor
             var obstacles = Obstacles(room);
             bool Free(Vector3 point, float radius, float height) => IsFree(obstacles, point, radius, height, playerSpot);
 
-            // Joy: three plants on the floor, in the free corners and along the walls; sunlight through the window.
-            var plantModels = new[] { ("pottedPlant", 1.0f), ("plantSmall3", 0.6f), ("plantSmall2", 0.5f) };
+            // Joy: three clusters of wild plants and grass (joy-new-plants) on the floor, in the free corners and along the
+            // walls; sunlight through the window. Each cluster needs its own footprint free (plus the sway at its top),
+            // away from the player's spot and from the door.
+            var clusters = JoyPlantsSetup.LoadClusters();
+            var door = FindDoor(room);
             var plantCandidates = new List<Vector3>();
             foreach (var v in new[] { 5.2f, 4.4f, 3.4f, 2.4f, 1.4f, 0.6f })
                 foreach (var u in new[] { 2.1f, -2.1f, 1.5f, -1.5f })
                     plantCandidates.Add(Room(u, v));
-            var plants = PickFree(plantCandidates, 3, p => Free(p, 0.3f, 1.0f), 1.2f);
-            for (var i = 0; i < plants.Count; i++)
-                EmotionWorldSetup.AddPlant(effects, $"Plant {i + 1}", OnFloor(plants[i]), plantModels[i].Item1, plantModels[i].Item2, 30f + 75f * i);
+            var plants = new List<Vector3>();
+            for (var i = 0; i < clusters.Count; i++)
+            {
+                var (radius, plantHeight, _) = JoyPlantsSetup.Measure(clusters[i]);
+                // The anchor sways up to 3 degrees around the floor point: the top moves by height * sin(3).
+                var reach = radius + plantHeight * Mathf.Sin(3f * Mathf.Deg2Rad) + 0.02f;
+                var free = plantCandidates.Where(p => plants.All(q => Vector3.Distance(p, q) >= 1.2f)
+                                                      && Free(p, reach, plantHeight) && AwayFromDoor(p, door, reach)).ToList();
+                if (free.Count == 0)
+                    continue;
+                var pick = free[0];
+                plants.Add(pick);
+                EmotionWorldSetup.AddPlant(effects, $"Plant {plants.Count}", OnFloor(pick), clusters[i], 30f + 75f * i);
+                Debug.Log($"{LogPrefix}Joy plant {plants.Count}: {clusters[i].name} at {pick} (reach {reach:0.00} m, {plantHeight:0.00} m high).");
+            }
+            if (plants.Count < clusters.Count)
+                Debug.LogWarning($"{LogPrefix}only {plants.Count} of {clusters.Count} Joy plants placed.");
             var window = FindWindow(room);
             if (window.HasValue)
             {
@@ -438,6 +489,11 @@ namespace ProCommVR.Editor
 
             Debug.Log($"{LogPrefix}effects in room {RoomLabel}: floor {floor:0.00} m, ceiling {ceiling:0.00} m, {plants.Count} plants, " +
                       $"{puddles.Count} puddles, nightstand {(nightstand.HasValue ? "found" : "not found")}.");
+            if (swingDoor != null)
+            {
+                swingDoor.SetOpenImmediate(0f);
+                Physics.SyncTransforms();
+            }
         }
 
         /// <summary>
@@ -489,6 +545,43 @@ namespace ProCommVR.Editor
                 return false;
             var box = new Bounds(point + Vector3.up * (0.03f + height / 2f), new Vector3(radius * 2f, height, radius * 2f));
             return !obstacles.Any(b => b.Intersects(box));
+        }
+
+        /// <summary>The working door of the room (Liam's Door_1A, anywhere under the hospital), or null.</summary>
+        private static SwingDoor FindSwingDoor(Transform room) =>
+            room.root.GetComponentsInChildren<SwingDoor>(true).FirstOrDefault(d => d.name == $"Door_{RoomLabel}");
+
+        /// <summary>
+        /// The door of the room (Liam's Door_1A, anywhere under the hospital): the renderer bounds of its leaf (the buttons
+        /// of a working door are not part of it), or null. BuildEffects measures it open, where it swings.
+        /// </summary>
+        private static Bounds? FindDoor(Transform room)
+        {
+            var door = room.root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == $"Door_{RoomLabel}");
+            var swing = door != null ? door.GetComponent<SwingDoor>() : null;
+            var leaf = swing != null && swing.Leaf != null ? swing.Leaf : door;
+            var renderers = leaf != null ? leaf.GetComponentsInChildren<Renderer>() : new Renderer[0];
+            if (renderers.Length == 0)
+            {
+                Debug.LogWarning($"{LogPrefix}no Door_{RoomLabel} found: the Joy plants only keep away from the obstacles.");
+                return null;
+            }
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers)
+                bounds.Encapsulate(renderer.bounds);
+            return bounds;
+        }
+
+        /// <summary>
+        /// Keeps a plant out of the way of the door: its footprint stays at least a door width (plus its own reach) away
+        /// from the middle of the door, so the door can swing and the way in stays free.
+        /// </summary>
+        private static bool AwayFromDoor(Vector3 point, Bounds? door, float reach)
+        {
+            if (!door.HasValue)
+                return true;
+            var width = Mathf.Max(door.Value.size.x, door.Value.size.z);
+            return Vector3.Distance(Flat(point), Flat(door.Value.center)) >= width + reach;
         }
 
         private static Bounds? FindWindow(Transform room)
@@ -568,19 +661,6 @@ namespace ProCommVR.Editor
             }
         }
 
-        /// <summary>
-        /// Liam's door is one mesh (frame and leaf, no collider): it swings 90 degrees into the room around its hinge, as in
-        /// the shift, so the room is open.
-        /// </summary>
-        private static void OpenDoor(Transform door, Transform room)
-        {
-            var bounds = Scenario01SceneBuilder.TightBounds(door.gameObject);
-            var along = Flat(room.right).normalized;
-            var halfWidth = Mathf.Abs(Vector3.Dot(bounds.extents, new Vector3(Mathf.Abs(along.x), 0f, Mathf.Abs(along.z))));
-            var hinge = bounds.center - along * halfWidth;
-            door.RotateAround(hinge, Vector3.up, Vector3.SignedAngle(along, room.forward, Vector3.up));
-        }
-
         /// <summary>The middle of the doorway of 1A (plan x 6, y 11.23), at the top of the door.</summary>
         private static Vector3 DoorTop(Transform room) => Plan(DoorPlan) + Vector3.up * UWardLayout.DoorHeight;
 
@@ -655,6 +735,9 @@ namespace ProCommVR.Editor
         }
 
         private static Vector3 Plan(Vector2 point) => UWardLayout.ToUnity(point.x, point.y);
+
+        /// <summary>A world point on the plan (the inverse of UWardLayout.ToUnity, height ignored).</summary>
+        private static Vector2 ToPlan(Vector3 world) => new Vector2(world.x + UWardLayout.Width / 2f, UWardLayout.Depth / 2f - world.z);
 
         private static Vector3 OnFloor(Vector3 point) => EmotionWorldSetup.OnFloor(point + Vector3.up * 0.6f, 0.4f, 2f);
 

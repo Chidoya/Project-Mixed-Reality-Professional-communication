@@ -1,0 +1,230 @@
+{
+  "source": "Liam's characters (Assets/Character), copied before opening",
+  "bases": {
+    "Patient_Male_Old": {
+      "height": 1.8,
+      "body_heavy_max_mm": 62.3,
+      "body_thin_max_mm": 23.6,
+      "hair_vertices": 13,
+      "hair_short_on_skull": 0,
+      "hair_short_max_mm": 31.7,
+      "hair_full_max_mm": 23.6,
+      "outputs": {
+        "Patient_Male_Old_Gen.fbx": {
+          "triangles": 531,
+          "vertices": 329,
+          "shape_keys": [
+            "Blink",
+            "EyesWide",
+            "EyesNarrow",
+            "LookDown",
+            "BrowsAngry",
+            "BrowsSad",
+            "BrowsRaise",
+            "Smile",
+            "Frown",
+            "MouthOpen",
+            "MouthTight",
+            "Tears",
+            "EyesSqueeze",
+            "Grimace",
+            "Body_Heavy",
+            "Body_Thin",
+            "Hair_Short",
+            "Hair_Full"
+          ]
+        }
+      }
+    },
+    "Patient_Male": {
+      "height": 1.82,
+      "body_heavy_max_mm": 63.0,
+      "body_thin_max_mm": 23.8,
+      "hair_vertices": 25,
+      "hair_short_on_skull": 12,
+      "hair_short_max_mm": 32.8,
+      "hair_full_max_mm": 23.8,
+      "short_sleeve_faces": 12,
+      "outputs": {
+        "Patient_Male_Gen.fbx": {
+          "triangles": 531,
+          "vertices": 329,
+          "shape_keys": [
+            "Blink",
+            "EyesWide",
+            "EyesNarrow",
+            "LookDown",
+            "BrowsAngry",
+            "BrowsSad",
+            "BrowsRaise",
+            "Smile",
+            "Frown",
+            "MouthOpen",
+            "MouthTight",
+            "Tears",
+            "EyesSqueeze",
+            "Grimace",
+            "Body_Heavy",
+            "Body_Thin",
+            "Hair_Short",
+            "Hair_Full"
+          ]
+        },
+        "Patient_Male_ShortSleeves.fbx": {
+          "triangles": 531,
+          "vertices": 329,
+          "shape_keys": [
+            "Blink",
+            "EyesWide",
+            "EyesNarrow",
+            "LookDown",
+            "BrowsAngry",
+            "BrowsSad",
+            "BrowsRaise",
+            "Smile",
+            "Frown",
+            "MouthOpen",
+            "MouthTight",
+            "Tears",
+            "EyesSqueeze",
+            "Grimace",
+            "Body_Heavy",
+            "Body_Thin",
+            "Hair_Short",
+            "Hair_Full"
+          ]
+        }
+      }
+    },
+    "Patient_Female": {
+      "height": 1.687,
+      "body_heavy_max_mm": 58.4,
+      "body_thin_max_mm": 22.1,
+      "hair_vertices": 49,
+      "hair_short_on_skull": 14,
+      "hair_short_max_mm": 35.6,
+      "hair_full_max_mm": 25.0,
+      "short_sleeve_faces": 12,
+      "outputs": {
+        "Patient_Female_Gen.fbx": {
+          "triangles": 571,
+          "vertices": 353,
+          "shape_keys": [
+            "Blink",
+            "EyesWide",
+            "EyesNarrow",
+            "LookDown",
+            "BrowsAngry",
+            "BrowsSad",
+            "BrowsRaise",
+            "Smile",
+            "Frown",
+            "MouthOpen",
+            "MouthTight",
+            "Tears",
+            "EyesSqueeze",
+            "Grimace",
+            "Body_Heavy",
+            "Body_Thin",
+            "Hair_Short",
+            "Hair_Full"
+          ]
+        },
+        "Patient_Female_ShortSleeves.fbx": {
+          "triangles": 571,
+          "vertices": 353,
+          "shape_keys": [
+            "Blink",
+            "EyesWide",
+            "EyesNarrow",
+            "LookDown",
+            "BrowsAngry",
+            "BrowsSad",
+            "BrowsRaise",
+            "Smile",
+            "Frown",
+            "MouthOpen",
+            "MouthTight",
+            "Tears",
+            "EyesSqueeze",
+            "Grimace",
+            "Body_Heavy",
+            "Body_Thin",
+            "Hair_Short",
+            "Hair_Full"
+          ]
+        }
+      }
+    },
+    "Patient_Female_Old": {
+      "height": 1.607,
+      "body_heavy_max_mm": 55.7,
+      "body_thin_max_mm": 21.0,
+      "hair_vertices": 85,
+      "hair_short_on_skull": 4,
+      "hair_short_max_mm": 38.6,
+      "hair_full_max_mm": 21.0,
+      "outputs": {
+        "Patient_Female_Old_Gen.fbx": {
+          "triangles": 651,
+          "vertices": 401,
+          "shape_keys": [
+            "Blink",
+            "EyesWide",
+            "EyesNarrow",
+            "LookDown",
+            "BrowsAngry",
+            "BrowsSad",
+            "BrowsRaise",
+            "Smile",
+            "Frown",
+            "MouthOpen",
+            "MouthTight",
+            "Tears",
+            "EyesSqueeze",
+            "Grimace",
+            "Body_Heavy",
+            "Body_Thin",
+            "Hair_Short",
+            "Hair_Full"
+          ]
+        }
+      }
+    },
+    "Nurse_Male_Scrubs": {
+      "height": 1.88,
+      "body_heavy_max_mm": 65.1,
+      "body_thin_max_mm": 24.6,
+      "hair_vertices": 25,
+      "hair_short_on_skull": 12,
+      "hair_short_max_mm": 33.9,
+      "hair_full_max_mm": 24.6,
+      "outputs": {
+        "Nurse_Male_Scrubs_Gen.fbx": {
+          "triangles": 531,
+          "vertices": 329,
+          "shape_keys": [
+            "Blink",
+            "EyesWide",
+            "EyesNarrow",
+            "LookDown",
+            "BrowsAngry",
+            "BrowsSad",
+            "BrowsRaise",
+            "Smile",
+            "Frown",
+            "MouthOpen",
+            "MouthTight",
+            "Tears",
+            "EyesSqueeze",
+            "Grimace",
+            "Body_Heavy",
+            "Body_Thin",
+            "Hair_Short",
+            "Hair_Full"
+          ]
+        }
+      }
+    }
+  }
+}

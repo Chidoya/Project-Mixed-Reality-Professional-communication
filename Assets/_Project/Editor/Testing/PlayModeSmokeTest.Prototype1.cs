@@ -31,16 +31,6 @@ namespace ProCommVR.Editor.Testing
             Launch("prototype1", Prototype1SceneBuilder.ScenePath);
         }
 
-        /// <summary>
-        /// Back in the hand after a clipboard screenshot, if the hand is there. Without a headset (batchmode) XRI turns
-        /// the controllers off: in that hand the name entry would be inactive, so the clipboard stays on the desk.
-        /// </summary>
-        private static void TakeBackIfHandActive(ProCommVR.Testing.DevClipboard clipboard)
-        {
-            if (clipboard.Hand != null && clipboard.Hand.gameObject.activeInHierarchy)
-                clipboard.Take();
-        }
-
         private static IEnumerator Prototype1Test()
         {
             _screenshotFolder = ReadArgument("-smokeTestScreenshots");
@@ -85,12 +75,11 @@ namespace ProCommVR.Editor.Testing
             var doorTask = GameObject.Find("Door Task Sign");
             Check(doorTask == null, "before the start the door of 1A does not point to a task yet");
             Screenshot("prototype1-lobby");
-            var carriedAtStart = lobbyClipboard != null && lobbyClipboard.IsCarried;
             if (lobbyClipboard != null)
             {
                 lobbyClipboard.PutDown();
                 ClipboardShot(lobbyClipboard, "prototype1-clipboard-tasks-waiting");
-                TakeBackIfHandActive(lobbyClipboard);
+                lobbyClipboard.Take();
             }
 
             // ---- The mode at the start: the panel is shown, the computer refuses until a mode is chosen ----
@@ -111,7 +100,8 @@ namespace ProCommVR.Editor.Testing
             Check(lobbyClipboard != null && lobbyClipboard.PageCount == 4 && !lobbyClipboard.DevMode, "Regular mode: no Dev page on the clipboard");
 
             // nurse-name-entry (Liam): the clipboard first asks the student's name; the computer waits for it.
-            var nameEntry = Object.FindAnyObjectByType<NurseNameEntry>();
+            // Inactive objects included: in batchmode the left controller is not tracked, so the clipboard in that hand is off.
+            var nameEntry = Object.FindAnyObjectByType<NurseNameEntry>(FindObjectsInactive.Include);
             Check(nameEntry != null && nameEntry.IsShown && nameEntry.FieldText == "_" && !NurseName.IsSet,
                 $"the clipboard first asks the name, with an empty field ('{nameEntry?.FieldText}')");
             startButton.Press();
@@ -120,17 +110,19 @@ namespace ProCommVR.Editor.Testing
                 $"without a name the computer does not start the shift ({shift.Stage}, '{startButton.LabelText}')");
             if (nameEntry != null)
             {
+                // Typed on the desk, where the clipboard is on in batchmode too: putting it down after typing would enable
+                // the name screen again, and NurseNameEntry.OnEnable clears the field.
+                if (lobbyClipboard != null)
+                    lobbyClipboard.PutDown();
                 nameEntry.Confirm();
                 Check(nameEntry.IsShown && nameEntry.HintText.Contains("Type your name first"), "OK with an empty name is refused");
                 foreach (var letter in new[] { "T", "E", "S", "T" })
                     nameEntry.Type(letter);
                 if (lobbyClipboard != null)
-                {
-                    lobbyClipboard.PutDown();
                     ClipboardShot(lobbyClipboard, "prototype1-clipboard-name");
-                    TakeBackIfHandActive(lobbyClipboard);
-                }
                 nameEntry.Confirm();
+                if (lobbyClipboard != null)
+                    lobbyClipboard.Take();
             }
             Check(NurseName.Current == "Test" && nameEntry != null && !nameEntry.IsShown && startButton.LabelText.StartsWith("Start shift"),
                 $"OK stores the name, shows the clipboard and the computer is ready ({NurseName.Current}, '{startButton.LabelText}')");
@@ -241,10 +233,12 @@ namespace ProCommVR.Editor.Testing
                 $"the bar shows how far the conversation is ({progressBar?.Progress:0.00}, trust {npc.Trust}, tension {npc.Anger})");
 
             // The ward map at the lobby entrance and the murmur of people.
+            // ward-map-gps: the map is drawn from the ward data, with a live "You are here" dot and a target dot.
             var map = GameObject.Find("Ward Map (lobby entrance)");
-            Check(map != null && map.GetComponentsInChildren<SpriteRenderer>().Length >= 4
-                  && map.GetComponentsInChildren<SpriteRenderer>().All(r => r.color.r > 0.9f && r.color.b < 0.2f),
-                "the ward map hangs at the lobby entrance with orange points of interest");
+            var wardMap = map != null ? map.GetComponent<ProCommVR.Navigation.WardMap>() : null;
+            Check(wardMap != null && wardMap.PlayerDot != null && wardMap.TargetDot != null
+                  && Vector2.Distance(wardMap.PlayerDotPlan, wardMap.Navigation.PlayerPlan) < 1f,
+                $"the ward map hangs at the lobby entrance with the live dots (dot {wardMap?.PlayerDotPlan}, player {wardMap?.Navigation?.PlayerPlan})");
             if (map != null)
                 ObjectShot(map.transform.position + Vector3.back * 1.7f + Vector3.down * 0.1f, map.transform.position, "prototype1-map");
             var murmurs = Object.FindObjectsByType<ProCommVR.Atmosphere.AmbienceLoop>(FindObjectsSortMode.None)
@@ -255,7 +249,7 @@ namespace ProCommVR.Editor.Testing
 
             // The dev clipboard starts in the left hand.
             var clipboardAtStart = Object.FindAnyObjectByType<ProCommVR.Testing.DevClipboard>(FindObjectsInactive.Include);
-            Check(clipboardAtStart != null && carriedAtStart, // checked before the test put it on the desk for its pictures
+            Check(clipboardAtStart != null && clipboardAtStart.IsCarried,
                 $"the dev clipboard is in the left hand from the start (parent {clipboardAtStart?.transform.parent?.name}, hand {(clipboardAtStart != null ? clipboardAtStart.Hand : null)?.name})");
 
             // Y: the patient view, with the trust meter.
@@ -351,10 +345,6 @@ namespace ProCommVR.Editor.Testing
                 {
                     // On the desk for the pictures (the left controller is not tracked in batchmode, so the hand is off).
                     clipboard.PutDown();
-                    // In the patient view the board is hidden: show it, so its pages fill in also without screenshots.
-                    var clipboardVisual = clipboard.transform.Find("Visual").gameObject;
-                    var visualWasActive = clipboardVisual.activeSelf;
-                    clipboardVisual.SetActive(true);
                     clipboard.ShowFear();
                     clipboard.TrustSlider.value = 85f;
                     yield return holder.BlendSeconds + 0.3f;
@@ -374,11 +364,20 @@ namespace ProCommVR.Editor.Testing
                     ClipboardShot(clipboard, "prototype1-clipboard-case");
                     clipboard.NextPage();
                     yield return null;
-                    // patient-file-page: the patient file in nursing terms, after the case
+                    // patient-file-page: the patient file in nursing terms, after the case. The page fills itself when it is
+                    // shown (OnEnable); this part of the test runs in the patient view, where the clipboard is hidden, so show
+                    // the clipboard for a frame, as the student sees it in the nurse view.
                     var file = Object.FindAnyObjectByType<ProCommVR.Hospital.AiTalk.PatientFilePage>(FindObjectsInactive.Include);
-                    Check(clipboard.Page == 2 && clipboard.PageName(2) == "Patient" && file != null && file.Text.Contains("knee replacement") // case-facts-fix
+                    var clipboardVisual = clipboard.transform.Find("Visual");
+                    var clipboardVisualWasOn = clipboardVisual != null && clipboardVisual.gameObject.activeSelf;
+                    if (clipboardVisual != null)
+                        clipboardVisual.gameObject.SetActive(true);
+                    yield return null;
+                    Check(clipboard.Page == 2 && clipboard.PageName(2) == "Patient" && file != null && file.Text.Contains("knee replacement") /* case-facts-fix */
                           && file.Text.Contains("CRP"), $"> shows the patient file ({clipboard.Page}, {file?.Text})");
                     ClipboardShot(clipboard, "prototype1-clipboard-patient");
+                    if (clipboardVisual != null)
+                        clipboardVisual.gameObject.SetActive(clipboardVisualWasOn);
                     clipboard.NextPage();
                     yield return null;
                     Check(clipboard.Page == 3 && clipboard.PageName(3) == "Guide", $"> shows the guide page ({clipboard.Page})");
@@ -396,7 +395,6 @@ namespace ProCommVR.Editor.Testing
                     clipboard.Take();
                     reputation.Set(trustBefore2);
                     holder.SetImmediate(new EmotionState(0.05f, 0.05f, 0.05f, 0.76f));
-                    clipboardVisual.SetActive(visualWasActive);
                     yield return 1f;
                 }
 
@@ -406,11 +404,16 @@ namespace ProCommVR.Editor.Testing
                     yield return step;
                 yield return 1.5f;
                 var plants = Object.FindObjectsByType<EmotionEffectAnchor>(FindObjectsSortMode.None).Where(a => a.Kind == EmotionEffectKind.Plant).ToList();
-                Check(plants.Count >= 2 && plants.All(p => p.IsOn), $"Joy: the plants grow ({plants.Count})");
+                Check(plants.Count == 3 && plants.All(p => p.IsOn), $"Joy: the plants grow ({plants.Count})");
+                // joy-new-plants: wild plant clusters from the nature kit (details in RunJoyPlants), on the floor within 2 cm
+                // (the sway tilts the base by up to about 1.5 cm).
                 foreach (var plant in plants)
                 {
                     var bounds = Scenario01SceneBuilder.TightBounds(plant.Grow.gameObject);
-                    Check(Mathf.Abs(bounds.min.y - patientSpot.position.y) < 0.06f, $"{plant.name} stands on the floor (bottom at {bounds.min.y:0.000} m)");
+                    var grassKit = plant.Grow.GetComponentsInChildren<MeshFilter>()
+                        .All(f => AssetDatabase.GetAssetPath(f.sharedMesh) == JoyPlantsSetup.FbxPath);
+                    Check(grassKit, $"{plant.name} is a wild plant cluster from the nature kit");
+                    Check(Mathf.Abs(bounds.min.y - patientSpot.position.y) < 0.02f, $"{plant.name} stands on the floor (bottom at {bounds.min.y:0.000} m)");
                 }
                 Screenshot("prototype1-joy");
 

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: Nurse_CapMask_Blue
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: Nurse_CapMask_Blue
+  _notes: 'Surgical nurse as in the download: cap, mask and gloves, blue scrubs.'
+  _basePrefab: {fileID: 4441420510036170213, guid: 5c9ec81d614e87648b3063669095485f, type: 3}
+  _category: 1
+  _ageGroup: 2
+  _gender: 0
+  _heightScale: 1
+  _weight: 1
+  _blendShapes: []
+  _colors: []
+  _hiddenParts:
+  - Hair
+  - Hands
+  _allowedPoses: 3
+  _allowedInRoom1A: 0

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: MrX_51_Heavier
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: MrX_51_Heavier
+  _notes: Mr. X, 51, a heavier build.
+  _basePrefab: {fileID: 5416288390100525372, guid: 7a2d7757e40a5ed49b023b504d344196, type: 3}
+  _category: 0
+  _ageGroup: 2
+  _gender: 1
+  _heightScale: 1
+  _weight: 1.12
+  _blendShapes: []
+  _colors:
+  - Slot: Hair
+    Color: {r: 0.3, g: 0.28, b: 0.26, a: 1}
+  _hiddenParts: []
+  _allowedPoses: 7
+  _allowedInRoom1A: 1

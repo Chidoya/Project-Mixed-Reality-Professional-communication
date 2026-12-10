@@ -37,6 +37,9 @@ namespace ProCommVR.AiTalk
             public string Title = "Room 1A, Mr. X";
             [Tooltip("One line: what the nurse should achieve.")]
             public string Goal = "Help him find a little courage, without promises about discharge.";
+            [Tooltip("How the patient of this task looks (a variation from the catalog, e.g. MrX_51). Empty: the look of the " +
+                     "character in the scene. Applied by the scene builder (Prototype1SceneBuilder), so the saved scene shows it.")]
+            public Characters.CharacterVariation PatientVariation;
 
             [NonSerialized] public TaskStatus Status;
             [NonSerialized] public string Reason = "";

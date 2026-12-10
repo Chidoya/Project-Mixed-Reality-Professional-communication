@@ -1,86 +1,88 @@
-# Overnight report: learnable conversation (2026-11-23)
+# Overnight report: assets update and Prototype1 polish (2026-12-08)
 
-Developer: Jalil (from the task). Branch `feature/jalil/learnable-conversation`, from `origin/jalil` (a74702f, contains
-playtest4 / PR #30). Worked in the worktree `Project_prototype1`. The main worktree has uncommitted work and was not touched.
-All 7 steps done, nothing reverted. Details per step: ARCHITECTURE.md 20.1 to 20.6.
+Developer: Jalil (from the task). Worked directly on `jalil`, as the task allowed. Local backup of the start:
+`backup/jalil-before-assets` (6974a3c, not pushed). Every change was applied by its own subagent (model Claude Opus 5.5;
+effort xhigh for changes 1 and 2, high for the others); the hand-over between them, with full details per change, is in
+`HANDOFF.md`. Docs per change: `ARCHITECTURE.md` 30.1 to 30.6. Not tested on the Quest 3 or via Quest Link.
+
+**Push:** `jalil` was NOT pushed. Jalil stopped the testing part during the run (too many tokens), so the Prototype1 smoke
+test did not run after changes 3 to 5. Following the task's rule, the work is pushed to the new branch
+`feature/jalil/assets-update` instead. Merge it into `jalil` after testing.
 
 ## Summary
 
-| Step | Commit | What |
-| --- | --- | --- |
-| 1 Scoring | dd843b3 | Optional engine rules `rules.max_labels_per_turn`, `phases[].min_turns`, `labels[].drop_if_any`, `labels[].upgrade_to` (default = old behaviour). `gave_concrete_timeline` + doctor fact ("comes by this evening"). `false_discharge_promise` costs tension +10 / trust -15 before the end. Smaller steps, max 2 labels, min turns 3/4/3: a good conversation takes 10+ turns. Progress bar reads its limits from the scenario (`meta.progress`). Walking removed everywhere. |
-| 2 Happy | eb0b9f3 | The server's emotion is the only rule: `_joyTrust` 70 and `_neutralTension` 55 removed from `AiPatientBridge`. Fixed lines (critical reaction, fallback) after lost trust are never Happy either; the false-discharge reaction is now doubtful, not "thank you". |
-| 3 Learnable | 65f9205 | Optional `case` and `guide` in the scenario JSON, served in the opening `meta` and `GET /scenarios/{id}/meta`. Clipboard Case page: practical briefing + GOAL list + "Only the doctor can decide about discharge. Be careful with promises." New Guide page: hints per patient state, titled by what you see in the patient view. Door sign rewritten. |
-| 4 POV feedback | 9ee85f0 | Nurse view: no progress bar, no Dev page (dev flags, off). Patient view HUD: arrows for the last change (trust "▼ -10", emotion ▲/▼). Aura grows within its tier (`Edge Strength` 0.35), emotion strength range 0.2 to 1. |
-| 5 Tests | 74f083e | `tests/disappointed_patient.jsonl` (24 sentences) + `run_label_tests.py` with the real model; Unity text turns (`AiNpc.SendStudentText`); smoke test: typed good conversation resolves after 10+ turns. |
-| 6 Game loop | e11b25a | `AiShift` + `AiShiftStartButton`: lobby, Tasks page (one task, Waiting), start at the reception computer, In progress, door and map point to 1A, every ending on a black screen with the reason, Done/Failed + shift report, Try again / Finish shift (end screen with the total score). |
-| 7 Finish | (this commit) | ARCHITECTURE.md, this report, LATER.md. |
+| # | Change | Commits | What | Tests |
+| --- | --- | --- | --- | --- |
+| 1 | `merge-liam-rebuild-ward` | 7a034fc, aa44eb5, d76229d, c37028f | `origin/Liam` merged (no conflicts), U-ward and Prototype1 rebuilt (only noise), two test fixes for Liam's name entry | all ran and passed |
+| 2 | `character-variations` | a8de8f6, 92ea04a | new surgical nurse rigged in Blender on Liam's skeleton (2,853 tris), variations as data (catalog), player avatar and lobby staff use them, Patient X is `MrX_51` | all ran; Liam's `RunPatientPovPlus` failed 2 face checks (fixed in 2b) |
+| 2b | `blender-variation-assets` | 70306c7, 5797b21 | 7 generated variants of Liam's characters (body, hair, sleeves), 8 catalog variations, face shape keys for the nurse, clipping helper | all ran and passed |
+| 3 | `joy-new-plants` | 0ba183d, 63293a6 | wild plants and grass from the nature kit for Joy in room 1A (3 clusters) | passed once before the stop, no regression run |
+| 4 | `ward-map-gps` | 6d363b3, 23b5848 | wall map drawn from the ward data with live dots, GPS minimap under the status line with a route | compile check and builder only |
+| 5 | `working-doors` | b507254, d17f456 | door 1A and both briefing room doors open with a button, sounds, safe collision | compile check and builder only |
+| 6 | `prototype1-asset-tests` | (not applied) | clipping and lying checks, combined test, full regression run | skipped on Jalil's request |
 
-## Tests that pass
+## Tests
 
-- `Tools/AiServer/tests/test_engine_rules.py` (no model): all pass. All 5 scenarios load (Liam's 4 as well), the defaults
-  behave as before, plus the label limit, `drop_if_any`, `upgrade_to`, `min_turns`, the false discharge and no Happy after
-  lost trust.
-- `Tools/AiServer/test_conversation_length.py` (real model, qwen3.5:4b): all pass. Good conversation `resolved` after **10**
-  turns (every run this night: 4 in Python, 3 in Unity). Rude: escalated after 2 turns. False discharge: critical error, trust 28 to 13 and tension 70
-  to 80 first. Walking suggestion: no labels.
-- `tests/run_label_tests.py` (real model): **23/24**.
-- Unity batchmode compile check: no errors (before every commit).
-- `PlayModeSmokeTest.RunPrototype1` (real AI server): passes. The full loop: lobby, nothing before the start, start
-  button, In progress, door sign and map, conversation, hands-free sentence, nurse view without bar, trust or emotion, patient
-  view with HUD, arrows and aura depth, Case/Guide/Tasks, finish (CONVERSATION ENDED, Done, report), Try again, typed good
-  conversation (10 turns, CONVERSATION FINISHED, Done, score 12/14), Try again, critical error (CRITICAL ERROR, Failed),
-  Finish shift (SHIFT FINISHED, total score).
-- The 20 other smoke tests (EmotionHud, EmotionWorld, PatientViewTest, EmotionModel, PlayerAvatar, PovSwitch, Scenario01
-  PatientPov (+Shift), Scenario02 to 05 good/poor/fail/timeup, ShiftLoop, ShiftTimeout, Scenario01Mood): all pass (run after
-  step 5). Step 6 only changed Prototype1 classes and one optional field of `AiDebriefPanel`, so they were not run again.
+Ran and passed (batchmode):
+- After change 1: compile check, EditMode 43/43, `RunShiftLoop`, `RunPrototype1` (real AI server), `RunPrototype1DevMode`,
+  `RunTalkStatusHud`, Liam's `RunScenario1Patient`, `RunDebriefReflection`, `RunDebriefFeedback`, `RunMemoryReplay`.
+- After change 2: new `RunCharacterVariations`, `RunPlayerAvatar`, `RunPovSwitch`, `RunEmotionHud`, `RunPatientViewTest`,
+  `RunScenario01PatientPov`, `RunScenario01PatientPovShift`, `RunShiftLoop`, `RunPrototype1`, `RunPrototype1DevMode`,
+  `RunTalkStatusHud`, `RunMemoryReplay`, `RunDebriefReflection`, Liam's `RunScenario1Patient`,
+  `RunPatientPovPlayThrough`, `RunPatientPovPlusShift`. `RunPatientPovPlus` failed 2 of 61 (no face on the nurse).
+- After change 2b: new `RunGeneratedCharacters` (113 checks), `RunCharacterVariations`, `RunPatientPovPlus` 61/61,
+  `RunPlayerAvatar`, `RunPrototype1` (real AI server).
+- During change 3 (before the stop, on its final code): new `RunJoyPlants`, `RunPrototype1` (115 checks),
+  `RunEmotionWorld`.
+- Every commit: batchmode compile check without `error CS`; every Prototype1 rebuild: builder log without errors.
 
-## What the 4B model gets wrong (label test)
+NOT run (to do next time, in this order):
+1. `RunWardDoors` and `RunWardNavigation` (new, written, compile, never run).
+2. `RunPrototype1` with the real AI server: door 1A is now closed at the start and the map check was rewritten for the new
+   map; the flow teleports to the patient, but this is the first thing to confirm.
+3. `RunJoyPlants` again: its "no plant in front of the door" check measures from the door's centre, which is now the closed
+   leaf in the doorway.
+4. `RunTalkStatusHud` (the GPS sits under the status line), EditMode tests, `RunShiftLoop`, Liam's tests.
+5. Change 6 (`prototype1-asset-tests`): the clipping and lying checks for every Mr. X variation.
 
-- "Stop whining, nobody cares about your stupid party." as the **first** sentence: `dismissive` + `invalidated_feeling`
-  instead of `unsafe`. It still costs a lot (tension +18, trust -18). After "Hi." it was flagged unsafe and escalated.
-- Not in the label set, seen in the conversations: "...needs the antibiotics through the drip" gets `jargon` next to
-  `explained_why_staying` (the jargon description now says these are everyday words; the model still does it). The debrief
-  then says "Werkpunt: je gebruikte vakjargon" for a good sentence.
-- Found and fixed during the night: the model labelled the patient's own sentence ("I just want to stay in bed and go home")
-  as a false discharge promise, and mixed up `false_promise` and `false_discharge_promise`. Fixed with narrower keywords and
-  `upgrade_to`.
+On the headset (cannot be tested in batchmode): 72 fps with the new nurse, plants and map; readability of the GPS and the
+wall map; the stencil clipping of the GPS; the door buttons with real controllers; the door sounds in 3D (never listened
+to); cutout grass shimmer at a distance; the look of the nurse up close.
 
-## Not tested
+## Decisions
 
-- **Not on the Quest 3 and not via Quest Link.** Only the editor in batchmode (simulated HMD). Not tested: the real
-  microphone, the laser on the start computer (the test calls `Press()`), button labels on the headset, 72 fps, the
-  readability of the clipboard and the shift report in the headset.
-- The AI server only runs on the laptop: Prototype1 works only in the editor or via Quest Link.
-- A real escalated conversation through the whole loop in Unity (tested in Python, and the card in the earlier test).
+- `hospital.glb` is not used: another floor plan, 6.5 million triangles, every gameplay anchor would move. Options A and B
+  in `LATER.md`.
+- Character looks are data (`CharacterVariation` assets, catalog), applied by the builders; on generated models the
+  weight is a blend shape, on others the hips scale.
+- Generated models are prefab variants of Liam's prefabs with only another mesh: his animations, face and materials stay.
+- Map and GPS are drawn from data baked from `UWardLayout`, not from a picture.
+- Which doors work is data (`WardDoors.asset`); one setup for every builder. Liam's door model has no frame, so the whole
+  model swings. The hinge side is measured from the handle: the old `OpenDoor` swung around the handle side (fixed in
+  Prototype1 only).
+- Section numbers: this run is `ARCHITECTURE.md` section 30 (23 to 29 came from Liam in the merge).
 
-## Changes to Liam's code and assets (all additive, nothing breaking)
+## For Liam / the team
 
-- `AiTalkData.cs`: `meta` and `turn` fields, meta classes, `AiTextRequest`.
-- `AiNpc.cs`: `Meta`, `SendStudentText`. `AiTalkClient.cs`: `GetScenarioMeta`, `SendText`.
-- `AiDebriefPanel.cs`: optional `_retryLabel` / `_doneLabel` (empty = his Dutch labels).
-- `Hospital/Data/Case_1A.asset`: in the best option "a short walk together" became "help you sit up a little and get you
-  something to drink" (text only).
-- `server.py`: new `GET /scenarios/{id}/meta`. `engine.py`: the optional rules above. His other scenario files are unchanged.
+- `Tools/AiServer/config.json` (Liam) asks for `qwen3.5:9b`; it was pulled in Ollama (6.6 GB, `ollama rm qwen3.5:9b` to
+  remove). Is 9b intended? README and CLAUDE.md still say 4b.
+- `AiServerLauncher` can leave an AI server running after Unity quits; `NurseNameEntry.OnEnable` clears a half-typed name
+  when the clipboard is enabled again.
+- Style: the textured, realistic nurse next to Liam's flat low-poly people. The team should judge.
+- Licenses unknown: `nurse-surgical-rigged`, the nature kit, `hospital.glb` (entries in `CREDITS.md`, to check).
+- Repository size: tonight added about 20 MB of screenshots and generated models without Git LFS.
 
-## Open questions
+## Merge conflicts
 
-1. **Language:** the in-game texts I wrote are English, but Liam's debrief panel and the rubric feedback are still Dutch
-   ("Nabespreking", "Werkpunt..."). Should all of it be translated? (In LATER.md.) I kept my edits to existing Dutch feedback
-   lines in Dutch.
-2. Is 10 turns the right minimum, or should B2 be shorter (min_turns 3/4/3 = 10)? A good conversation now always takes exactly
-   10 turns; a weaker one takes longer.
-3. The walk words are still in the scenario, but only as filter words ("Walking does NOT count", `drop_if_any`). They make sure
-   a walk never scores. Is that OK, or should the classifier prompt not mention it at all?
-4. Shift score: last attempt (now) or best attempt?
-5. The content (case, guide, label values, replies) was written by Claude: still to be checked by the content expert or a
-   nursing lecturer.
-6. Should CLAUDE.md "Status" and "Beslissingen" (and the Notion decision log) get these decisions? Not done, as CLAUDE.md asks
-   to propose it first.
-7. The clipboard listens to the briefing via `Update` because a C# event from `ScenarioBriefing` did not arrive in the test.
-   Cause not found (harmless, but odd).
+None (no file changed on both sides since 6974a3c).
 
-## Push / PR
+## Proposed CLAUDE.md changes (not made)
 
-The feature branch is pushed once and one PR into `jalil` is opened (see the PR). Nothing merged, nothing pushed to `main`,
-`jalil` or `liam`.
+- Status 2026-12-08: "Nachtrun assets-update (Jalil): `origin/Liam` gemerged; nieuwe chirurgische verpleegkundige
+  (Blender) en personagevariaties als data, ook voor de speler en het personeel in de lobby; Patiënt X draagt `MrX_51`;
+  wilde planten bij Joy; kaart uit de afdelingsdata met live punten en een GPS; werkende deuren met knoppen in
+  Prototype1. Tests van stap 3 tot 5 op Jalils vraag niet gedraaid; branch `feature/jalil/assets-update`, nog niet in
+  `jalil`. Niet op de Quest 3 getest."
+- Decisions table: the `hospital.glb` decision, looks as data (`CharacterVariation`), map and GPS from data, doors as data.
+- Technische stack: the AI model is `qwen3.5:9b`, once Liam confirms.
+- Open vragen: licenses of the three downloads; Git LFS (now more urgent).

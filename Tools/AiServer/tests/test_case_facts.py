@@ -1,7 +1,7 @@
 """case-facts-fix: every source of the case tells the same facts (no Ollama needed).
 
 - The reason he stays is the infected knee replacement: Case, Patient file, handover intro, persona and facts name the
-  knee; nothing names a wound on the shin or cellulitis (only the jargon label may list cellulitis as a forbidden word).
+  knee; nothing names a wound on the shin or cellulitis (the jargon label names erysipelas; it still detects cellulitis).
 - The previous shifts report dinner, never breakfast (night notes and handover lines of every day).
 - One age: 51, and he is never "an older man".
 - Everyday knee words are not jargon; the nursing terms are.
@@ -44,6 +44,9 @@ without_jargon = dict(raw)
 without_jargon["labels"] = [l for l in raw["labels"] if l.get("name") != "jargon"]
 everything = json.dumps(without_jargon, ensure_ascii=False).lower()
 check("cellulitis" not in everything, "no source outside the jargon label says cellulitis")
+jargon = next(l for l in raw["labels"] if l.get("name") == "jargon")
+check("erysipelas" in jargon["description"] and "erysipelas" in jargon["requires_any"] and "cellulitis" not in jargon["description"] + jargon["example"],
+      "the jargon label names erysipelas, not cellulitis (cellulitis is only still detected)")
 check(not re.search(r"\bshin\b", everything), "no source says shin")
 check("leg infection" not in everything, "no source says 'leg infection'")
 

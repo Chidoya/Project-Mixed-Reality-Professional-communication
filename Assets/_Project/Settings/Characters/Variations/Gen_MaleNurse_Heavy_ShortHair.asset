@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: Gen_MaleNurse_Heavy_ShortHair
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: Gen_MaleNurse_Heavy_ShortHair
+  _notes: 'Generated: a heavier male nurse (1.10) with short hair (Hair_Short 60),
+    blue scrubs.'
+  _basePrefab: {fileID: 3974969724795862246, guid: 33783cb7358f3034faa3f73f7db61bff, type: 3}
+  _category: 1
+  _ageGroup: 2
+  _gender: 1
+  _heightScale: 1
+  _weight: 1.1
+  _blendShapes:
+  - Shape: Hair_Short
+    Weight: 60
+  _colors:
+  - Slot: Top
+    Color: {r: 0.2, g: 0.36, b: 0.62, a: 1}
+  - Slot: Bottom
+    Color: {r: 0.18, g: 0.32, b: 0.56, a: 1}
+  _hiddenParts: []
+  _allowedPoses: 3
+  _allowedInRoom1A: 0

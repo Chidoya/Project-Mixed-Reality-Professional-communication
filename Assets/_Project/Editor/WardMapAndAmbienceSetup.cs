@@ -1,17 +1,19 @@
 using ProCommVR.Atmosphere;
-using ProCommVR.Hospital;
+using ProCommVR.Navigation;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Rendering;
+using UnityEngine.UI;
 
 namespace ProCommVR.Editor
 {
     /// <summary>
     /// Two things for Liam's U-ward in Prototype1:
     /// <list type="bullet">
-    /// <item>The map: the floor plan (Art/Map/UWardFloorPlan.png, the same plan as UWardLayout: 42 x 28 m, about 50 pixels
-    /// per meter) on the corridor wall next to the entrance of the lobby, with the points of interest in orange.</item>
+    /// <item>The map (ward-map-gps): the floor plan drawn from the ward data (<see cref="WardNavigationData"/>, baked from
+    /// UWardLayout) on the corridor wall next to the entrance of the lobby, in the colours of the game's HUD, with room
+    /// numbers, a title, a legend and the live dots of <see cref="WardMap"/>. The old picture
+    /// (Art/Map/UWardFloorPlan.png) stays in the repository but is no longer used.</item>
     /// <item>The ambience: the murmur of people talking (Audio/Ambience/HospitalBabble_A/B/C.wav, made by
     /// Tools/Ambience/make_babble.py: other people per clip) from a few places in the lobby and the corridors, quiet,
     /// each place with another clip.</item>
@@ -19,8 +21,6 @@ namespace ProCommVR.Editor
     /// </summary>
     internal static class WardMapAndAmbienceSetup
     {
-        private const string MapTexturePath = "Assets/_Project/Art/Map/UWardFloorPlan.png";
-        private const string MapMaterialPath = "Assets/_Project/Materials/Map/UWardMap.mat";
         private static readonly string[] BabblePaths =
         {
             "Assets/_Project/Audio/Ambience/HospitalBabble_A.wav",
@@ -28,125 +28,144 @@ namespace ProCommVR.Editor
             "Assets/_Project/Audio/Ambience/HospitalBabble_C.wav",
         };
 
-        // The building outline in the image (pixels, measured): plan x 0..42 and y 0..28.
-        private static readonly Vector2 ImageSize = new Vector2(2296f, 1598f);
-        private static readonly Vector2 PlanOrigin = new Vector2(97.5f, 97.5f);
-        private static readonly Vector2 PixelsPerMeter = new Vector2(2101f / UWardLayout.Width, 1403f / UWardLayout.Depth);
-
         internal static readonly Color Orange = new Color(1f, 0.5f, 0.05f);
 
-        /// <summary>A point on the map: plan position, label, and where the label goes (right or left of the dot).</summary>
-        private readonly struct Point
-        {
-            public readonly Vector2 Plan;
-            public readonly string Label;
-            public readonly bool LabelLeft;
-            public Point(float x, float y, string label, bool labelLeft = false) { Plan = new Vector2(x, y); Label = label; LabelLeft = labelLeft; }
-        }
+        // The wall map (ward-map-gps): a world-space canvas, 1 unit = 1 mm, in the colours of the game's HUD.
+        internal const string MapName = "Ward Map (lobby entrance)";
+        private const float MapPixel = 0.001f;
+        private const float MapWidth = 1600f;
+        private const float MapHeight = 1100f;
+        internal const float MapUnitsPerMetre = 28f; // 42 x 28 m: 1176 x 784 units
+        private static readonly Vector2 PlanCentre = new Vector2(-180f, -45f);
+        private static readonly Color PanelColor = new Color(0.08f, 0.09f, 0.11f, 1f);
+        private static readonly Color TitleColor = new Color(0.95f, 0.96f, 0.97f);
+        private static readonly Color PatientRoomColor = new Color(0.86f, 0.89f, 0.93f);
+        private static readonly Color CoreRoomColor = new Color(0.3f, 0.34f, 0.4f);
+        private static readonly Color CorridorColor = new Color(0.56f, 0.59f, 0.64f);
+        private static readonly Color FixtureColor = new Color(0.2f, 0.23f, 0.28f);
+        private static readonly Color RoomTextColor = new Color(0.1f, 0.11f, 0.13f);
+        internal static readonly Color TargetGreen = new Color(0.37f, 0.85f, 0.5f);
 
-        /// <summary>The map on the wall of the medication room, on the corridor side, just left of the lobby entrance.</summary>
-        internal static Transform AddMap(Transform parent, Vector2 youAreHere, params (Vector2 plan, string label, bool left)[] extra)
+        /// <summary>
+        /// The ward map on the wall of the medication room, on the corridor side, just left of the lobby entrance (plan
+        /// x 15, y 19.6): the plan drawn from the data (rooms, corridors, doors, room numbers), a title and a legend, and
+        /// <see cref="WardMap"/> with the live dots (the builder hooks it to the <see cref="WardNavigation"/>).
+        /// </summary>
+        internal static WardMap AddMap(Transform parent, WardNavigationData data)
         {
-            const float width = 1.5f;
-            var height = width * ImageSize.y / ImageSize.x;
             // The wall y = 19.6 (x 8.4..17); its corridor face is at y + half the wall.
             var wallFace = 19.6f + UWardLayout.InnerWall / 2f + 0.012f;
-            var center = UWardLayout.ToUnity(15.0f, wallFace, 1.68f);
+            var root = new GameObject(MapName, typeof(RectTransform));
+            root.transform.SetParent(parent, false);
+            // A canvas is read from its back: forward +Z (north), so the reader in the corridor looks north, plan x to the right.
+            root.transform.SetPositionAndRotation(UWardLayout.ToUnity(15.0f, wallFace, 1.62f), Quaternion.identity);
+            root.transform.localScale = Vector3.one * MapPixel;
+            var canvas = root.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            root.AddComponent<CanvasScaler>();
+            var rect = (RectTransform)root.transform;
+            rect.sizeDelta = new Vector2(MapWidth, MapHeight);
+            var rounded = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            var circle = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
 
-            var map = new GameObject("Ward Map (lobby entrance)").transform;
-            map.SetParent(parent, false);
-            map.position = center;
-            map.rotation = Quaternion.identity; // the quad faces -Z, into the corridor (plan +y)
+            var panel = WardPlanDrawing.Box(rect, "Panel", Vector2.zero, new Vector2(MapWidth, MapHeight), PanelColor, rounded, null);
+            panel.type = UnityEngine.UI.Image.Type.Sliced;
+            panel.pixelsPerUnitMultiplier = 0.2f; // rounder corners at this size
 
-            var frame = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            frame.name = "Frame";
-            Object.DestroyImmediate(frame.GetComponent<Collider>());
-            frame.transform.SetParent(map, false);
-            frame.transform.localPosition = new Vector3(0f, 0f, 0.002f);
-            frame.transform.localScale = new Vector3(width + 0.06f, height + 0.06f, 1f);
-            frame.GetComponent<MeshRenderer>().sharedMaterial = FrameMaterial();
-            Quiet(frame.GetComponent<MeshRenderer>());
+            var title = WardPlanDrawing.Label(rect, "Title", "WARD MAP", new Vector2(-MapWidth / 2f + 40f, MapHeight / 2f - 70f), 62f,
+                TitleColor, FontStyles.Bold, null);
+            title.alignment = TextAlignmentOptions.Left;
+            title.rectTransform.pivot = new Vector2(0f, 0.5f);
+            title.rectTransform.sizeDelta = new Vector2(900f, 90f);
 
-            var plan = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            plan.name = "Floor Plan";
-            Object.DestroyImmediate(plan.GetComponent<Collider>());
-            plan.transform.SetParent(map, false);
-            plan.transform.localScale = new Vector3(width, height, 1f);
-            plan.GetComponent<MeshRenderer>().sharedMaterial = MapMaterial();
-            Quiet(plan.GetComponent<MeshRenderer>());
-
-            var points = new System.Collections.Generic.List<Point>
+            // The plan: its RectTransform has the plan's middle as origin (WardPlanDrawing).
+            var plan = new GameObject("Plan", typeof(RectTransform)).GetComponent<RectTransform>();
+            plan.SetParent(rect, false);
+            plan.anchoredPosition = PlanCentre;
+            plan.sizeDelta = data.PlanSize * MapUnitsPerMetre;
+            WardPlanDrawing.Draw(plan, data, new WardPlanStyle
             {
-                new Point(youAreHere.x, youAreHere.y, "You are here"),
-                new Point(3.0f, 9.7f, "Room 1A: patient"),
-                new Point(21.0f, 16.8f, "Reception", true),
-                new Point(29.3f, 16.2f, "Doctor (briefing)"),
-            };
-            foreach (var e in extra)
-                points.Add(new Point(e.plan.x, e.plan.y, e.label, e.left));
-            var dot = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            foreach (var point in points)
-            {
-                var local = MapLocal(point.Plan, width, height);
-                var marker = new GameObject($"Point {point.Label}").transform;
-                marker.SetParent(map, false);
-                marker.localPosition = new Vector3(local.x, local.y, -0.004f);
-                var sprite = marker.gameObject.AddComponent<SpriteRenderer>();
-                sprite.sprite = dot;
-                sprite.color = Orange;
-                var size = point.Label == "You are here" ? 0.075f : 0.055f;
-                marker.localScale = Vector3.one * (size / dot.bounds.size.x);
+                UnitsPerMetre = MapUnitsPerMetre,
+                WallGap = 0.16f,
+                PatientRoom = PatientRoomColor,
+                CoreRoom = CoreRoomColor,
+                Corridor = CorridorColor,
+                Fixture = FixtureColor,
+                Door = CorridorColor,
+                Labels = true,
+                RoomLabelSize = 40f,  // capitals about 28 mm: readable from 1.5 m
+                OtherLabelSize = 30f,
+                RoomLabelColor = RoomTextColor,
+                OtherLabelColor = TitleColor,
+            });
 
-                var text = new GameObject("Label").AddComponent<TextMeshPro>();
-                text.transform.SetParent(map, false);
-                text.rectTransform.sizeDelta = new Vector2(0.5f, 0.08f);
-                text.rectTransform.pivot = new Vector2(point.LabelLeft ? 1f : 0f, 0.5f);
-                text.transform.localPosition = new Vector3(local.x + (point.LabelLeft ? -0.045f : 0.045f), local.y, -0.005f);
-                text.text = $"<b>{point.Label}</b>";
-                text.fontSize = 0.32f;
-                text.color = new Color(0.85f, 0.38f, 0.0f);
-                text.alignment = point.LabelLeft ? TextAlignmentOptions.Right : TextAlignmentOptions.Left;
-                text.textWrappingMode = TextWrappingModes.NoWrap;
-            }
+            // The live dots in their own canvas, so moving them does not rebuild the plan.
+            var live = new GameObject("Live Dots", typeof(RectTransform)).GetComponent<RectTransform>();
+            live.SetParent(plan, false);
+            live.sizeDelta = plan.sizeDelta;
+            live.gameObject.AddComponent<Canvas>();
+            var target = Dot(live, "Target Dot", TargetGreen, circle, 34f);
+            var player = Dot(live, "You Are Here Dot", Orange, circle, 38f);
 
-            var title = new GameObject("Title").AddComponent<TextMeshPro>();
-            title.transform.SetParent(map, false);
-            title.rectTransform.sizeDelta = new Vector2(width, 0.1f);
-            title.transform.localPosition = new Vector3(0f, height / 2f + 0.09f, -0.003f);
-            title.text = "<b>WARD MAP</b>   <color=#ff800d>●</color> points of interest";
-            title.fontSize = 0.55f;
-            title.color = new Color(0.15f, 0.15f, 0.18f);
-            title.alignment = TextAlignmentOptions.Center;
+            // The legend, right of the plan.
+            var legendX = PlanCentre.x + data.PlanSize.x * MapUnitsPerMetre / 2f + 50f;
+            var y = 300f;
+            Dot(rect, "Legend You", Orange, circle, 34f).anchoredPosition = new Vector2(legendX + 17f, y);
+            LegendText(rect, "Legend You Text", "You are here", legendX + 50f, y);
+            y -= 80f;
+            Dot(rect, "Legend Target", TargetGreen, circle, 34f).anchoredPosition = new Vector2(legendX + 17f, y);
+            LegendText(rect, "Legend Target Text", "Your target:", legendX + 50f, y);
+            y -= 52f;
+            var targetName = LegendText(rect, "Legend Target Name", "-", legendX + 50f, y);
+            targetName.color = TargetGreen;
+            targetName.fontStyle = FontStyles.Bold;
+            targetName.fontSize = 36f;
+            y -= 90f;
+            WardPlanDrawing.Box(rect, "Legend Rooms", new Vector2(legendX + 17f, y), new Vector2(34f, 34f), PatientRoomColor, null, null);
+            LegendText(rect, "Legend Rooms Text", "Patient rooms", legendX + 50f, y);
+            y -= 70f;
+            WardPlanDrawing.Box(rect, "Legend Corridors", new Vector2(legendX + 17f, y), new Vector2(34f, 34f), CorridorColor, null, null);
+            LegendText(rect, "Legend Corridors Text", "Corridors", legendX + 50f, y);
+
+            var map = root.AddComponent<WardMap>();
+            var serialized = new SerializedObject(map);
+            serialized.FindProperty("_data").objectReferenceValue = data;
+            serialized.FindProperty("_plan").objectReferenceValue = plan;
+            serialized.FindProperty("_unitsPerMetre").floatValue = MapUnitsPerMetre;
+            serialized.FindProperty("_playerDot").objectReferenceValue = player;
+            serialized.FindProperty("_targetDot").objectReferenceValue = target;
+            serialized.FindProperty("_targetLabel").objectReferenceValue = targetName;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            // In the saved scene the dot stands where the map hangs (the live position comes in Play mode).
+            player.anchoredPosition = map.PlanToLocal(new Vector2(15.0f, 20.3f));
+            target.gameObject.SetActive(false);
             return map;
         }
 
         /// <summary>
-        /// A bold note on the map next to a plan point (e.g. "TASK 1" next to room 1A), as its own object so it can be
-        /// shown or hidden.
+        /// A bold note on the map at a plan point (e.g. "TASK 1" in room 1A), as its own object so it can be shown or hidden.
         /// </summary>
-        internal static GameObject AddMapNote(Transform map, Vector2 plan, string text)
+        internal static GameObject AddMapNote(WardMap map, Vector2 plan, string text)
         {
-            const float width = 1.5f;
-            var height = width * ImageSize.y / ImageSize.x;
-            var local = MapLocal(plan, width, height);
-            var label = new GameObject($"Note {text}").AddComponent<TextMeshPro>();
-            label.transform.SetParent(map, false);
-            label.rectTransform.sizeDelta = new Vector2(0.6f, 0.1f);
-            label.rectTransform.pivot = new Vector2(0f, 0.5f);
-            label.transform.localPosition = new Vector3(local.x + 0.045f, local.y - 0.07f, -0.006f);
-            label.text = $"<b>{text}</b>";
-            label.fontSize = 0.42f;
-            label.color = new Color(0.8f, 0.1f, 0.05f);
-            label.alignment = TextAlignmentOptions.Left;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
+            var parent = (RectTransform)new SerializedObject(map).FindProperty("_plan").objectReferenceValue;
+            var label = WardPlanDrawing.Label(parent, $"Note {text}", text, map.PlanToLocal(plan), 32f, TargetGreen, FontStyles.Bold, null);
             return label.gameObject;
         }
 
-        /// <summary>Plan point (meters) to a point on the map quad (local, meters from its center).</summary>
-        private static Vector2 MapLocal(Vector2 plan, float width, float height)
+        private static RectTransform Dot(RectTransform parent, string name, Color color, Sprite circle, float size)
         {
-            var pixel = PlanOrigin + Vector2.Scale(plan, PixelsPerMeter);
-            return new Vector2((pixel.x / ImageSize.x - 0.5f) * width, (0.5f - pixel.y / ImageSize.y) * height);
+            var outline = WardPlanDrawing.Box(parent, name, Vector2.zero, new Vector2(size + 8f, size + 8f), PanelColor, circle, null);
+            WardPlanDrawing.Box(outline.rectTransform, "Fill", Vector2.zero, new Vector2(size, size), color, circle, null);
+            return outline.rectTransform;
+        }
+
+        private static TextMeshProUGUI LegendText(RectTransform parent, string name, string text, float x, float y)
+        {
+            var label = WardPlanDrawing.Label(parent, name, text, new Vector2(x, y), 32f, TitleColor, FontStyles.Normal, null);
+            label.alignment = TextAlignmentOptions.Left;
+            label.rectTransform.pivot = new Vector2(0f, 0.5f);
+            label.rectTransform.sizeDelta = new Vector2(300f, 48f);
+            return label;
         }
 
         /// <summary>The murmur of people: a few looping 3D sources in the lobby and the corridors.</summary>
@@ -205,54 +224,6 @@ namespace ProCommVR.Editor
                 source.dopplerLevel = 0f;
                 go.AddComponent<AmbienceLoop>();
             }
-        }
-
-        private static Material MapMaterial()
-        {
-            var texturePath = MapTexturePath;
-            var importer = (TextureImporter)AssetImporter.GetAtPath(texturePath);
-            if (importer != null && (importer.maxTextureSize != 2048 || !importer.mipmapEnabled))
-            {
-                importer.textureType = TextureImporterType.Default;
-                importer.maxTextureSize = 2048;
-                importer.mipmapEnabled = true;
-                importer.anisoLevel = 4;
-                importer.alphaSource = TextureImporterAlphaSource.None;
-                importer.SaveAndReimport();
-            }
-            var material = AssetDatabase.LoadAssetAtPath<Material>(MapMaterialPath);
-            if (material == null)
-            {
-                XRTestSceneBuilder.EnsureFolder("Assets/_Project/Materials/Map");
-                material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "UWardMap" };
-                AssetDatabase.CreateAsset(material, MapMaterialPath);
-            }
-            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
-            material.SetColor("_BaseColor", new Color(0.92f, 0.92f, 0.92f));
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        private static Material FrameMaterial()
-        {
-            const string path = "Assets/_Project/Materials/Map/MapFrame.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                XRTestSceneBuilder.EnsureFolder("Assets/_Project/Materials/Map");
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "MapFrame" };
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.SetColor("_BaseColor", new Color(0.2f, 0.22f, 0.26f));
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        private static void Quiet(Renderer renderer)
-        {
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.lightProbeUsage = LightProbeUsage.Off;
-            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
     }
 }

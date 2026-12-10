@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: Gen_OldMan_Heavy
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: Gen_OldMan_Heavy
+  _notes: 'Generated: an older man with a heavy build (Body_Heavy from the weight
+    1.16), grey hair.'
+  _basePrefab: {fileID: 1586462916537382246, guid: 72cdd1d7bbd116041bc298e7f99f1d9f, type: 3}
+  _category: 0
+  _ageGroup: 3
+  _gender: 1
+  _heightScale: 1
+  _weight: 1.16
+  _blendShapes: []
+  _colors:
+  - Slot: Hair
+    Color: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+  - Slot: Top
+    Color: {r: 0.55, g: 0.62, b: 0.72, a: 1}
+  _hiddenParts: []
+  _allowedPoses: 7
+  _allowedInRoom1A: 0
