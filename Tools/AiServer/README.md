@@ -211,3 +211,33 @@ told to accept a small offer); Python has the last word: no offer, an action in 
 or a reply that starts with "no" means `false`. The matching `events` have `tension`/`trust` 0 (no score) and
 `reactions`: `/session/{id}/event` then returns one of them (never the same twice in a row) with `audio_wav_base64`, and
 logs the event like a turn (`kind: "event"`).
+
+## Tests without the headset (change `playthrough-tests`)
+
+```
+.venv\Scripts\python tests\run_playthroughs.py                  all playthroughs (needs Ollama, about 10 minutes)
+.venv\Scripts\python tests\run_playthroughs.py --only round1 --repeat 3
+.venv\Scripts\python tests\run_playthroughs.py --report out.md  a readable report with every transcript
+.venv\Scripts\python tests\run_playthroughs.py --offline        only checks the file (fast, no model)
+.venv\Scripts\python tools\session_report.py --latest 1         the last saved conversation, turn by turn
+```
+
+A playthrough in `tests/playthroughs.json` is data: a forced day (`mood+body+worry[+person[+start]]`), the student's lines
+(a string, `{"event": name}` for a bedside action, `{"wait": true}`), optional `interruptions` and `request`, and
+`expect` (every key is a function in `EXPECTATIONS`). `min_pass` with `--repeat`: the model does not answer the same way
+every time. Playthroughs never get random interruptions or requests, only the ones they ask for.
+
+## Scenario features since 2026-12-10
+
+| Key | What | Change |
+| --- | --- | --- |
+| `days.starts` | How the nurse finds him (fifth day part): `opening_prefix`, `opening_emotion`, `moods`, notes, chart lines | `patient-reacts-more` |
+| `days.moods.*.shifts` | The mood moves during the conversation: `to`, `like`, `after`, `when`, `actor_note` | `patient-reacts-more` |
+| `days.persons.*.hard_of_hearing` | `max_words`, `factor`: long sentences only half heard | `patient-reacts-more` |
+| `interruptions`, `rules.interruptions` | Drip pump, phone, pain peak: `actor_note`, `sound`, `handled_if_any`, effects | `patient-interrupts` |
+| `requests`, `rules.requests` | He asks for something: `line`, `action`, `event`, `trust_gte`, `ignored_after` | `patient-interrupts` |
+| `labels[].requires_any` | A label only counts with one of these words (`jargon`) | `fewer-wrong-labels` |
+| `rules.unsafe_words` | Insults: always unsafe (not when negated) | `fewer-wrong-labels` |
+| `debrief.day_review`, `days.worries.*.consequence`, `labels[].moment_en` | The debrief about this day, in English | `debrief-per-day`, `debrief-in-english` |
+
+The model in `config.json` is `qwen3.5:9b` (since 2026-12-07): `ollama pull qwen3.5:9b` on a new PC.

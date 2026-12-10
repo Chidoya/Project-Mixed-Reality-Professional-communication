@@ -1901,3 +1901,64 @@ inhoudsexpert. Het dossier noemt nooit de verborgen zorg of het beroep van de da
 | `AiScenarioMeta.chart` | `Assets/Hospital/Scripts/AiTalk/AiTalkData.cs` | Het dossier in Unity |
 | `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Toont `ScenarioBriefing.Meta.chart`, volgt een nieuwe dag |
 | `PatientFilePageSetup` | `Assets/Hospital/Editor/AiTalk/` | Kopieert de pagina Case van Jalils klembord en voegt ze in na Case (Tasks, Case, Patient, Guide, Dev). Vanuit `LiamPrototype1Setup` |
+
+## 30. Hoe je hem vindt, zijn stemming beweegt, hardhorend, lichaamstaal (Liam, change `patient-reacts-more`, roadmap 6)
+
+De dag heeft een vijfde deel **start**: hoe de verpleegkundige hem vindt (liggend, slapend, aan de telefoon met zijn zoon,
+alleen uit bed proberen te komen, huilend; gefilterd per stemming). De start zet een zinnetje voor zijn opening, nachtnotities
+of een valrisico in het dossier, en is in kamer 1A te zien tot zijn openingszin. Zijn **stemming kan verschuiven** tijdens het
+gesprek (boos wordt verdrietig als hij zich gehoord voelt, bang wordt boos als je hem wegwuift, en terug na een
+excuus): persona, banden en labeleffecten volgen, fase, feiten en rubric blijven. Twee personen zijn **hardhorend**: een zin
+van meer dan 16 woorden hoort hij maar half (helft van het helpende effect) en hij vraagt het korter te zeggen. In Unity
+**knikt** hij terwijl de student praat zodra hij haar vertrouwt, en de server hoort het als de verpleegkundige op ooghoogte
+komt (`nurse_at_eye_level`) of midden in het gesprek wegloopt (`nurse_walked_away`).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `days.starts`, mood `shifts`, `persons.*.hard_of_hearing` | `Tools/AiServer/scenarios/disappointed_patient.json` | De data |
+| `with_day`, `with_mood_shift`, `_check_mood_shift`, `_missed_long_sentence` | `Tools/AiServer/engine.py` | Start, verschuiving (`like`, `after`, `when`), hardhorend |
+| `PatientPresence` | `Assets/Hospital/Scripts/AiTalk/` | Toont de start (ogen dicht, telefoon in de hand en daarna op het nachtkastje, zittend op de rand, huilend), knikken, ooghoogte en weglopen als events |
+| `PatientPresenceSetup` | `Assets/Hospital/Editor/AiTalk/` | Telefoon in zijn rechterhand, plek op het nachtkastje, speakers voor de onderbrekingen. Vanuit `LiamPrototype1Setup` |
+| `FaceController.EyesClosed`, `HeadLookAt.Nod`, `SitUpAction.SitWithoutAction` / `LieBack`, `EmotionFaceDriver.GazeSuspended` | `Assets/Hospital/Scripts/Face/`, `BedsideActions/`, `PatientPov/` | Kleine haken. `LieBack` speelt de animatie waarin hij lag terug (voor het eerste gesprek is de rust van `AiNpc` nog Idle) |
+| `RunPatientPresence` | `Assets/Hospital/Editor/AiTalk/Testing/` | Smoke test zonder AI-server, met screenshots |
+
+## 31. Onderbrekingen, zijn eigen vraag en het videogesprek (Liam, changes `patient-interrupts`, `video-call-tablet`)
+
+Per gesprek plant de server 0 tot 2 **onderbrekingen** tussen beurt 3 en 8: het infuuspompje piept, zijn telefoon gaat, een
+pijnscheut (vaker bij veel pijn). Hij reageert er in die beurt op, Unity speelt het geluid, en de volgende zin van de
+student beslist: erop ingaan helpt een beetje, negeren kost vertrouwen. In 6 op 10 gesprekken **vraagt hij zelf iets**
+(zijn bril op het nachtkastje of iets te drinken) zodra hij haar een beetje vertrouwt: dat voorwerp gaat meteen open; drie
+beurten niets doen merkt hij op. Een **tablet** op de kar maakt het videogesprek een actie aan het bed, zoals water en
+rechtop zitten. Niets hiervan telt in de score; de nabespreking vertelt het (sectie 32).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `interruptions`, `requests`, `rules.interruptions` / `requests`, `actions.video_call`, events | scenario-JSON | De data |
+| `plan_extras`, `_extras_before_actor`, `_request_now` | `Tools/AiServer/engine.py` | Plannen, opgevangen of genegeerd, zijn vraag (de zin voegt Python toe aan zijn antwoord) |
+| `InterruptionSounds` | `Assets/Hospital/Scripts/AiTalk/` | Piep en beltoon, gemaakt in code (placeholders), naast het bed en op het nachtkastje |
+| `HandOverItem` | `Assets/Hospital/Scripts/BedsideActions/` | Grijpen en aan hem geven (beker, bril, tablet); `WaterCup` erft ervan. Houdt zijn grootte in de hand |
+| `BedsideActionsSetup` | `Assets/Hospital/Editor/BedsideActions/` | Bril op het nachtkastje, tablet op de kar, vier bindings |
+
+## 32. De nabespreking volgt de dag, in het Engels (Liam, changes `debrief-per-day`, `debrief-in-english`, `fewer-wrong-labels`)
+
+De debrief van de server heeft `day_review` (Engelse zinnen over deze dag: stemming, verschuivingen, start, de verborgen zorg
+gevonden of niet, hardhorend, onderbrekingen, zijn vraag, lichaamstaal, videogesprek) en een slotkaart per zorg (enkel de
+verjaardag houdt de foto's en de stem van de kleindochter). `summary_en` en `what_happened_en` geven de samenvatting en de
+momenten in het Engels. In Prototype1 staat "About today" in het shift report naast de dokter (de slotkaart staat daar
+uit). Labels: `jargon` telt enkel met een echt vakwoord (`requires_any`), een scheldwoord uit `rules.unsafe_words` is altijd
+unsafe. De beste poging telt in de shift (`AiShift`, Jalil, change `best-attempt-counts`).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `day_review`, `summary_en`, `moment_en` | `Tools/AiServer/debrief.py`, scenario-JSON | De teksten zijn data (`debrief.day_review`, `days.worries.*.consequence`) |
+| `AiDayReview`, `AiConsequence` | `Assets/Hospital/Scripts/AiTalk/AiTalkData.cs` | In Unity |
+| `DebriefData`, `ConsequenceCard`, `AiDebriefPanel`, `AiShift` (shift report) | `Assets/Hospital/Scripts/Debrief/`, `AiTalk/`, `Assets/_Project/Scripts/AiTalk/` | Tonen |
+
+## 33. Testen zonder headset (Liam, change `playthrough-tests`) en de AI-server stopt mee (change `server-cleanup-on-quit`)
+
+`Tools/AiServer/tests/run_playthroughs.py` speelt gescripte gesprekken uit `tests/playthroughs.json` met het echte model en
+controleert wat een tester met de hand zou controleren (opening, zorg, acties, einde, debrief). `--repeat N` omdat het
+model niet vast is, `--report` schrijft een leesbaar verslag, `--save` bewaart de sessies. `tools/session_report.py`
+maakt van `sessions/*.json` een kort verslag per gesprek (`--latest N`). `AiServerLauncher` onthoudt elke server die hij
+start in `Library/AiServerLauncher.pids` en stopt ze met hun kindprocessen (`taskkill /T`) als Unity sluit, of bij de
+volgende start van de Editor als er nog een draait.

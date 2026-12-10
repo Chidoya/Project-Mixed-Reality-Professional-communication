@@ -285,6 +285,13 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   minder recept op het klembord, en een persoon van de dag (vijf beroepen). Getest: `test_engine_rules.py`,
   `test_v2_fixes.py` en live `test_conversation_length.py` (Ollama) geslaagd. Geen Unity-code veranderd, niet in Unity
   of op de Quest 3 getest. Teksten door Claude geschreven, na te lezen door de inhoudsexpert.
+- 2026-12-10: Liam, autonome run op `feature/liam/roadmap-run` (vanaf `origin/Liam`, worktree `Project_openspec`, lokaal,
+  niet gepusht): roadmap 6 (`patient-reacts-more`), onderbrekingen en eigen vraag (`patient-interrupts`), tablet en
+  videogesprek (`video-call-tablet`), minder foute labels, nabespreking per dag en in het Engels, beste poging telt
+  (Jalils `AiShift`), gescripte playthroughs en sessieverslag, AI-server stopt mee (`ARCHITECTURE.md` 30-33). Getest:
+  Python-tests, 20 live playthroughs met `qwen3.5:9b`, EditMode 44/44, Play mode smoke tests (ook live met de server);
+  `RunPrototype1` faalt op de naamcheck van het klembord (zie het rapport). Niet op de Quest 3 getest. Alle teksten door
+  Claude geschreven, na te lezen door de inhoudsexpert. Verslag en speltest-checklist: `docs/rapport_2026-12-10.pdf`.
 
 ## Beslissingen
 
