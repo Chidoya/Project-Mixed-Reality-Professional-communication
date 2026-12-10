@@ -376,6 +376,14 @@ namespace ProCommVR.Editor.Testing
                     Check(clipboard.Page == 2 && clipboard.PageName(2) == "Patient" && file != null && file.Text.Contains("knee replacement") /* case-facts-fix */
                           && file.Text.Contains("CRP"), $"> shows the patient file ({clipboard.Page}, {file?.Text})");
                     ClipboardShot(clipboard, "prototype1-clipboard-patient");
+                    // patient-sbar-sheet: the file is an SBAR sheet; side 1 is S+B, the side button shows A+R
+                    Check(file != null && file.ShowsSbar && file.SideLetters == "SB", $"the patient file is an SBAR sheet, side 1 S+B ({file?.SideLetters})");
+                    file?.TurnOver();
+                    yield return null;
+                    Check(file != null && file.SideLetters == "AR" && clipboard.PageCount == 4,
+                        $"turning the sheet over shows A+R, the clipboard keeps 4 pages ({file?.SideLetters}, {clipboard.PageCount})");
+                    ClipboardShot(clipboard, "prototype1-clipboard-patient-side2");
+                    file?.TurnOver();
                     if (clipboardVisual != null)
                         clipboardVisual.gameObject.SetActive(clipboardVisualWasOn);
                     clipboard.NextPage();

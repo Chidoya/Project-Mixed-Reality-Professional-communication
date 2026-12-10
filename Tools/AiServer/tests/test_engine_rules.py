@@ -8,6 +8,8 @@ max_labels_per_turn, no min_turns) behave as before; a false discharge promise m
 """
 from __future__ import annotations
 
+import json
+
 import sys
 from pathlib import Path
 
@@ -324,6 +326,34 @@ def chart_checks(eng: Engine) -> None:
     leaks = [w for w in words if w.lower() in chart["text"].lower()]
     check(not leaks, f"the file does not give away the worry or the person ({leaks})")
     check("Pain" not in eng.meta_for("disappointed_patient")["chart"]["text"], "without a day: no status of today")
+    sbar_checks(eng)
+
+
+def sbar_checks(eng: Engine) -> None:
+    """patient-sbar-sheet: the file as an SBAR sheet (S, B, A, R) that follows the drawn day."""
+    print("\n== SBAR sheet")
+
+    def rows(meta: dict, letter: str) -> dict[str, str]:
+        section = next((s for s in meta["sbar"]["sections"] if s["letter"] == letter), {"rows": []})
+        return {r["label"]: r["value"] for r in section["rows"]}
+
+    meta = eng.meta_for("disappointed_patient", "sad+high_pain+dog+baker")
+    check([s["letter"] for s in meta["sbar"]["sections"]] == ["S", "B", "A", "R"], "four sections S, B, A, R in order")
+    check("knee replacement" in rows(meta, "S").get("Diagnosis", ""), "S names the diagnosis")
+    check("flucloxacillin" in rows(meta, "B").get("Medications", ""), "B has the medication")
+    check(rows(meta, "A").get("Pain", "").startswith("7/10") and "Vitals (7 am)" in rows(meta, "A"),
+          "a high pain day: pain 7/10 and the vitals in A")
+    check("Re-assess the pain" in rows(meta, "R").get("Plan", ""), "the day replaces the plan row, not adds a second one")
+    text = json.dumps(meta["sbar"]).lower()
+    leaks = [w for w in ("dog", "wife", "brother", "granddaughter", "birthday", "baker", "emma", "anna", "max") if w in text]
+    check(not leaks, f"the sheet does not give away the worry or the person ({leaks})")
+    bare = eng.meta_for("disappointed_patient")
+    check("Pain" not in rows(bare, "A") and "Vitals (7 am)" not in rows(bare, "A"), "without a day: no status of today")
+    fall = eng.meta_for("disappointed_patient", "afraid+fine+dog+baker+getting_up")
+    check(rows(fall, "B").get("Safety", "").startswith("[x] Fall risk"), "getting up: the fall risk is checked in B")
+    check("hard of hearing" in rows(eng.meta_for("disappointed_patient", "sad+fine+dog+farmer"), "A").get("Hearing", ""),
+          "a hard-of-hearing person: a Hearing row in A")
+    check("GI" in rows(eng.meta_for("disappointed_patient", "sad+nauseous+dog+baker"), "A"), "nauseous: a GI row in A")
 
 
 def less_scripted_checks(eng: Engine, llm: FakeLlm) -> None:

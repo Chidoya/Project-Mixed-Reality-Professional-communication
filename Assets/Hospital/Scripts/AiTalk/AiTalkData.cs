@@ -111,6 +111,43 @@ namespace ProCommVR.Hospital.AiTalk
         public string text;
     }
 
+    /// <summary>patient-sbar-sheet: the patient file as an SBAR nurse report sheet (meta.sbar).</summary>
+    [Serializable]
+    public class AiSbar
+    {
+        public string title;
+        public AiSbarSection[] sections;
+        public bool Present => sections != null && sections.Length > 0;
+
+        public AiSbarSection Section(string letter)
+        {
+            if (sections == null)
+                return null;
+            foreach (var s in sections)
+            {
+                if (s != null && s.letter == letter)
+                    return s;
+            }
+            return null;
+        }
+    }
+
+    /// <summary>One SBAR section: its letter (S, B, A, R), its name and rows "Label: value".</summary>
+    [Serializable]
+    public class AiSbarSection
+    {
+        public string letter;
+        public string name;
+        public AiSbarRow[] rows;
+    }
+
+    [Serializable]
+    public class AiSbarRow
+    {
+        public string label;
+        public string value;
+    }
+
     /// <summary>Een tip voor de verpleegkundige bij een toestand van de patiënt (meta.guide).</summary>
     [Serializable]
     public class AiGuideHint
@@ -128,6 +165,8 @@ namespace ProCommVR.Hospital.AiTalk
         public AiCaseMeta @case;
         /// <summary>patient-file-page: het dossier van de patiënt (vaktaal) met de status van vandaag, voor het klembord.</summary>
         public AiCaseMeta chart;
+        /// <summary>patient-sbar-sheet: the same file as an SBAR sheet (S, B, A, R) with the rows of the drawn day.</summary>
+        public AiSbar sbar;
         public AiGuideHint[] guide;
         /// <summary>De geloten dag (enkel bij /scenarios/{id}/meta met ?day=...); leeg zonder "days".</summary>
         public AiDay day;

@@ -97,6 +97,120 @@
       ""
     ]
   },
+  "sbar": {
+    "note": "patient-sbar-sheet: the patient file on the clipboard as an SBAR nurse report sheet (two sides: S+B, A+R). Fictional, in nursing terms. Day parts (days.bodies/starts/persons) add or replace rows by label in 'sbar'. Checked items as [x]. Written by Claude, to be reviewed by the content expert.",
+    "title": "SBAR NURSE REPORT: ROOM 1A",
+    "sections": [
+      {
+        "letter": "S",
+        "name": "SITUATION",
+        "rows": [
+          {
+            "label": "Patient",
+            "value": "Mr. X, 51, male. Room 1A."
+          },
+          {
+            "label": "Admitted",
+            "value": "3 days ago via the emergency department. Code status: full."
+          },
+          {
+            "label": "Diagnosis",
+            "value": "infection of the right knee replacement (total knee prosthesis, placed 2 years ago)."
+          },
+          {
+            "label": "Allergies",
+            "value": "none known."
+          },
+          {
+            "label": "Hospital course",
+            "value": "IV antibiotics since admission. CRP falling, no fever since yesterday morning. Improving, but not yet enough to switch to tablets."
+          },
+          {
+            "label": "Complaint",
+            "value": "wants to go home, finds it hard to stay in bed."
+          }
+        ]
+      },
+      {
+        "letter": "B",
+        "name": "BACKGROUND",
+        "rows": [
+          {
+            "label": "Medical history",
+            "value": "no chronic illness known."
+          },
+          {
+            "label": "Safety",
+            "value": "[ ] Fall risk  [ ] Restraints  [ ] Confusion"
+          },
+          {
+            "label": "Isolation",
+            "value": "none."
+          },
+          {
+            "label": "Medications",
+            "value": "IV flucloxacillin 2 g, 4x a day (day 3). Paracetamol 1 g if needed."
+          },
+          {
+            "label": "Labs",
+            "value": "CRP 168 mg/L at admission, 92 mg/L yesterday."
+          }
+        ]
+      },
+      {
+        "letter": "A",
+        "name": "ASSESSMENT",
+        "rows": [
+          {
+            "label": "Neuro",
+            "value": "alert and oriented."
+          },
+          {
+            "label": "Resp",
+            "value": "breathing normally, no cough, room air."
+          },
+          {
+            "label": "Cardiac",
+            "value": "regular pulse, no oedema."
+          },
+          {
+            "label": "MSK",
+            "value": "bed rest, right leg raised, knee not loaded. To the toilet with help."
+          },
+          {
+            "label": "Skin / wound",
+            "value": "right knee red and swollen, just inside the pen line drawn at admission, less warm. Dressing changed once a day."
+          },
+          {
+            "label": "Lines",
+            "value": "peripheral IV left forearm (day 3), site calm."
+          }
+        ]
+      },
+      {
+        "letter": "R",
+        "name": "RECOMMENDATION",
+        "rows": [
+          {
+            "label": "Consult",
+            "value": "[x] Ortho: the doctor reassesses this evening."
+          },
+          {
+            "label": "Plan",
+            "value": "IV antibiotics for a few more days."
+          },
+          {
+            "label": "Discharge",
+            "value": "only after the doctor's decision. Not today."
+          },
+          {
+            "label": "Tests",
+            "value": "CRP again tomorrow morning."
+          }
+        ]
+      }
+    ]
+  },
   "guide": [
     {
       "when": "sad_low_trust",
@@ -1385,7 +1499,19 @@
         "handover": [
           "Physically he's stable. His pain was two out of ten this morning and his vitals are fine."
         ],
-        "handover_state": "physically he's okay"
+        "handover_state": "physically he's okay",
+        "sbar": {
+          "A": [
+            {
+              "label": "Pain",
+              "value": "2/10 this morning."
+            },
+            {
+              "label": "Vitals (7 am)",
+              "value": "T 37.2 °C, HR 76, BP 132/84, SpO2 97%."
+            }
+          ]
+        }
       },
       "high_pain": {
         "weight": 1,
@@ -1404,7 +1530,25 @@
         "handover": [
           "He had a lot of pain, seven out of ten at six. I gave him an extra painkiller at half past six, so check his pain again."
         ],
-        "handover_state": "he's in a lot of pain"
+        "handover_state": "he's in a lot of pain",
+        "sbar": {
+          "A": [
+            {
+              "label": "Pain",
+              "value": "7/10 at 6 am, extra painkiller given at 6:30."
+            },
+            {
+              "label": "Vitals (7 am)",
+              "value": "T 37.4 °C, HR 94, BP 148/90, SpO2 97%."
+            }
+          ],
+          "R": [
+            {
+              "label": "Plan",
+              "value": "IV antibiotics for a few more days. Re-assess the pain."
+            }
+          ]
+        }
       },
       "bad_night": {
         "weight": 1,
@@ -1423,7 +1567,23 @@
         "handover": [
           "He slept badly, he's been awake since three, so he's tired. Pain three out of ten."
         ],
-        "handover_state": "he's exhausted after a bad night"
+        "handover_state": "he's exhausted after a bad night",
+        "sbar": {
+          "A": [
+            {
+              "label": "Pain",
+              "value": "3/10 this morning."
+            },
+            {
+              "label": "Sleep",
+              "value": "slept about 3 hours, tired."
+            },
+            {
+              "label": "Vitals (7 am)",
+              "value": "T 37.3 °C, HR 82, BP 136/86, SpO2 97%."
+            }
+          ]
+        }
       },
       "nauseous": {
         "weight": 1,
@@ -1445,7 +1605,29 @@
         "handover": [
           "He's been nauseous since five, probably the antibiotics. He got something for the nausea at half past five, but he drank very little, so keep an eye on his fluids."
         ],
-        "handover_state": "he feels sick"
+        "handover_state": "he feels sick",
+        "sbar": {
+          "A": [
+            {
+              "label": "Pain",
+              "value": "2/10 this morning."
+            },
+            {
+              "label": "GI",
+              "value": "nauseous since 5 am (possibly the antibiotics), ondansetron given at 5:30. Drank very little."
+            },
+            {
+              "label": "Vitals (7 am)",
+              "value": "T 37.2 °C, HR 84, BP 128/80, SpO2 97%."
+            }
+          ],
+          "R": [
+            {
+              "label": "Plan",
+              "value": "IV antibiotics for a few more days. Watch his fluid intake."
+            }
+          ]
+        }
       }
     },
     "worries": {
@@ -1686,7 +1868,15 @@
         },
         "chart_lines": [
           "<b>Hearing:</b> hard of hearing (both ears). Face him, speak slowly, short sentences."
-        ]
+        ],
+        "sbar": {
+          "A": [
+            {
+              "label": "Hearing",
+              "value": "hard of hearing (both ears). Face him, speak slowly, short sentences."
+            }
+          ]
+        }
       },
       "gardener": {
         "weight": 1,
@@ -1725,7 +1915,15 @@
         "stt_vocabulary": [
           "farm",
           "cows"
-        ]
+        ],
+        "sbar": {
+          "A": [
+            {
+              "label": "Hearing",
+              "value": "hard of hearing, hearing aid at home. Face him, speak slowly, short sentences."
+            }
+          ]
+        }
       }
     },
     "starts": {
@@ -1777,7 +1975,15 @@
         ],
         "handover": [
           "And careful: at four he tried to get out of bed on his own and nearly fell. High fall risk, stay with him when he moves."
-        ]
+        ],
+        "sbar": {
+          "B": [
+            {
+              "label": "Safety",
+              "value": "[x] Fall risk: high (tried to get up alone at night). Stay with him when he moves."
+            }
+          ]
+        }
       },
       "crying": {
         "weight": 1,

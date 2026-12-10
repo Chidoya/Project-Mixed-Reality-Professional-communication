@@ -2583,3 +2583,27 @@ nu*. Tijdens het AI-gesprek speelt elk bezoek (Y) nu tot twee gedachten na elkaa
 Geen serverwijziging: `AiTurn.labels` en `AiTurn.phase` kwamen al binnen. Tests: EditMode
 `ProCommVR.Hospital.PatientPov.Tests.InnerThoughtsTests` (14), Play mode `RunPatientDayLive` (Y voor de eerste zin, na
 een jargonzin, opnieuw Y zonder zin, de gedachte stopt bij het verlaten). Niet getest op de Quest 3.
+
+## 38. Patiëntendossier als SBAR-overdrachtsblad (Liam, change `patient-sbar-sheet`, roadmap 27)
+
+De Patient-pagina op het klembord (sectie over `patient-file-page`) toont het dossier nu als een SBAR nurse report
+sheet, naar het voorbeeld `docs/detail-page-patient.png`. Het blad heeft twee kanten op dezelfde klembordpagina (het
+klembord houdt 4 pagina's):
+
+- Kant 1: **S** Situation (paars) en **B** Background (bruin). Kant 2: **A** Assessment (roze) en **R** Recommendation
+  (groen). Elk blok: gekleurde letterbalk, kop met de naam, rijen `Label: value` (auto size 5 tot 7,5).
+- De knop "Side 1/2 >" rechts in de titelbalk draait het blad om (`PatientFilePage.TurnOver`). Onderaan was geen plaats:
+  daar staan Jalils paginanavigatie en "Take (X)". Een nieuwe blik op de pagina begint op kant 1.
+- Enkel ingevulde velden, aangevinkt als `[x]` (het standaardfont heeft geen vinkjesvak).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `sbar` | `scenarios/disappointed_patient.json` | Titel en vier secties met rijen. Dagdelen (`days.bodies/starts/persons.*.sbar`) vervangen of voegen rijen toe per label: pijn, vitale parameters, slaap, GI, valrisico, gehoor |
+| `Engine.sbar_of` | `Tools/AiServer/engine.py` | Voegt de rijen van de dag in en stuurt `meta.sbar`; `meta.chart` blijft voor oudere clients |
+| `AiSbar`, `AiSbarSection`, `AiSbarRow` | `AiTalkData.cs` | `meta.sbar` in Unity |
+| `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Tekent twee blokken per kant; zonder `sbar` de oude lopende tekst |
+| `PatientFilePageSetup.BuildSbar` | `Assets/Hospital/Editor/AiTalk/` | Blokken, letterbalken, titel links en de kantknop |
+
+Tests: `test_engine_rules.py` (SBAR sheet, 10 checks), EditMode `PatientSbarTests` (4), Play mode `RunPrototype1` (kant 1
+S+B, omdraaien A+R, 4 pagina's; screenshots `prototype1-clipboard-patient(-side2)`). Medische inhoud door Claude
+geschreven (fictief), na te lezen door de inhoudsexpert. Niet getest op de Quest 3 (leesbaarheid in de headset).

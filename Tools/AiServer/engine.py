@@ -216,6 +216,7 @@ class Scenario:
             data["rules"]["hard_of_hearing"] = dict(person["hard_of_hearing"])
         labels = {l["name"]: l for l in data["labels"]}
         notes, clues, declines, chart_today = [], [], [], []
+        sbar_today: dict[str, list[dict]] = {}  # patient-sbar-sheet: rows per SBAR letter from the day parts
         for part in parts:
             # a fact is a string (always known) or {"text", "tier"}
             data["facts"] += [dict(f) if isinstance(f, dict) else {"text": f, "tier": "always"}
@@ -237,6 +238,8 @@ class Scenario:
             data["known_names"] = list(data.get("known_names", [])) + list(part.get("known_names", []))
             notes += part.get("night_notes", [])
             chart_today += part.get("chart_lines", [])
+            for letter, rows in part.get("sbar", {}).items():
+                sbar_today.setdefault(letter, []).extend(dict(r) for r in rows)
             clues += part.get("room_clues", [])
             declines += part.get("declines", [])
         if worry.get("observation"):  # handover-gives-context: what the night nurse saw, never the worry itself
@@ -267,6 +270,7 @@ class Scenario:
                        "night_notes": notes, "room_clues": clues, "declines": declines,
                        "night_notes_title": days.get("night_notes_title", "<b>Night shift notes:</b>"),
                        "chart_lines": chart_today,
+                       "sbar": sbar_today,
                        # shift-handover: what the night nurse says about this day (mood, body, start; never the worry
                        # or the person, the student has to discover those)
                        "handover": [l for part in (mood, body, start) for l in part.get("handover", [])],
@@ -678,12 +682,33 @@ class Engine:
         chart_lines = list(chart.get("lines", [])) + list((sc.data.get("day") or {}).get("chart_lines", []))
         return {
             "progress": progress,
+            "sbar": Engine.sbar_of(sc),
             "handover": Engine.handover_of(sc),
             "case": {"title": case.get("title", ""), "text": "\n".join(case_lines)},
             "chart": {"title": chart.get("title", ""), "text": "\n".join(chart_lines)},
             "guide": [{"when": g.get("when", ""), "title": g.get("title", ""), "text": g.get("text", "")}
                       for g in sc.data.get("guide", [])],
         }
+
+    @staticmethod
+    def sbar_of(sc: Scenario) -> dict[str, Any]:
+        """patient-sbar-sheet: the SBAR sheet of the scenario with the rows of the drawn day merged in: a day row with
+        the same label replaces the base row, a new label is added at the end of its section. Empty without "sbar"."""
+        sbar = sc.data.get("sbar")
+        if not sbar:
+            return {"title": "", "sections": []}
+        today = (sc.data.get("day") or {}).get("sbar", {})
+        sections = []
+        for section in sbar.get("sections", []):
+            rows = [{"label": r["label"], "value": r["value"]} for r in section.get("rows", [])]
+            for row in today.get(section.get("letter", ""), []):
+                at = next((i for i, r in enumerate(rows) if r["label"] == row["label"]), None)
+                if at is None:
+                    rows.append({"label": row["label"], "value": row["value"]})
+                else:
+                    rows[at] = {"label": row["label"], "value": row["value"]}
+            sections.append({"letter": section.get("letter", ""), "name": section.get("name", ""), "rows": rows})
+        return {"title": sbar.get("title", ""), "sections": sections}
 
     # -- one turn
 
