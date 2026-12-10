@@ -337,6 +337,7 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 | 2026-11-30 | Scenario 1 v2 en de nabespreking v2 op branch `debrief_v2`, met `README.md` | Gevraagd door Liam: zijn laatste versie op GitHub, met documentatie |
 | 2026-11-30 | `instructie.md` verwijderd, zonder vervanging (vervangt 2026-10-12) | Jalil vond het geen goede werkwijze |
 | 2026-11-30 | OpenSpec 2.2.0 voor specs en changes, skills per project in de repo | Eén plek die zegt hoe de ervaring werkt, voor beide developers en elke agent |
+| 2026-12-10 | Taalmodel terug naar `qwen3.5:4b` (was `qwen3.5:9b`) | 9b paste niet in 8 GB VRAM naast Unity en antwoordde traag; 4b is ongeveer 3x sneller, iets minder betrouwbaar bij labels (Liam koos snelheid) |
 
 
 ## Open vragen

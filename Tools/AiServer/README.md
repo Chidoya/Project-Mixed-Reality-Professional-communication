@@ -240,4 +240,4 @@ every time. Playthroughs never get random interruptions or requests, only the on
 | `rules.unsafe_words` | Insults: always unsafe (not when negated) | `fewer-wrong-labels` |
 | `debrief.day_review`, `days.worries.*.consequence`, `labels[].moment_en` | The debrief about this day, in English | `debrief-per-day`, `debrief-in-english` |
 
-The model in `config.json` is `qwen3.5:9b` (since 2026-12-07): `ollama pull qwen3.5:9b` on a new PC.
+The model in `config.json` is `qwen3.5:4b` (since 2026-12-10, before that `qwen3.5:9b`): `ollama pull qwen3.5:4b` on a new PC. The 9b did not fit in 8 GB VRAM next to Unity (12% on the CPU, 6.2 s vs 2.1 s per short reply); the 4b is about 3x faster but labels a bit less reliably (live playthroughs 19/20, label tests 36/38).
