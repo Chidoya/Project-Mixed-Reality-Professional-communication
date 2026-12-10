@@ -32,6 +32,7 @@ namespace ProCommVR.Hospital.PatientPov
         [SerializeField, Min(0.05f)] private float _fadeSeconds = 0.4f;
 
         private readonly bool[] _played = new bool[4];
+        private bool _needPlayed; // handover-gives-context: the need of the day is the first thought, once
         private ScenarioPresenter _presenter;
         private Coroutine _routine;
 
@@ -82,6 +83,23 @@ namespace ProCommVR.Hospital.PatientPov
         {
             for (var i = 0; i < _played.Length; i++)
                 _played[i] = false;
+            _needPlayed = false;
+        }
+
+        /// <summary>
+        /// The thought the next entry plays: handover-gives-context: first what he needs for the day's worry (once per
+        /// conversation), then one thought per emotion not heard yet. Null when there is nothing new to say.
+        /// </summary>
+        public InnerVoiceLines.Line NextLine(Emotion? dominant)
+        {
+            if (_lines == null)
+                return null;
+            var need = _needPlayed ? null : _lines.GetNeed(Worry);
+            if (need != null)
+                return need;
+            if (!dominant.HasValue || _played[(int)dominant.Value])
+                return null;
+            return _lines.Get(dominant.Value, Worry);
         }
 
         private void OnPovChanged(PovMode mode)
@@ -100,13 +118,13 @@ namespace ProCommVR.Hospital.PatientPov
                 yield return null;
             if (_pov.Mode != PovMode.Patient || _holder == null || _lines == null)
                 yield break;
-            var dominant = _holder.Dominant;
-            if (!dominant.HasValue || _played[(int)dominant.Value])
-                yield break;
-            var line = _lines.Get(dominant.Value, Worry);
+            var line = NextLine(_holder.Dominant);
             if (line == null)
                 yield break;
-            _played[(int)dominant.Value] = true;
+            if (line == _lines.GetNeed(Worry))
+                _needPlayed = true;
+            else
+                _played[(int)line.Emotion] = true;
             PlayedCount++;
             LastLine = line;
 

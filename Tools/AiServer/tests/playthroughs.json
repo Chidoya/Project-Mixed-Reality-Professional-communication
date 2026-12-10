@@ -25,7 +25,7 @@
       "debrief": true,
       "expect": {
         "case_contains": [
-          "Refused breakfast.",
+          "Left his dinner untouched last night.",
           "Barely spoke during the night round."
         ],
         "room_clues": [

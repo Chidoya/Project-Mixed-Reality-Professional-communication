@@ -1,0 +1,78 @@
+{
+  "note": "shift-handover: the tutorial in the briefing room (fixed lines of the colleague who explains the controls). The night nurse's handover is NOT here: it changes per day and lives in Tools/AiServer/scenarios/<id>.json (\"handover\"). Clips: Tools/AiServer/tools/gen_briefing_lines.py (writes Assets/Hospital/Audio/Briefing/<key>.wav); BriefingSetup fills Assets/Hospital/Data/Briefing/BriefingScript.asset from this file. Written by Claude, to be reviewed by the content expert.",
+  "tutor_name": "Alex",
+  "tutor_voice": "en_US-ryan-high",
+  "tutor_length_scale": 1.0,
+  "night_nurse_name": "Sam",
+  "demo_trust": 70,
+  "steps": [
+    {
+      "id": "welcome",
+      "say": "Hi, welcome to the team! Before your shift starts, let me show you the controls. Try each one, I'll wait for you.",
+      "wait_for": "None"
+    },
+    {
+      "id": "move",
+      "say": "Push the left joystick to walk, and the right one to turn. That's how you get to your patient's room. Go on, take a few steps.",
+      "wait_for": "Moved",
+      "hint": "Left joystick: walk",
+      "hint_on": "Left",
+      "button": "Thumbstick",
+      "done": "Good.",
+      "repeat": "Use the joystick on your left controller to take a step."
+    },
+    {
+      "id": "select",
+      "say": "See the handover sheet on the table? Point at it with your laser and pull the trigger. That's how you pick things up in a room, like a cup of water for a patient.",
+      "wait_for": "SelectedSheet",
+      "hint": "Point at the sheet and pull the trigger",
+      "hint_on": "Right",
+      "button": "Trigger",
+      "done": "Got it. It's on your clipboard now.",
+      "repeat": "Point your laser at the sheet on the table, then pull the trigger."
+    },
+    {
+      "id": "talk",
+      "say": "With patients you just talk, with your own voice. The microphone is always on. Say hello to us!",
+      "wait_for": "Spoke",
+      "hint": "Just talk, the microphone is always on",
+      "hint_on": "None",
+      "done": "Hello! We can hear you loud and clear.",
+      "repeat": "Go ahead, say something. Just hello is fine.",
+      "timeout": 15,
+      "give_up_after": 2,
+      "give_up": "Hm, I can't hear you. Your microphone may be off, check it on the dev page or ask your teacher. Let's go on for now."
+    },
+    {
+      "id": "pov_in",
+      "say": "Now the most important one. Press Y on your left controller to see the room through my eyes. Use it with your patient when you don't know what he needs: you'll see how he sees you, and hear what he thinks.",
+      "wait_for": "PovEntered",
+      "hint": "Y: see through his eyes",
+      "hint_on": "Left",
+      "button": "Secondary",
+      "repeat": "Press the Y button on your left controller."
+    },
+    {
+      "id": "pov_out",
+      "say": "Press Y again to come back.",
+      "wait_for": "PovLeft",
+      "hint": "Y: back",
+      "hint_on": "Left",
+      "button": "Secondary",
+      "done": "Welcome back.",
+      "repeat": "Press Y again to come back to your own eyes."
+    },
+    {
+      "id": "end_talk",
+      "say": "Last one. When you want to end a conversation, hold B on your right controller for a second. Don't do it now, only with your patient.",
+      "wait_for": "None",
+      "hint": "Hold B: end the conversation",
+      "hint_on": "Right",
+      "button": "Secondary"
+    }
+  ],
+  "colleague_thought": "A new colleague. I remember my first shift... I hope someone takes a minute to show them around.",
+  "in_view": "That white figure is you, the way I see you. The glow shows how much I trust you: gold is good. With a patient it changes with every sentence you say.",
+  "handover_intro": "Good, you're ready. Sam was on the night shift, she'll tell you about your patient.",
+  "handover_fallback": "Sorry, I'm in a hurry. Everything about your patient is on your clipboard. Good luck!"
+}

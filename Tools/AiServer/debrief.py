@@ -292,6 +292,9 @@ def day_review(session, sc) -> Optional[dict[str, Any]]:
         texts = cfg.get("requests", {}).get(req["id"], {})
         if texts and (req.get("done") or req.get("ignored")):
             lines.append(texts["done" if req.get("done") else "ignored"])
+    understood = getattr(session, "knows_why_turn", None)  # patient-accepts-reason
+    if understood is not None and cfg.get("understood"):
+        lines.append(cfg["understood"].format(turn=understood))
     seen = []
     for t in turns:
         name = t.get("event") if t.get("kind") == "event" else None

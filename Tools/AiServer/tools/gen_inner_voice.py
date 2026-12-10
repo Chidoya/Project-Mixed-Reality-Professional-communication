@@ -9,6 +9,7 @@ Writes Assets/Hospital/Audio/PatientPov/thought_<worry>_<emotion>.wav (existing 
 from __future__ import annotations
 
 import json
+import sys
 import wave
 from pathlib import Path
 
@@ -23,10 +24,14 @@ LENGTH_SCALE = 1.2
 
 
 def main() -> None:
+    # optional filters, e.g. "need" or "neutral_fear": only the clips whose <worry>_<emotion> contains one of them
+    only = sys.argv[1:]
     voice = PiperVoice.load(str(VOICE))
     data = json.loads(LINES.read_text(encoding="utf-8"))["worries"]
     for worry, lines in data.items():
         for emotion, text in lines.items():
+            if only and not any(f in f"{worry}_{emotion}" for f in only):
+                continue
             path = OUT / f"thought_{worry}_{emotion}.wav"
             with wave.open(str(path), "wb") as w:
                 voice.synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=LENGTH_SCALE))

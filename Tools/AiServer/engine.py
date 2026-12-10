@@ -239,6 +239,8 @@ class Scenario:
             chart_today += part.get("chart_lines", [])
             clues += part.get("room_clues", [])
             declines += part.get("declines", [])
+        if worry.get("observation"):  # handover-gives-context: what the night nurse saw, never the worry itself
+            notes.append(worry["observation"])
         if worry.get("fact"):
             data["facts"].append({"text": worry["fact"], "tier": worry.get("tier", "worry"), "worry": True,
                                   "told_if_any": worry.get("told_if_any", [])})
@@ -265,6 +267,12 @@ class Scenario:
                        "night_notes": notes, "room_clues": clues, "declines": declines,
                        "night_notes_title": days.get("night_notes_title", "<b>Night shift notes:</b>"),
                        "chart_lines": chart_today,
+                       # shift-handover: what the night nurse says about this day (mood, body, start; never the worry
+                       # or the person, the student has to discover those)
+                       "handover": [l for part in (mood, body, start) for l in part.get("handover", [])],
+                       # handover-gives-context: how he is today in one line, and one observation of the worry
+                       "handover_state": {"mood": mood.get("handover_state", ""), "body": body.get("handover_state", "")},
+                       "observation": worry.get("observation", ""),
                        "hard_of_hearing": bool(person.get("hard_of_hearing")),
                        # debrief-per-day: the consequence card of the day's worry
                        "consequence": worry.get("consequence"),
@@ -346,6 +354,8 @@ class Session:
     mood_now: str = ""  # the mood after a shift ("" = still the mood of the day)
     mood_shifts: list[dict[str, Any]] = field(default_factory=list)  # {"id", "turn", "from", "to"} per shift
     hearing_factor: float = 1.0  # this turn only: helpful effects x this when he did not catch a long sentence
+    # patient-accepts-reason: turn in which he understood why he has to stay (rules.understood), None = not yet
+    knows_why_turn: Optional[int] = None
     # patient-interrupts: interruptions planned for this conversation ({"id", "turn", "handled"}), the one that happened
     # last turn and waits for the nurse's next sentence, and his own request ({"id", "asked_turn", "done", "ignored"})
     interruptions: list[dict[str, Any]] = field(default_factory=list)
@@ -614,6 +624,25 @@ class Engine:
         return [w for w in words if w]
 
     @staticmethod
+    def handover_of(sc: Scenario) -> dict[str, Any]:
+        """shift-handover: the night nurse's spoken handover in the briefing room: the scenario's "handover" intro, how he
+        is today, the lines of the drawn day (mood, body, start), one observation of the hidden worry (what she saw,
+        never the worry: handover-gives-context) and the closing, so it always tells the same day as the clipboard.
+        Fixed texts from the scenario file, never written by the language model. Empty "lines" without a handover."""
+        h = sc.data.get("handover") or {}
+        if not h:
+            return {"speaker": "", "voice": "", "length_scale": 1.0, "lines": []}
+        day = sc.data.get("day") or {}
+        # handover-gives-context: intro, how he is today, the day's lines, one observation of the worry, closing
+        state = day.get("handover_state") or {}
+        state_line = (h["state_template"].format(mood=state["mood"], body=state["body"])
+                      if h.get("state_template") and state.get("mood") and state.get("body") else "")
+        lines = (list(h.get("intro", [])) + [state_line] + list(day.get("handover", []))
+                 + [day.get("observation", "")] + list(h.get("closing", [])))
+        return {"speaker": h.get("speaker", ""), "voice": h.get("voice", ""),
+                "length_scale": float(h.get("length_scale", 1.0)), "lines": [l for l in lines if l]}
+
+    @staticmethod
     def scenario_meta(sc: Scenario) -> dict[str, Any]:
         """What Unity may show about the scenario besides the conversation itself: the optional "case" (briefing on the
         clipboard) and "guide" (hints per patient state) of the scenario file, and the limits of the conversation
@@ -643,6 +672,7 @@ class Engine:
         chart_lines = list(chart.get("lines", [])) + list((sc.data.get("day") or {}).get("chart_lines", []))
         return {
             "progress": progress,
+            "handover": Engine.handover_of(sc),
             "case": {"title": case.get("title", ""), "text": "\n".join(case_lines)},
             "chart": {"title": chart.get("title", ""), "text": "\n".join(chart_lines)},
             "guide": [{"when": g.get("when", ""), "title": g.get("title", ""), "text": g.get("text", "")}
@@ -1062,6 +1092,16 @@ class Engine:
         sc, rules = session.scenario, session.scenario.rules
         too_early_map = rules.get("too_early", {})
         early = [l for l in labels if session.phase in too_early_map.get(l, [])]
+        # patient-accepts-reason: the first honest explanation of why he stays lands even when it is too early,
+        # with a part of its effect (rules.understood.too_early_factor)
+        understood = rules.get("understood") or {}
+        why = understood.get("label", "")
+        # he must have heard it: a long sentence he missed (hard of hearing) does not count as the moment yet
+        first_why = bool(why) and why in labels and session.knows_why_turn is None and session.hearing_factor >= 1
+        early_why = first_why and why in early
+        if early_why:
+            early.remove(why)
+            notes.append(f"{why} too early in {session.phase}: lands at x{understood.get('too_early_factor', 0.5):g}")
         labels = [l for l in labels if l not in early]
         for name in early:
             notes.append(f"{name} too early in {session.phase}: no effect")
@@ -1082,8 +1122,11 @@ class Engine:
                 session.actor_notes.append(
                     "The nurse uses the same approach again (" + sc.labels[name].get("description", name).rstrip(".").lower()
                     + "). It starts to feel like a trick: you may say so briefly and politely.")
+        effect = {l: {key: _scaled(sc.labels[l][key], key, factor[l]) for key in ("tension", "trust")} for l in labels}
+        if first_why:
+            self._understood(session, understood, effect[why], early_why, notes)
         for stat, key in (("anger", "tension"), ("trust", "trust")):  # session.anger holds the tension
-            delta = sum(_scaled(sc.labels[l][key], key, factor[l]) for l in labels)
+            delta = sum(effect[l][key] for l in labels)
             capped = int(_clamp(delta, -rules["max_decrease_per_turn"], rules["max_increase_per_turn"]))
             if capped != delta:
                 notes.append(f"{key} delta {delta:+d} capped to {capped:+d}")
@@ -1097,6 +1140,26 @@ class Engine:
                         new = floor
             setattr(session, stat, int(_clamp(new, 0, 100)))
         return labels, early
+
+    def _understood(self, session: Session, understood: dict, effect: dict[str, int], early: bool,
+                    notes: list[str]) -> None:
+        """patient-accepts-reason: the first time the nurse honestly explains why he stays, he understands. The effect is
+        at least rules.understood.min_effect (scaled when it came too early), and the actor shows once, in the tone of
+        the mood, that he understands. Later turns leave out his discharge demand (see _act)."""
+        session.knows_why_turn = len([h for h in session.history if h["speaker"] == "student"])
+        least = understood.get("min_effect", {})
+        effect["tension"] = min(effect["tension"], int(least.get("tension", effect["tension"])))
+        effect["trust"] = max(effect["trust"], int(least.get("trust", effect["trust"])))
+        if early:
+            f = float(understood.get("too_early_factor", 0.5))
+            effect["tension"], effect["trust"] = int(round(effect["tension"] * f)), int(round(effect["trust"] * f))
+        mood = session.mood_now or (session.day or {}).get("mood", "")
+        notes_by_mood = understood.get("note_by_mood", {})
+        note = notes_by_mood.get(mood) or notes_by_mood.get("default", "")
+        if note:
+            session.actor_notes.append(note)
+        notes.append(f"he understands why he stays (turn {session.knows_why_turn}): "
+                     f"tension {effect['tension']:+d}, trust {effect['trust']:+d}")
 
     def _advance_phase(self, session: Session, labels: list[str], notes: list[str]) -> None:
         phase = session.scenario.phase(session.phase)
@@ -1312,6 +1375,13 @@ class Engine:
         band = sc.band_for(session.anger)
         phase = sc.phase(session.phase)
         facts = "\n".join(f"- {f}" for f in session.unlocked_facts) or "- (nothing special)"
+        description = list(persona["description"])
+        understood = sc.rules.get("understood") or {}
+        if session.knows_why_turn is not None and understood:  # patient-accepts-reason: no more discharge demand
+            for old, new in understood.get("persona_replace", {}).items():
+                description = [line.replace(old, new) for line in description]
+            if understood.get("after_note"):
+                description.append(understood["after_note"])
         facts_rule = sc.data.get("facts_instruction", "do not invent other personal or medical facts")
         animations = band.get("animations") or ["Idle", "Talking", "Angry", "Sad", "Crying"]
         # A sentence that cost trust never gets a happy face: the look must match the trust (no mixed signals).
@@ -1321,7 +1391,7 @@ class Engine:
         own_lines = [h["text"] for h in session.history if h["speaker"] == "character"]
         last_own = "\n".join(f'- "{l}"' for l in own_lines[-3:]) or "- (nothing yet)"
         system = (
-            "\n".join(persona["description"])
+            "\n".join(description)
             + f"\n\nYou are talking to {sc.data['student_role']}.\n"
             f"Things you know and may say ({facts_rule}):\n{facts}\n\n"
             f"Where you are in the conversation: {phase['actor_goal']}\n"
@@ -1610,6 +1680,7 @@ class Engine:
             "day": session.day,
             "worry_discovered": session.worry_discovered,
             "worry_told": session.worry_told,
+            "knows_why_turn": session.knows_why_turn,
             "variation": session.variation,
             "mood_shifts": session.mood_shifts,
             "interruptions": session.interruptions,

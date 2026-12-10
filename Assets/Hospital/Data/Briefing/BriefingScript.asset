@@ -1,0 +1,183 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cebfc12ec0bced4086c048ac0fd8386, type: 3}
+  m_Name: BriefingScript
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Hospital.Briefing.BriefingScript
+  TutorName: Alex
+  NightNurseName: Sam
+  Steps:
+  - Id: welcome
+    Say:
+      Text: Hi, welcome to the team! Before your shift starts, let me show you the
+        controls. Try each one, I'll wait for you.
+      Clip: {fileID: 8300000, guid: fcb37c8b313d0ab47aa0f3572251ae82, type: 3}
+    WaitFor: 0
+    Hint: 
+    HintOn: 0
+    Button: 0
+    Done:
+      Text: 
+      Clip: {fileID: 0}
+    Repeat:
+      Text: 
+      Clip: {fileID: 0}
+    TimeoutSeconds: 20
+    GiveUpAfter: 0
+    GiveUp:
+      Text: 
+      Clip: {fileID: 0}
+  - Id: move
+    Say:
+      Text: Push the left joystick to walk, and the right one to turn. That's how
+        you get to your patient's room. Go on, take a few steps.
+      Clip: {fileID: 8300000, guid: 81a2466240597204ba22d58e1c44d013, type: 3}
+    WaitFor: 1
+    Hint: 'Left joystick: walk'
+    HintOn: 1
+    Button: 1
+    Done:
+      Text: Good.
+      Clip: {fileID: 8300000, guid: f3a768316569b5b408e2c690a7502bf7, type: 3}
+    Repeat:
+      Text: Use the joystick on your left controller to take a step.
+      Clip: {fileID: 8300000, guid: 9337268911c10b749a2f110f99faa8ae, type: 3}
+    TimeoutSeconds: 20
+    GiveUpAfter: 0
+    GiveUp:
+      Text: 
+      Clip: {fileID: 0}
+  - Id: select
+    Say:
+      Text: See the handover sheet on the table? Point at it with your laser and
+        pull the trigger. That's how you pick things up in a room, like a cup of
+        water for a patient.
+      Clip: {fileID: 8300000, guid: 506f54bf656dfc447a3df5dfe58f918e, type: 3}
+    WaitFor: 2
+    Hint: Point at the sheet and pull the trigger
+    HintOn: 2
+    Button: 2
+    Done:
+      Text: Got it. It's on your clipboard now.
+      Clip: {fileID: 8300000, guid: 498ec7119a53d8043b2dd84315118a19, type: 3}
+    Repeat:
+      Text: Point your laser at the sheet on the table, then pull the trigger.
+      Clip: {fileID: 8300000, guid: f4d0c1b57bdaa7a4cb7691865ddd4765, type: 3}
+    TimeoutSeconds: 20
+    GiveUpAfter: 0
+    GiveUp:
+      Text: 
+      Clip: {fileID: 0}
+  - Id: talk
+    Say:
+      Text: With patients you just talk, with your own voice. The microphone is always
+        on. Say hello to us!
+      Clip: {fileID: 8300000, guid: 1751a97c36fcad24fa66e095da91a024, type: 3}
+    WaitFor: 3
+    Hint: Just talk, the microphone is always on
+    HintOn: 0
+    Button: 0
+    Done:
+      Text: Hello! We can hear you loud and clear.
+      Clip: {fileID: 8300000, guid: 00dd8033e7470014b931a33769fab9d1, type: 3}
+    Repeat:
+      Text: Go ahead, say something. Just hello is fine.
+      Clip: {fileID: 8300000, guid: 1812f990964ae794bb756a358edef7c3, type: 3}
+    TimeoutSeconds: 15
+    GiveUpAfter: 2
+    GiveUp:
+      Text: Hm, I can't hear you. Your microphone may be off, check it on the dev
+        page or ask your teacher. Let's go on for now.
+      Clip: {fileID: 8300000, guid: 42bbabacc444aaf4ab9deb64a053e067, type: 3}
+  - Id: pov_in
+    Say:
+      Text: 'Now the most important one. Press Y on your left controller to see the
+        room through my eyes. Use it with your patient when you don''t know what
+        he needs: you''ll see how he sees you, and hear what he thinks.'
+      Clip: {fileID: 8300000, guid: a607d92b42f872a4f9e57cc490ea72e4, type: 3}
+    WaitFor: 4
+    Hint: 'Y: see through his eyes'
+    HintOn: 1
+    Button: 5
+    Done:
+      Text: 
+      Clip: {fileID: 0}
+    Repeat:
+      Text: Press the Y button on your left controller.
+      Clip: {fileID: 8300000, guid: 0f6d6f01751dd9a40bb614b756ce0e8d, type: 3}
+    TimeoutSeconds: 20
+    GiveUpAfter: 0
+    GiveUp:
+      Text: 
+      Clip: {fileID: 0}
+  - Id: pov_out
+    Say:
+      Text: Press Y again to come back.
+      Clip: {fileID: 8300000, guid: 71cc3f4ee41f6294185e85b2bdaf1d65, type: 3}
+    WaitFor: 5
+    Hint: 'Y: back'
+    HintOn: 1
+    Button: 5
+    Done:
+      Text: Welcome back.
+      Clip: {fileID: 8300000, guid: 6447c27a5045f2646abf47e55532de71, type: 3}
+    Repeat:
+      Text: Press Y again to come back to your own eyes.
+      Clip: {fileID: 8300000, guid: b7ff0b0ce9660c142bc4a590ec1a2dd7, type: 3}
+    TimeoutSeconds: 20
+    GiveUpAfter: 0
+    GiveUp:
+      Text: 
+      Clip: {fileID: 0}
+  - Id: end_talk
+    Say:
+      Text: Last one. When you want to end a conversation, hold B on your right controller
+        for a second. Don't do it now, only with your patient.
+      Clip: {fileID: 8300000, guid: 70288c3fafb73e547a40818b4f13331f, type: 3}
+    WaitFor: 0
+    Hint: 'Hold B: end the conversation'
+    HintOn: 2
+    Button: 5
+    Done:
+      Text: 
+      Clip: {fileID: 0}
+    Repeat:
+      Text: 
+      Clip: {fileID: 0}
+    TimeoutSeconds: 20
+    GiveUpAfter: 0
+    GiveUp:
+      Text: 
+      Clip: {fileID: 0}
+  DemoTrust: 70
+  ColleagueThought:
+    Text: A new colleague. I remember my first shift... I hope someone takes a minute
+      to show them around.
+    Clip: {fileID: 8300000, guid: aa7a52eac460b9749b56a7fcbf8b1555, type: 3}
+  InView:
+    Text: 'That white figure is you, the way I see you. The glow shows how much I
+      trust you: gold is good. With a patient it changes with every sentence you
+      say.'
+    Clip: {fileID: 8300000, guid: 70ca94b4f105a6f44a59e2346505d5df, type: 3}
+  HandoverIntro:
+    Text: Good, you're ready. Sam was on the night shift, she'll tell you about your
+      patient.
+    Clip: {fileID: 8300000, guid: aaba3d849af99f449b866a03fa58eddd, type: 3}
+  HandoverFallback:
+    Text: Sorry, I'm in a hurry. Everything about your patient is on your clipboard.
+      Good luck!
+    Clip: {fileID: 8300000, guid: c949d839a1f3d0041858c3752fe0b038, type: 3}
+  PauseBetweenLines: 0.35
+  SubtitleSecondsPerChar: 0.06
+  BubbleMaxChars: 90
+  MoveDistance: 0.6
+  TurnDegrees: 25
+  SpeechSeconds: 0.5

@@ -93,6 +93,7 @@ on the GPU, about 1.9 s on the CPU.
 | POST | `/session/{id}/event` | `{event}` (e.g. `curtain_closed`) | effect of a non-verbal action from the scenario's `events`, logged like a turn |
 | GET | `/scenarios` | | id, title, number, character model and tension name of every scenario |
 | GET | `/scenarios/{id}/meta` | `?day=random&avoid_worry=dog` (optional) | case, guide and progress limits for the briefing; with `day` also `day: {id, mood, room_clues, declines}` and the night notes in the case text. Send `day.id` back to `/session/start` |
+| POST | `/speak` | `{text, voice, length_scale}` | shift-handover: one line spoken with a Piper voice (`audio_wav_base64`, cached), for the night nurse's handover. `meta` also returns `handover: {speaker, voice, length_scale, lines}` from the scenario's `handover` block and the day's `handover` lines (mood, body, start; never the worry) |
 
 ### Debrief (`debrief.py`)
 

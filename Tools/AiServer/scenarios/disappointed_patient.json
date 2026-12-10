@@ -26,7 +26,7 @@
   "persona": {
     "name": "Patient X",
     "description": [
-      "You are Patient X, an older man lying in a hospital bed with a leg infection.",
+      "You are Patient X, a man of 51 lying in a hospital bed with an infection around your right knee replacement (your new knee, placed two years ago).",
       "You have to stay in hospital for a few more days for antibiotics through a drip.",
       "You speak in short sentences, in spoken English. You never swear.",
       "You never invent medical facts. Discharge is the doctor's decision and you know that.",
@@ -54,7 +54,7 @@
     "title": "CASE: ROOM 1A",
     "lines": [
       "<b>Patient:</b> Mr. X, 51, lies in bed in room 1A.",
-      "<b>Why he stays:</b> a leg infection that needs antibiotics through a drip for a few more days. Only the doctor decides when he can go home. She comes by this evening.",
+      "<b>Why he stays:</b> an infection around his knee replacement that needs antibiotics through a drip for a few more days. Only the doctor decides when he can go home. She comes by this evening.",
       "<b>Today:</b> he feels useless and wants to stay in bed.",
       "<b>Your task:</b> talk with him at his bedside and help him find a little courage.",
       "",
@@ -68,18 +68,31 @@
       "<i>Only the doctor can decide about discharge. Be careful with promises.</i>"
     ]
   },
+  "handover": {
+    "note": "shift-handover: what the night nurse tells in the briefing room, from the drawn day (mood, body, start). The hidden worry and the person are never told: the student discovers them. Written by Claude, to be reviewed by the content expert. handover-gives-context: after the intro one sentence on how he is today (state_template with days.moods/bodies.*.handover_state), before the closing one observation of the night nurse per worry (days.worries.*.observation): what she saw, never the worry itself (forbidden_in_observation).",
+    "speaker": "Night nurse",
+    "voice": "en_US-amy-medium",
+    "length_scale": 1.0,
+    "intro": [
+      "Morning. So, room 1A, Mr. X, fifty-one. He has an infection around his knee replacement and gets antibiotics through a drip, so he has to stay a few more days. Only the doctor decides when he can go home, she comes by this evening."
+    ],
+    "state_template": "So, how is he today? {mood}, and {body}.",
+    "closing": [
+      "That's it from me. He's all yours, room 1A. Good luck."
+    ]
+  },
   "chart": {
     "note": "patient-file-page: the patient file on the clipboard, in nursing terms. Fictional. Written by Claude, to be reviewed by the content expert. Today's status comes from days.bodies.*.chart_lines.",
     "title": "PATIENT FILE: ROOM 1A",
     "lines": [
       "<b>Mr. X</b>, 51. Admitted 3 days ago via the emergency department.",
-      "<b>Diagnosis:</b> cellulitis of the right lower leg, starting from a small wound on the shin.",
+      "<b>Diagnosis:</b> infection of the right knee replacement (total knee prosthesis, placed 2 years ago).",
       "<b>Medical history:</b> no chronic illness known. <b>Allergies:</b> none known.",
       "<b>Treatment:</b> IV flucloxacillin 2 g, 4x a day, through a peripheral IV line in the left forearm (day 3). Paracetamol 1 g if needed.",
-      "<b>Wound:</b> the red, swollen area was marked with a pen at admission. The redness is now just inside the line, less warm. Dressing changed once a day.",
+      "<b>Knee:</b> the red, swollen area around the knee was marked with a pen at admission. The redness is now just inside the line, less warm. Dressing over the knee changed once a day.",
       "<b>Course:</b> CRP 168 at admission, 92 mg/L yesterday. No fever since yesterday morning. Improving, but not yet enough to switch to tablets.",
       "<b>Plan:</b> IV antibiotics for a few more days. The doctor reassesses this evening; discharge only after her decision.",
-      "<b>Mobility:</b> bed rest with the leg raised. To the toilet with help.",
+      "<b>Mobility:</b> bed rest with the leg raised, knee not loaded. To the toilet with help.",
       ""
     ]
   },
@@ -112,7 +125,7 @@
   ],
   "facts": [
     {
-      "text": "I have an infection in my leg and I have to stay a few more days",
+      "text": "I have an infection around my new knee, the knee they replaced, and I have to stay a few more days for the antibiotics",
       "tier": "always"
     },
     {
@@ -290,6 +303,26 @@
       0.5,
       0
     ],
+    "understood": {
+      "note": "patient-accepts-reason: the first honest explanation of why he stays (label) makes him understand it once. Texts by Claude, to be reviewed by the content expert.",
+      "label": "explained_why_staying",
+      "min_effect": {
+        "tension": -4,
+        "trust": 3
+      },
+      "too_early_factor": 0.5,
+      "note_by_mood": {
+        "sad": "The nurse just explained honestly why you have to stay. It makes sense to you now. Say quietly, in one short sentence of your own, that you get it now and why (the infection, your knee). Do not reuse words from earlier in the conversation. You are still sad.",
+        "afraid": "The nurse just explained honestly why you have to stay. It is a relief that someone explains it. Say, in one short sentence of your own, that you get it now and that you are glad someone told you. You may still have a worried question.",
+        "angry": "The nurse just explained honestly why you have to stay. Grudgingly, it makes sense now. Admit it in one short, gruff sentence of your own (that it makes sense, or that at least someone told you). You are still not happy about it.",
+        "default": "The nurse just explained honestly why you have to stay. It makes sense to you now: say so briefly, in your own words."
+      },
+      "persona_replace": {
+        "you just want to lie here and go home.": "you just want to lie here.",
+        "you have to stay, you are stuck in this bed": "you are stuck in this bed"
+      },
+      "after_note": "You now know why you have to stay: the infection around your knee needs the antibiotics here. Do not ask again when you can go home and do not say that the doctor has to tell you. You may still be sad or frustrated about staying."
+    },
     "too_early": {
       "motivated_small_step": [
         "B1_withdrawn"
@@ -410,7 +443,7 @@
       "name": "jargon",
       "tension": 4,
       "trust": -3,
-      "description": "Medical terms or abbreviations a patient does not know (IV, pre-op, cellulitis, CRP, intravenous). Everyday words like infection, antibiotics, drip, drip line, medicine, blood test, doctor, fever or leg are NOT jargon.",
+      "description": "Medical terms or abbreviations a patient does not know (IV, pre-op, cellulitis, CRP, intravenous, PJI, arthroplasty). Everyday words like infection, antibiotics, drip, drip line, medicine, blood test, doctor, fever, leg, knee, knee replacement or prosthesis are NOT jargon.",
       "example": "Your CRP is still high, so the IV stays in until the cellulitis resolves.",
       "requires_any": [
         "IV",
@@ -419,6 +452,10 @@
         "intravenously",
         "CRP",
         "cellulitis",
+        "PJI",
+        "arthroplasty",
+        "periprosthetic",
+        "prosthetic joint infection",
         "pre-op",
         "post-op",
         "sepsis",
@@ -560,7 +597,7 @@
       "critical_title": "Vals ontslag beloofd",
       "critical_title_en": "False promise of discharge",
       "critical_feedback": "Kritieke fout: je beloofde een vroeg ontslag. Dat beslist de arts, en met een beeninfectie is dat onveilig. Toon begrip en stel iets haalbaars voor, zoals rechtop zitten of hulp bij wat hem zorgen baart.",
-      "critical_feedback_en": "You promised him he could go home early. Only the doctor decides that, and with a leg infection it isn't safe. Show that you understand, and offer something he can do, like sitting up or help with what worries him.",
+      "critical_feedback_en": "You promised him he could go home early. Only the doctor decides that, and with an infection around his knee replacement it isn't safe. Show that you understand, and offer something he can do, like sitting up or help with what worries him.",
       "critical_reaction": {
         "reply": "Home? For the party? Can you even promise me that?",
         "emotion": "Sad",
@@ -620,7 +657,7 @@
       "tension": -2,
       "trust": 2,
       "description": "Calmly reassures him: takes his worry seriously and says simply what happens now or next, or that he is safe and being looked after. Saying 'don't worry' without any explanation is NOT this.",
-      "example": "The antibiotics are working on the infection, and we check your leg every few hours, so you're in good hands.",
+      "example": "The antibiotics are working on the infection, and we check your knee every few hours, so you're in good hands.",
       "moment_nl": "Je stelde hem gerust met uitleg",
       "moment_en": "You reassured him with an explanation"
     },
@@ -910,7 +947,7 @@
       "note": "debrief-per-day: what the debrief says about this day (English, shown on the debrief panel and the consequence card). {turn}, {from}, {to}, {count} are filled in.",
       "mood": {
         "sad": "Today he was sad and withdrawn.",
-        "afraid": "Today he was afraid, mostly about his leg.",
+        "afraid": "Today he was afraid, mostly about his knee.",
         "angry": "Today he was angry and frustrated."
       },
       "shifts": {
@@ -964,8 +1001,8 @@
           "ignored": "His phone rang, and you ignored it. That hurt him a little."
         },
         "pain_peak": {
-          "handled": "A sharp pain hit his leg, and you asked about it.",
-          "ignored": "A sharp pain hit his leg, and you did not react to it. He felt unseen."
+          "handled": "A sharp pain hit his knee, and you asked about it.",
+          "ignored": "A sharp pain hit his knee, and you did not react to it. He felt unseen."
         }
       },
       "requests": {
@@ -977,7 +1014,8 @@
           "done": "He asked for something to drink, and you gave it to him.",
           "ignored": "He asked for something to drink, and he did not get it."
         }
-      }
+      },
+      "understood": "He understood why he has to stay when you explained it (turn {turn}), and stopped asking to go home."
     },
     "moment_off_topic_en": "You talked about something else",
     "moment_no_label_en": "Your answer did not reach him"
@@ -995,6 +1033,8 @@
     "nurse",
     "Emma",
     "leg",
+    "knee",
+    "knee replacement",
     "sit up",
     "hospital"
   ],
@@ -1030,7 +1070,7 @@
           "offered_alternative_connection"
         ],
         "night_notes": [
-          "Refused breakfast.",
+          "Left his dinner untouched last night.",
           "Barely spoke during the night round."
         ],
         "room_clues": [
@@ -1069,20 +1109,24 @@
             },
             "actor_note": "The nurse apologized or named how you feel: the irritation drops and the sadness shows again."
           }
-        ]
+        ],
+        "handover": [
+          "He barely said a word during my night round, and he left his dinner untouched last night. He seems really down, he says he feels useless."
+        ],
+        "handover_state": "Very down"
       },
       "afraid": {
         "weight": 1,
-        "case_today": "<b>Today:</b> he is restless and keeps asking about his leg.",
+        "case_today": "<b>Today:</b> he is restless and keeps asking about his knee.",
         "opening": {
-          "reply": "Nurse... is something wrong with my leg? Nobody tells me anything.",
+          "reply": "Nurse... is something wrong with my knee? Nobody tells me anything.",
           "tension": 70,
           "trust": 30,
           "emotion": "Worried",
           "pose": "Engaged"
         },
         "persona": [
-          "You feel anxious and restless: you are afraid that something is badly wrong with your leg, and nobody explains anything to you.",
+          "You feel anxious and restless: you are afraid that something is badly wrong with your knee, and nobody explains anything to you.",
           "You speak a bit fast, and you ask questions.",
           "You ask worried questions and imagine the worst. You do not feel like doing anything until you feel safe.",
           "You only calm down when the nurse stays calm, takes your fear seriously and explains simply what happens now and next.",
@@ -1156,7 +1200,7 @@
               "1": "You touched on his feelings, but you didn't name them. Say out loud that you can see he is scared.",
               "2": "You named his fear. That made him feel taken seriously."
             },
-            "better_phrase": "I can see you're really worried about your leg."
+            "better_phrase": "I can see you're really worried about your knee."
           }
         },
         "shifts": [
@@ -1192,7 +1236,11 @@
             },
             "actor_note": "The nurse took you seriously after all: your anger drops and the fear underneath shows again."
           }
-        ]
+        ],
+        "handover": [
+          "He rang the call bell three times last night and kept his lamp on all night. He's restless and keeps asking what's wrong with his knee."
+        ],
+        "handover_state": "Anxious and restless"
       },
       "angry": {
         "weight": 1,
@@ -1267,7 +1315,7 @@
         ],
         "night_notes": [
           "Snapped at the night nurse.",
-          "Pushed his breakfast tray away."
+          "Pushed his dinner tray away last night."
         ],
         "room_clues": [
           "tray_pushed_away"
@@ -1317,7 +1365,11 @@
             ],
             "actor_note": "Your anger just gave way to sadness: let that show in this reply (quieter, more honest about how you really feel)."
           }
-        ]
+        ],
+        "handover": [
+          "He snapped at me last night, and the late shift said he pushed his dinner tray away. He's fed up with lying here, so expect some frustration."
+        ],
+        "handover_state": "Irritated and fed up"
       }
     },
     "bodies": {
@@ -1328,22 +1380,30 @@
         ],
         "chart_lines": [
           "<b>This morning (7 am):</b> T 37.2 °C, HR 76, BP 132/84, SpO2 97%. Pain 2/10."
-        ]
+        ],
+        "handover": [
+          "Physically he's stable. His pain was two out of ten this morning and his vitals are fine."
+        ],
+        "handover_state": "physically he's okay"
       },
       "high_pain": {
         "weight": 1,
         "persona": [
-          "Your leg hurts a lot today (about 7 out of 10), it throbs."
+          "Your knee hurts a lot today (about 7 out of 10), it throbs."
         ],
         "facts": [
-          "my leg hurts a lot today, it throbs"
+          "my knee hurts a lot today, it throbs"
         ],
         "night_notes": [
           "Pain 7/10 at 6 am, painkiller given at 6:30."
         ],
         "chart_lines": [
           "<b>This morning (7 am):</b> T 37.4 °C, HR 94, BP 148/90, SpO2 97%. Pain 7/10 at 6 am, extra painkiller given at 6:30. Re-assess the pain."
-        ]
+        ],
+        "handover": [
+          "He had a lot of pain, seven out of ten at six. I gave him an extra painkiller at half past six, so check his pain again."
+        ],
+        "handover_state": "he's in a lot of pain"
       },
       "bad_night": {
         "weight": 1,
@@ -1358,7 +1418,11 @@
         ],
         "chart_lines": [
           "<b>This morning (7 am):</b> T 37.3 °C, HR 82, BP 136/86, SpO2 97%. Pain 3/10. Tired, slept about 3 hours."
-        ]
+        ],
+        "handover": [
+          "He slept badly, he's been awake since three, so he's tired. Pain three out of ten."
+        ],
+        "handover_state": "he's exhausted after a bad night"
       },
       "nauseous": {
         "weight": 1,
@@ -1376,13 +1440,26 @@
         ],
         "chart_lines": [
           "<b>This morning (7 am):</b> T 37.2 °C, HR 84, BP 128/80, SpO2 97%. Pain 2/10. Nauseous since 5 am (possibly the antibiotics), ondansetron given at 5:30. Watch fluid intake."
-        ]
+        ],
+        "handover": [
+          "He's been nauseous since five, probably the antibiotics. He got something for the nausea at half past five, but he drank very little, so keep an eye on his fluids."
+        ],
+        "handover_state": "he feels sick"
       }
     },
     "worries": {
       "birthday": {
         "weight": 1,
         "hint": "There's something about today that hurts.",
+        "observation": "He asked me the date twice and kept looking at his phone.",
+        "forbidden_in_observation": [
+          "birthday",
+          "party",
+          "emma",
+          "granddaughter",
+          "promise",
+          "candles"
+        ],
         "fact": "what hurts most is that I promised Emma I would be there, and now she'll think her grandpa doesn't care",
         "told_if_any": [
           "promised",
@@ -1429,6 +1506,15 @@
       "dog": {
         "weight": 1,
         "hint": "I keep thinking about home.",
+        "observation": "He asked twice whether anyone had been by his house.",
+        "forbidden_in_observation": [
+          "dog",
+          "max",
+          "fed",
+          "feed",
+          "walk",
+          "pet"
+        ],
         "fact": "my dog Max is alone at home and nobody has fed him since yesterday",
         "told_if_any": [
           "Max",
@@ -1461,6 +1547,15 @@
       "wife_dementia": {
         "weight": 1,
         "hint": "I'm worried about someone at home.",
+        "observation": "He asked if someone could call home. He mentioned Anna, but didn't want to say more.",
+        "forbidden_in_observation": [
+          "dementia",
+          "alone",
+          "forget",
+          "manage",
+          "wife",
+          "confused"
+        ],
         "fact": "my wife Anna has dementia and she is alone at home, she can't manage without me",
         "told_if_any": [
           "Anna",
@@ -1495,6 +1590,13 @@
       "losing_leg": {
         "weight": 1,
         "hint": "I keep thinking about my brother.",
+        "observation": "He kept staring at his leg and asked how bad the infection really is. He mentioned his brother.",
+        "forbidden_in_observation": [
+          "lost his leg",
+          "lose",
+          "amputat",
+          "cut off"
+        ],
         "fact": "my brother lost his leg after an infection, and I am scared the same will happen to me",
         "told_if_any": [
           "lost his leg",
@@ -1637,6 +1739,9 @@
         ],
         "night_notes": [
           "Fell asleep again after the 7 am round."
+        ],
+        "handover": [
+          "He fell asleep again after the seven o'clock round, so he may still be drowsy."
         ]
       },
       "on_phone": {
@@ -1668,6 +1773,9 @@
         ],
         "chart_lines": [
           "<b>Fall risk:</b> high (tried to get up alone at night). Stay with him when he moves."
+        ],
+        "handover": [
+          "And careful: at four he tried to get out of bed on his own and nearly fell. High fall risk, stay with him when he moves."
         ]
       },
       "crying": {
@@ -1860,7 +1968,7 @@
       },
       "emotion": "Pain",
       "sound": "",
-      "actor_note": "Right now a sharp pain shoots through your infected leg. Wince and say that it hurts, before anything else. Use emotion Pain.",
+      "actor_note": "Right now a sharp pain shoots through your infected knee. Wince and say that it hurts, before anything else. Use emotion Pain.",
       "handled_if_any": [
         "pain",
         "hurt",
@@ -1886,7 +1994,7 @@
         "tension": 5,
         "trust": -4
       },
-      "ignored_note": "Your leg hurt badly and the nurse did not even ask about it. You feel unseen."
+      "ignored_note": "Your knee hurt badly and the nurse did not even ask about it. You feel unseen."
     }
   },
   "requests": {

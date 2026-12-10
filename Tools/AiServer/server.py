@@ -47,9 +47,10 @@ async def lifespan(app: FastAPI):
     _, ms = timed(tts.synthesize, "Hello.")
     log.info("warm-up text to speech done in %d ms", ms)
     for path in sorted((HERE / "scenarios").glob("*.json")):  # every character's voice, downloaded once
-        voice = engine.scenario(path.stem).voice().get("piper")
-        if voice:
-            tts.load(voice)
+        sc = engine.scenario(path.stem)
+        for voice in (sc.voice().get("piper"), (sc.data.get("handover") or {}).get("voice")):  # + shift-handover
+            if voice:
+                tts.load(voice)
     try:
         for line in engine.warm_up():
             log.info(line)
@@ -75,6 +76,12 @@ class StartRequest(BaseModel):
     nurse_name: str = ""  # v2: the student's own name (Unity setting), so the patient never calls them by another
     day: str = "random"  # the day from /scenarios/{id}/meta (its day.id), "random" or "none" (scenarios with "days")
     avoid_worry: str = ""  # the worry of the playthrough before, so Try again never gets the same one
+
+
+class SpeakRequest(BaseModel):
+    text: str
+    voice: str = ""  # a Piper voice name (models/piper); empty: the default voice of config.json
+    length_scale: float = 1.0  # above 1 is slower
 
 
 class TurnRequest(BaseModel):
@@ -190,6 +197,29 @@ def turn_audio(session_id: str = Form(...), audio: UploadFile = File(...)):
 
 class EventRequest(BaseModel):
     event: str  # e.g. "curtain_closed", "stepped_back" (see the scenario's "events")
+
+
+_speak_cache: dict[tuple[str, str, float], str] = {}
+
+
+@app.post("/speak")
+def speak_line(req: SpeakRequest):
+    """shift-handover: one short line spoken with a given Piper voice, for lines that change per day (the night nurse's
+    handover in the briefing room). Returns {"audio_wav_base64", "tts_ms"}; the same line is cached in memory."""
+    text = req.text.strip()
+    if not text:
+        raise HTTPException(400, "empty text")
+    if len(text) > 600:
+        raise HTTPException(400, "text too long (max 600 characters)")
+    key = (text, req.voice, round(req.length_scale, 2))
+    if key in _speak_cache:
+        return {"audio_wav_base64": _speak_cache[key], "tts_ms": 0}
+    try:
+        wav, ms = timed(tts.synthesize, text, None, req.voice or None, {"": req.length_scale})
+    except Exception as exc:  # an unknown voice name that cannot be downloaded
+        raise HTTPException(400, f"cannot speak with voice {req.voice!r}: {exc}")
+    _speak_cache[key] = base64.b64encode(wav).decode("ascii")
+    return {"audio_wav_base64": _speak_cache[key], "tts_ms": ms}
 
 
 @app.get("/scenarios")

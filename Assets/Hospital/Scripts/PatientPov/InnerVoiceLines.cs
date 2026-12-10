@@ -33,7 +33,7 @@ namespace ProCommVR.Hospital.PatientPov
         {
             new Line { Emotion = Emotion.Sadness, Text = "She turns eight today. And I'm stuck in this bed." },
             new Line { Emotion = Emotion.Anger, Text = "Nobody listens. Nobody even asks." },
-            new Line { Emotion = Emotion.Fear, Text = "What if this leg never gets better?" },
+            new Line { Emotion = Emotion.Fear, Text = "What if this knee never gets better?" },
             new Line { Emotion = Emotion.Joy, Text = "Maybe I can still see her today." },
         };
 
@@ -43,11 +43,26 @@ namespace ProCommVR.Hospital.PatientPov
             [Tooltip("The worry id of the day (birthday, dog, wife_dementia, losing_leg).")]
             public string Worry;
             public List<Line> Lines = new List<Line>();
+            [Tooltip("handover-gives-context: what he needs for this worry, the first thought in a conversation.")]
+            public Line Need;
         }
 
         public List<WorrySet> Worries = new List<WorrySet>();
 
         public Line Get(Emotion emotion) => Find(Lines, emotion);
+
+        /// <summary>handover-gives-context: what he needs for the day's worry (null without a worry or a text).</summary>
+        public Line GetNeed(string worry)
+        {
+            if (string.IsNullOrEmpty(worry))
+                return null;
+            foreach (var set in Worries)
+            {
+                if (set != null && set.Worry == worry)
+                    return set.Need != null && !string.IsNullOrEmpty(set.Need.Text) ? set.Need : null;
+            }
+            return null;
+        }
 
         /// <summary>The thought of the day's worry for this emotion, else the neutral one.</summary>
         public Line Get(Emotion emotion, string worry)

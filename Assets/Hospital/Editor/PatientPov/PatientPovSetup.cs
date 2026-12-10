@@ -553,7 +553,7 @@ namespace ProCommVR.Hospital.PatientPov
 
         /// <summary>
         /// Patient X of Scenario 1: a prefab variant of Liam's Patient_Male_Old (old man in a hospital gown, face with
-        /// FaceController, HeadLookAt, TearDrops) with a bandage around the lower right leg (the infected leg).
+        /// FaceController, HeadLookAt, TearDrops) with a bandage around the right knee (case-facts-fix: the infected knee replacement).
         /// Created once; delete it to rebuild.
         /// </summary>
         public static GameObject EnsurePatientPrefab()
@@ -561,14 +561,15 @@ namespace ProCommVR.Hospital.PatientPov
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(PatientPrefabPath);
             if (existing != null)
             {
-                // patient-1a-look: an older prefab with the plain cylinder gets the fitted bandage, in place (same GUID).
-                if (existing.GetComponentsInChildren<Transform>(true).Any(t => t.name == BandageName) &&
-                    !existing.GetComponentsInChildren<Transform>(true).Any(t => t.name == BloodName))
+                // patient-1a-look / case-facts-fix: an older prefab (plain cylinder, or the bandage on the shin) gets the
+                // fitted bandage around the knee, in place (same GUID).
+                var parts = existing.GetComponentsInChildren<Transform>(true);
+                if (!parts.Any(t => t.name == BandageName) || !parts.Any(t => t.name == BloodName))
                 {
                     var contents = PrefabUtility.LoadPrefabContents(PatientPrefabPath);
                     try
                     {
-                        foreach (var old in contents.GetComponentsInChildren<Transform>(true).Where(t => t.name == BandageName).ToArray())
+                        foreach (var old in contents.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Bandage (")).ToArray())
                             Object.DestroyImmediate(old.gameObject);
                         AddBandage(contents);
                         PrefabUtility.SaveAsPrefabAsset(contents, PatientPrefabPath);
@@ -599,18 +600,21 @@ namespace ProCommVR.Hospital.PatientPov
             }
         }
 
-        private const string BandageName = "Bandage (infected leg)";
+        private const string BandageName = "Bandage (infected knee)";
         private const string BloodName = "Blood stain";
         private const string BandageMeshPath = ArtFolder + "/BandageTube.asset";
         /// <summary>The bandage is this much wider than the measured shin (so no skin pokes through).</summary>
         private const float BandageMargin = 1.18f;
+        /// <summary>The thigh side of the knee bandage is this much wider than the knee (the thigh is thicker).</summary>
+        private const float KneeThighWidening = 1.15f;
         private static readonly Color BloodColor = new(0.42f, 0.06f, 0.05f);
         private static readonly Vector2 BloodSize = new(0.045f, 0.035f);
 
         /// <summary>
-        /// patient-1a-look: a bandage around the lower right leg that fits this model: the shin's radius is measured on the
-        /// skin (vertices weighted to the lower leg, their distance to the bone line, near the knee and near the ankle), the
-        /// bandage is a tapered tube a little wider than that, parented to the shin bone. A small blood stain on the front.
+        /// patient-1a-look / case-facts-fix: a bandage around the right knee (the infected knee replacement) that fits this
+        /// model: the leg's radius near the knee is measured on the skin (vertices weighted to the lower leg, their distance
+        /// to the bone line), the bandage is a tapered tube centred on the knee joint, a little wider on the thigh side,
+        /// parented to the shin bone. A small blood stain on the front of the knee.
         /// </summary>
         private static void AddBandage(GameObject character)
         {
@@ -629,7 +633,8 @@ namespace ProCommVR.Hospital.PatientPov
             var (knee, ankle) = MeasureShin(character, shin, from, axis, length);
             var root = new GameObject(BandageName).transform;
             root.SetParent(shin, false);
-            root.SetPositionAndRotation(Vector3.Lerp(from, to, 0.5f), Quaternion.FromToRotation(Vector3.up, axis));
+            // centred just below the knee joint (the shin bone starts at the knee)
+            root.SetPositionAndRotation(from + axis * (length * 0.04f), Quaternion.FromToRotation(Vector3.up, axis));
             var lossy = shin.lossyScale;
             root.localScale = new Vector3(1f / lossy.x, 1f / lossy.y, 1f / lossy.z); // the tube is built in metres
 
@@ -637,24 +642,24 @@ namespace ProCommVR.Hospital.PatientPov
             tube.transform.SetParent(root, false);
             tube.GetComponent<MeshFilter>().sharedMesh = BandageMesh();
             // the mesh is a unit tube (radius 1 at both ends, 1 m long); the ends get the measured radii via a taper below
-            var span = length * 0.62f;
+            var span = length * 0.36f;
             tube.transform.localScale = new Vector3(1f, span, 1f);
             NoShadows(tube.GetComponent<MeshRenderer>(), MakeMaterial("Bandage", new Color(0.95f, 0.93f, 0.88f)));
-            SetTaper(tube.GetComponent<MeshFilter>(), knee * BandageMargin, ankle * BandageMargin);
+            SetTaper(tube.GetComponent<MeshFilter>(), knee * BandageMargin * KneeThighWidening, knee * BandageMargin);
 
-            // Blood: a small dark stain on the front of the shin (the side the character faces), just outside the tube.
+            // Blood: a small dark stain on the front of the knee (the side the character faces), just outside the tube.
             var front = Vector3.ProjectOnPlane(character.transform.forward, axis).normalized;
             var stain = GameObject.CreatePrimitive(PrimitiveType.Quad);
             stain.name = BloodName;
             Object.DestroyImmediate(stain.GetComponent<Collider>());
             stain.transform.SetParent(root, false);
-            var mid = (knee + ankle) / 2f * BandageMargin + 0.002f;
-            stain.transform.position = root.position + front * mid - axis * (length * 0.05f);
+            var mid = knee * BandageMargin * (1f + KneeThighWidening) / 2f + 0.002f;
+            stain.transform.position = root.position + front * mid;
             stain.transform.rotation = Quaternion.LookRotation(-front, -axis);
             stain.transform.localScale = new Vector3(BloodSize.x, BloodSize.y, 1f);
             NoShadows(stain.GetComponent<Renderer>(), MakeMaterial("BandageBlood", BloodColor, 0.5f));
-            Debug.Log($"[PatientPov] bandage around the shin: radius {knee * 100f:0.0} cm at the knee, {ankle * 100f:0.0} cm at the ankle " +
-                      $"(x{BandageMargin}), {span * 100f:0} cm long, with a blood stain.");
+            Debug.Log($"[PatientPov] bandage around the knee: radius {knee * 100f:0.0} cm (x{BandageMargin}, x{KneeThighWidening} on the " +
+                      $"thigh side), {span * 100f:0} cm long, with a blood stain. (ankle radius {ankle * 100f:0.0} cm not used)");
         }
 
         /// <summary>The shin's radius near the knee and near the ankle (95th percentile of the skin's distance to the bone line).</summary>
@@ -817,17 +822,21 @@ namespace ProCommVR.Hospital.PatientPov
 
         public static string InnerVoiceByWorryPath => $"{DataFolder}/InnerVoiceByWorry.json";
 
-        [System.Serializable] private class ThoughtSet { public string sadness, anger, fear, joy; }
+        [System.Serializable] private class ThoughtSet { public string sadness, anger, fear, joy, need; }
 
         /// <summary>
         /// patient-view-follows-day: fills the thoughts per worry of the day (and the neutral ones without a day) from
         /// InnerVoiceByWorry.json, once: when the asset has no worry sets yet. Clips: thought_&lt;worry&gt;_&lt;emotion&gt;.wav
         /// (Tools/AiServer/tools/gen_inner_voice.py). To take new texts: empty Worries in the asset and rebuild.
+        /// handover-gives-context: also refills an older asset without the "need" thought per worry (thought_&lt;worry&gt;_need.wav).
         /// </summary>
         public static bool FillWorryThoughts(InnerVoiceLines lines)
         {
-            if (lines == null || lines.Worries.Count > 0 || !File.Exists(InnerVoiceByWorryPath))
+            if (lines == null || !File.Exists(InnerVoiceByWorryPath))
                 return false;
+            if (lines.Worries.Count > 0 && lines.Worries.TrueForAll(w => w.Need != null && !string.IsNullOrEmpty(w.Need.Text)))
+                return false;
+            lines.Worries.Clear();
             var json = File.ReadAllText(InnerVoiceByWorryPath);
             var worriesAt = json.IndexOf("\"worries\"", System.StringComparison.Ordinal);
             if (worriesAt < 0)
@@ -855,7 +864,15 @@ namespace ProCommVR.Hospital.PatientPov
                 if (worry == "neutral")
                     lines.Lines = list;
                 else
-                    lines.Worries.Add(new InnerVoiceLines.WorrySet { Worry = worry, Lines = list });
+                    lines.Worries.Add(new InnerVoiceLines.WorrySet
+                    {
+                        Worry = worry, Lines = list,
+                        Need = string.IsNullOrEmpty(set.need) ? null : new InnerVoiceLines.Line
+                        {
+                            Emotion = Emotion.Sadness, Text = set.need,
+                            Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/thought_{worry}_need.wav"),
+                        },
+                    });
             }
             return lines.Worries.Count > 0;
         }

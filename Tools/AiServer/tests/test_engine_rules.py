@@ -205,7 +205,9 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     text = meta["case"]["text"]
     check("Night shift notes" in text and "Pain 7/10" in text and "call bell" in text, "meta: night notes in the case text")
     night = text[text.index("Night shift notes"):].lower()
-    check("afraid" not in night and "brother" not in text.lower() and "Find out what worries him most" in text
+    # handover-gives-context: the night notes may mention his brother (an observation), never the worry itself
+    check("afraid" not in night and "lost his leg" not in text.lower() and "lose" not in night
+          and "He mentioned his brother" in text and "Find out what worries him most" in text
           and "Think of another way to be part of the birthday" not in text,
           "meta: no mood word, no worry, neutral goal line")
     check(meta["day"]["id"].startswith("afraid+high_pain+losing_leg+"), "meta: day id to send back")
@@ -309,7 +311,7 @@ def chart_checks(eng: Engine) -> None:
     print("\n== patient file")
     meta = eng.meta_for("disappointed_patient", "sad+high_pain+dog+baker")
     chart = meta.get("chart", {})
-    check(chart.get("title") == "PATIENT FILE: ROOM 1A" and "cellulitis" in chart.get("text", ""), "the file names the diagnosis")
+    check(chart.get("title") == "PATIENT FILE: ROOM 1A" and "knee replacement" in chart.get("text", ""), "the file names the diagnosis")
     check("CRP" in chart["text"] and "Pain 7/10" in chart["text"], "the file has the course and today's status (high pain)")
     check("Pain 2/10" in eng.meta_for("disappointed_patient", "angry+fine+birthday")["chart"]["text"], "a fine day has its own status")
     words = ("dog", "wife", "brother", "granddaughter", "birthday", "baker", "Emma", "Anna", "Max")
@@ -358,7 +360,13 @@ def less_scripted_checks(eng: Engine, llm: FakeLlm) -> None:
     before = s.anger
     llm.next_labels = ["explained_why_staying"]
     r = eng.run_turn(s, "You have to stay for the antibiotics.")
-    check(r.get("too_early") == ["explained_why_staying"] and s.anger == before, "angry day: explaining in B1 is too early")
+    # patient-accepts-reason: the first explanation lands at half even when too early; a second one in B1 is too early
+    check(not r.get("too_early") and s.anger < before and s.knows_why_turn == 1,
+          "angry day: the first explanation in B1 lands a little (he understands)")
+    before = s.anger
+    llm.next_labels = ["explained_why_staying"]
+    r = eng.run_turn(s, "Like I said, the antibiotics need a few more days.")
+    check(r.get("too_early") == ["explained_why_staying"] and s.anger == before, "angry day: explaining again in B1 is too early")
     s, _ = eng.start_session("disappointed_patient", day="afraid+fine+dog+baker")
     before = s.anger
     llm.next_labels = ["explained_why_staying"]

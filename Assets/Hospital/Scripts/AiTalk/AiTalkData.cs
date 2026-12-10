@@ -131,6 +131,37 @@ namespace ProCommVR.Hospital.AiTalk
         public AiGuideHint[] guide;
         /// <summary>De geloten dag (enkel bij /scenarios/{id}/meta met ?day=...); leeg zonder "days".</summary>
         public AiDay day;
+        /// <summary>shift-handover: what the night nurse says in the briefing room about this day.</summary>
+        public AiHandover handover;
+    }
+
+    /// <summary>
+    /// shift-handover: the night nurse's spoken handover (from the scenario's "handover" block and the drawn day: mood,
+    /// body, start; never the hidden worry). Spoken with <see cref="AiTalkClient.Speak"/>.
+    /// </summary>
+    [Serializable]
+    public class AiHandover
+    {
+        public string speaker;
+        public string voice;
+        public float length_scale = 1f;
+        public string[] lines;
+        public bool Present => lines != null && lines.Length > 0;
+    }
+
+    [Serializable]
+    public class AiSpeakRequest
+    {
+        public string text;
+        public string voice;
+        public float length_scale = 1f;
+    }
+
+    [Serializable]
+    public class AiSpeakResponse
+    {
+        public string audio_wav_base64;
+        public int tts_ms;
     }
 
     /// <summary>

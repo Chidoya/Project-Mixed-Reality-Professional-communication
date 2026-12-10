@@ -25,7 +25,7 @@ MonoBehaviour:
     Text: You named his sadness. That made him feel heard.
     Clip: {fileID: 8300000, guid: 2ad13543666611842abf85b1360cbf5d, type: 3}
   - Key: s1_item1_better
-    Text: I can see how heartbreaking it is to miss her birthday.
+    Text: I can see how hard it is for you to lie here today.
     Clip: {fileID: 8300000, guid: 3f8902704c3bf8341b453ac25cbdea27, type: 3}
   - Key: s1_item2_score0
     Text: You promised something that isn't yours to promise, like going home early.
@@ -68,17 +68,17 @@ MonoBehaviour:
     Text: Shall I help you sit up a little, and we get you something to drink?
     Clip: {fileID: 8300000, guid: 1b2cbc9cf5687584c80dd9148d12710d, type: 3}
   - Key: s1_item5_score0
-    Text: You didn't offer anything for what he's missing. Think of a video call
-      with his granddaughter.
+    Text: You didn't offer anything for what worried him most today. Ask what matters
+      to him and look for a way to help.
     Clip: {fileID: 8300000, guid: 42befcbcb06a1604980ac73eb49fcd20, type: 3}
   - Key: s1_item5_score1
-    Text: You offered support, but nothing that connects him to the birthday.
+    Text: You offered support, but nothing concrete for what worried him most.
     Clip: {fileID: 8300000, guid: f3a5a75423172644fa44882d7a427918, type: 3}
   - Key: s1_item5_score2
-    Text: You suggested something positive, like a video call with his granddaughter.
+    Text: You offered something positive for what worried him most.
     Clip: {fileID: 8300000, guid: 7e161b652e8134d4786063e46cd5b940, type: 3}
   - Key: s1_item5_better
-    Text: We could set up a video call so you can see her on her birthday.
+    Text: Is there something I can arrange for you today, so you worry a little less?
     Clip: {fileID: 8300000, guid: fa185dee662378341b2d10a7e606d0d5, type: 3}
   - Key: s1_item6_score0
     Text: You left him alone without a plan. That makes him feel even more isolated.
@@ -132,6 +132,7 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: a6c8b607ae0b69a429939097e405e999, type: 3}
   - Key: s1_critical_false_discharge_promise
     Text: You promised him he could go home early. Only the doctor decides that,
-      and with a leg infection it isn't safe. Show that you understand, and offer
-      something he can do, like sitting up or a video call with his granddaughter.
+      and with an infection around his knee replacement it isn't safe. Show that
+      you understand, and offer something he can do, like sitting up or help with
+      what worries him.
     Clip: {fileID: 8300000, guid: 8eb45ad5b3a4cf243a14cc4c16daf16e, type: 3}

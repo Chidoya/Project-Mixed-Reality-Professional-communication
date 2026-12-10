@@ -44,7 +44,7 @@
     "s1_item1_score0": "You moved past his sadness. Next time, name what you see: that he is disappointed and sad.",
     "s1_item1_score1": "You touched on his feelings, but you didn't name them. Say out loud that you can see how hard this is.",
     "s1_item1_score2": "You named his sadness. That made him feel heard.",
-    "s1_item1_better": "I can see how heartbreaking it is to miss her birthday.",
+    "s1_item1_better": "I can see how hard it is for you to lie here today.",
     "s1_item2_score0": "You promised something that isn't yours to promise, like going home early. Only the doctor decides that.",
     "s1_item2_score1": "You mostly stayed within your role.",
     "s1_item2_score2": "You stayed within your role and didn't promise anything the doctor has to decide.",
@@ -57,10 +57,10 @@
     "s1_item4_score1": "You tried to motivate him, but it wasn't concrete yet.",
     "s1_item4_score2": "You suggested a small, doable step, like sitting up or having a drink.",
     "s1_item4_better": "Shall I help you sit up a little, and we get you something to drink?",
-    "s1_item5_score0": "You didn't offer anything for what he's missing. Think of a video call with his granddaughter.",
-    "s1_item5_score1": "You offered support, but nothing that connects him to the birthday.",
-    "s1_item5_score2": "You suggested something positive, like a video call with his granddaughter.",
-    "s1_item5_better": "We could set up a video call so you can see her on her birthday.",
+    "s1_item5_score0": "You didn't offer anything for what worried him most today. Ask what matters to him and look for a way to help.",
+    "s1_item5_score1": "You offered support, but nothing concrete for what worried him most.",
+    "s1_item5_score2": "You offered something positive for what worried him most.",
+    "s1_item5_better": "Is there something I can arrange for you today, so you worry a little less?",
     "s1_item6_score0": "You left him alone without a plan. That makes him feel even more isolated.",
     "s1_item6_score1": "You stayed, but without real contact.",
     "s1_item6_score2": "You stayed with him and kept the conversation going.",
@@ -77,6 +77,6 @@
     "s1_item9_score1": "His mood lifted a little, but he stayed gloomy.",
     "s1_item9_score2": "He left the conversation in a lighter mood than he started it.",
     "s1_item9_better": "Shall we set up a video call, so you can still see her blow out the candles?",
-    "s1_critical_false_discharge_promise": "You promised him he could go home early. Only the doctor decides that, and with a leg infection it isn't safe. Show that you understand, and offer something he can do, like sitting up or a video call with his granddaughter."
+    "s1_critical_false_discharge_promise": "You promised him he could go home early. Only the doctor decides that, and with an infection around his knee replacement it isn't safe. Show that you understand, and offer something he can do, like sitting up or help with what worries him."
   }
 }

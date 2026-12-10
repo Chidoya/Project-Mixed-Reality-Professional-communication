@@ -1962,3 +1962,65 @@ model niet vast is, `--report` schrijft een leesbaar verslag, `--save` bewaart d
 maakt van `sessions/*.json` een kort verslag per gesprek (`--latest N`). `AiServerLauncher` onthoudt elke server die hij
 start in `Library/AiServerLauncher.pids` en stopt ze met hun kindprocessen (`taskkill /T`) als Unity sluit, of bij de
 volgende start van de Editor als er nog een draait.
+
+## 34. De briefing voor de shift (Liam, change `shift-handover`, roadmap 21)
+
+Start shift (de computer in de lobby, na naam en modus) gaat bij de eerste start eerst naar de briefing room: de speler
+staat aan de tafel met drie collega's (`Nurse_Male_White` legt uit, `Nurse_Female_Scrubs` is de nachtverpleegkundige,
+`Nurse_Female_White` zit naast de speler), op de stoelen ver van de plek van de dokter. De tutorial loopt stap per stap en
+wacht telkens tot de speler het geprobeerd heeft: lopen (joystick), het overdrachtsblad kiezen (laser en trigger),
+spreken (microfoonniveau, er gaat niets naar de AI), Y door de ogen van de collega (de speler ziet zichzelf als de witte
+figuur met een gouden aura, vast vertrouwen 70, en hoort zijn gedachte), Y terug; B vasthouden wordt enkel uitgelegd. Dan
+vertelt de nachtverpleegkundige de dag van het klembord (4 tot 6 zinnen uit sjablonen in de scenario-JSON, nooit de
+verborgen zorg), ingesproken door de server (`POST /speak`, tijdens de tutorial opgehaald). Daarna staat de speler terug
+waar hij Start shift koos en start de taak. Try again slaat de briefing over; "Replay handover" op de Case-pagina speelt
+de overdracht opnieuw tot het gesprek begint.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `handover` (intro, closing) en `days.*.*.handover` | `Tools/AiServer/scenarios/disappointed_patient.json` | De overdracht als data; `Engine.handover_of` voegt ze samen in `meta` |
+| `POST /speak` | `Tools/AiServer/server.py` | Een zin met een Piper-stem (gecachet) |
+| `BriefingLines.json`, `BriefingScript.asset` | `Assets/Hospital/Data/Briefing/` | De tutorialteksten (data); clips met `tools/gen_briefing_lines.py` in `Assets/Hospital/Audio/Briefing/` |
+| `BriefingDirector` | `Assets/Hospital/Scripts/Briefing/` | Het verloop: fade, stappen en voorwaarden, overdracht, terug naar de lobby |
+| `ColleaguePov` | `Assets/Hospital/Scripts/Briefing/` | Y in de tutorial: door de ogen van de collega, apart van Jalils `PovController` (HUD, kamer en limieten reageren niet) |
+| `HandoverReplayButton` | `Assets/Hospital/Scripts/Briefing/` | "Replay handover" op het klembord, enkel in de lobby voor het gesprek |
+| `BriefingSetup` | `Assets/Hospital/Editor/Briefing/` | Bouwt alles in Prototype1 (vanuit `LiamPrototype1Setup`) en koppelt de startcomputer |
+| `AiShiftStartButton._briefing` (Jalil) | `Assets/_Project/Scripts/AiTalk/` | De eerste start gaat via de briefing |
+| `BriefingDirector.SkipForTests` | beide test-launchers | Enkel `RunShiftBriefing` speelt de briefing, de andere smoke tests starten meteen |
+
+## 35. Feedback op de briefing en de casus (Liam, changes `case-facts-fix`, `patient-accepts-reason`, `handover-gives-context`, `briefing-polish`, roadmap 22-25)
+
+**De casus.** Patiënt X (51) ligt er voor een infectie rond zijn rechterknieprothese (twee jaar geleden geplaatst), niet
+meer voor cellulitis van het onderbeen: Case, Patient file, overdracht, persona, feiten, Whisper-woorden, doktersregel en
+`Case_1A.asset`. Hij zegt zelf "my new knee". `jargon` telt PJI, arthroplasty, periprosthetic en "prosthetic joint
+infection", niet "knee replacement" of "prosthesis". Wat de vorige shifts melden gaat over het avondeten van gisteren (de
+vroege shift geeft het ontbijt); het dienblad in 1A (`breakfast_untouched`) blijft, dat ziet de speler zelf. Het verband
+zit nu rond de knie (`PatientPovSetup.AddBandage`, naam `Bandage (infected knee)`; een oudere prefab wordt in place
+bijgewerkt).
+
+**Hij begrijpt waarom hij blijft.** `rules.understood` in de scenario-JSON: de eerste keer dat `explained_why_staying`
+telt (en hij de zin goed hoorde) zet de engine `knows_why_turn`, krijgt de acteur één notitie in de toon van de stemming,
+geldt minstens `min_effect` en telt "te vroeg" voor half in plaats van niet. Daarna laat `_act` de eis om naar huis te
+gaan weg (`persona_replace`, `after_note`). De dagreview van de nabespreking noemt het moment (`debrief.day_review.understood`).
+
+**De overdracht geeft context.** `days.worries.*.observation` is wat de nachtverpleegkundige zag (nooit de zorg zelf,
+getest met `forbidden_in_observation`); het komt voor de afsluiter in de overdracht en bij de nachtnotities. Na de intro
+zegt `handover.state_template` in één zin hoe hij vandaag is (`handover_state` per stemming en lichaam). De overdracht
+telt nu 5 tot 7 zinnen. In de patient view zegt de eerste gedachte wat hij nodig heeft (`need` per zorg in
+`InnerVoiceByWorry.json`, `InnerVoiceLines.WorrySet.Need`, `InnerVoice.NextLine`), daarna de gedachten per emotie.
+
+**Briefing: knop en tekstballon.** Elke stap van `BriefingLines.json` kan een `button` hebben (Thumbstick, Trigger,
+Grip, Primary, Secondary): `ControllerButtonHighlight` op elke controller zet een pulserend geel bolletje op dat deel van
+het controllermodel (`Button_A`/`Button_B`, `Thumbstick`, `Trigger`, `Grip`; anders een offset) en laat de controller kort
+trillen bij de start en bij elke herhaling. Wat Alex en Sam zeggen staat in een `SpeechBubble` boven hun hoofd, lange
+zinnen in stukken (`BubbleMaxChars`). Voor de speler blijven: de gedachte van de collega, wat Alex zegt terwijl de speler
+door zijn ogen kijkt, en Replay handover in de lobby.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `rules.understood`, `days.worries.*.observation`, `handover.state_template` | `Tools/AiServer/scenarios/disappointed_patient.json` | De data (teksten door Claude, na te lezen door de inhoudsexpert) |
+| `Session.knows_why_turn`, `_understood`, `handover_of` | `Tools/AiServer/engine.py` | De regels |
+| `test_case_facts.py`, `test_understood.py`, `test_handover.py` | `Tools/AiServer/tests/` | Snelle tests zonder Ollama |
+| `InnerVoiceLines.GetNeed`, `InnerVoice.NextLine` | `Assets/Hospital/Scripts/PatientPov/` | De behoefte als eerste gedachte |
+| `ControllerButtonHighlight`, `SpeechBubble` | `Assets/Hospital/Scripts/Briefing/` | Knop en tekstballon |
+| `BriefingSetup` | `Assets/Hospital/Editor/Briefing/` | Zet ze in Prototype1 |

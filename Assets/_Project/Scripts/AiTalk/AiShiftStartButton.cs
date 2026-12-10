@@ -22,6 +22,9 @@ namespace ProCommVR.AiTalk
         [Tooltip("nurse-name-entry (Liam): the shift only starts after the student typed a name on the clipboard. Off in scenes without the name screen.")]
         [SerializeField] private bool _requireNurseName;
         [SerializeField] private string _enterNameText = "Enter your name first\n<size=60%>on your clipboard</size>";
+        [Tooltip("shift-handover (Liam): the briefing room (tutorial and handover) before the first start. Empty: the shift starts at once.")]
+        [SerializeField] private ProCommVR.Hospital.Briefing.BriefingDirector _briefing;
+        [SerializeField] private string _briefingText = "Briefing...\n<size=60%>in the briefing room</size>";
         [SerializeField] private Color _idleColor = new Color(0.12f, 0.12f, 0.14f);
         [SerializeField] private Color _hoverColor = new Color(0.1f, 0.45f, 0.9f);
 
@@ -84,6 +87,20 @@ namespace ProCommVR.AiTalk
                 SetLabel(_enterNameText, _idleColor);
                 return;
             }
+            if (_briefing != null && _briefing.ShouldRun)
+            {
+                // shift-handover: first the briefing room, the task starts back in the lobby.
+                if (_briefing.IsRunning)
+                    return;
+                SetLabel(_briefingText, _idleColor);
+                _briefing.Run(StartNow);
+                return;
+            }
+            StartNow();
+        }
+
+        private void StartNow()
+        {
             _shift.StartShift();
             if (_shift.Stage != AiShift.ShiftStage.Lobby)
                 SetLabel(_runningText, _idleColor);
@@ -91,13 +108,13 @@ namespace ProCommVR.AiTalk
 
         private void OnHoverEntered(HoverEnterEventArgs args)
         {
-            if (_shift != null && _shift.Stage == AiShift.ShiftStage.Lobby)
+            if (_shift != null && _shift.Stage == AiShift.ShiftStage.Lobby && !(_briefing != null && _briefing.IsRunning))
                 SetLabel(_startText, _hoverColor);
         }
 
         private void OnHoverExited(HoverExitEventArgs args)
         {
-            if (_shift != null && _shift.Stage == AiShift.ShiftStage.Lobby)
+            if (_shift != null && _shift.Stage == AiShift.ShiftStage.Lobby && !(_briefing != null && _briefing.IsRunning))
                 SetLabel(_startText, _idleColor);
         }
 

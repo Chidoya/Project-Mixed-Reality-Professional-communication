@@ -1,0 +1,169 @@
+using System.Collections;
+using System.Linq;
+using ProCommVR.AiTalk;
+using ProCommVR.Emotions;
+using ProCommVR.Hospital.AiTalk;
+using ProCommVR.Hospital.Briefing;
+using ProCommVR.Player;
+using Unity.XR.CoreUtils;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace ProCommVR.Editor.Testing
+{
+    /// <summary>
+    /// shift-handover: the briefing room in Prototype1, through Liam's debrief launcher. Batchmode, without -quit:
+    ///   -executeMethod ProCommVR.Editor.Testing.PlayModeSmokeTest.RunShiftBriefing
+    /// Start shift leads to the briefing table; the tutorial waits for each control (walk, the sheet, speaking, Y into the
+    /// colleague's eyes with the white figure and the demo aura, Y back) without sending a turn; the night nurse tells the
+    /// day of the clipboard (spoken by the AI server); back in the lobby the task is In progress; the handover can be
+    /// replayed until the conversation starts. Needs the AI server for the day and the voice (it starts with Play).
+    /// </summary>
+    public static partial class PlayModeSmokeTest
+    {
+        [MenuItem("ProCommVR/Tests/Briefing: tutorial and handover before the shift (Prototype1, needs the AI server)")]
+        public static void RunShiftBriefing() => LaunchDebrief("briefing", Prototype1SceneBuilder.ScenePath);
+
+        private static IEnumerator ShiftBriefingTest()
+        {
+            var director = Object.FindAnyObjectByType<BriefingDirector>();
+            var start = Object.FindAnyObjectByType<AiShiftStartButton>();
+            var shift = Object.FindAnyObjectByType<AiShift>();
+            var npc = Object.FindAnyObjectByType<AiNpc>();
+            var briefing = Object.FindAnyObjectByType<ScenarioBriefing>();
+            var origin = Object.FindAnyObjectByType<XROrigin>();
+            var reputation = Object.FindAnyObjectByType<PatientReputation>();
+            var avatar = Object.FindAnyObjectByType<PlayerAvatar>(FindObjectsInactive.Include);
+            Check(director && start && shift && npc && briefing && origin && reputation, "Prototype1 has the briefing, the start computer, the shift and the rig");
+            if (Errors.Count > 0)
+                yield break;
+            var pov = director.Pov;
+            var head = origin.Camera.transform;
+            Check(director.Script != null && director.Script.Steps.Count >= 6 && director.Script.Steps.All(s => s.Say.Clip != null),
+                $"the tutorial has its steps with voice clips ({director.Script?.Steps.Count} steps)");
+            Check(!BriefingDirector.SkipForTests && director.ShouldRun, "the briefing will run on the first start");
+
+            foreach (var step in WaitFor(() => briefing.IsLoaded, 240f))
+                yield return step;
+            Check(briefing.IsLoaded && briefing.Meta.handover != null && briefing.Meta.handover.Present,
+                $"the lobby meta has the night nurse's handover ({briefing.Meta?.handover?.lines?.Length} lines)");
+            var day = PatientDayState.Get(npc.ScenarioId);
+
+            Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular);
+            NurseName.Set("Tester");
+            var lobby = origin.transform.position;
+            start.Press();
+            foreach (var step in WaitFor(() => director.Stage == BriefingDirector.BriefingStage.Tutorial && director.CurrentStepId == "move"
+                                               && director.IsWaiting, 60f))
+                yield return step;
+            var flat = new Vector3(head.position.x - director.Seat.position.x, 0f, head.position.z - director.Seat.position.z);
+            Check(flat.magnitude < 0.3f, $"Start shift: the player stands at the briefing table ({flat.magnitude:0.00} m from the spot)");
+            Check(shift.Stage == AiShift.ShiftStage.Lobby && shift.Task(0).Status == AiShift.TaskStatus.Waiting,
+                "the task does not start before the briefing is over");
+            Check(start.LabelText.StartsWith("Briefing"), $"the computer says the briefing runs ('{start.LabelText.Split('\n')[0]}')");
+            // briefing-polish: the button lights up on the controller
+            var left = director.LeftHighlight;
+            var right = director.RightHighlight;
+            Check(left != null && left.IsLit && left.Current == ControllerButtonHighlight.Button.Thumbstick && left.PulseCount > 0,
+                $"walk step: the left joystick lights up and vibrates (on the model: {left?.OnModelPart})");
+            Screenshot("briefing-table");
+
+            // walk
+            yield return 1f;
+            Check(director.CurrentStepId == "move", "the tutorial waits until the player walks");
+            origin.transform.position -= director.Seat.forward * 0.8f; // a step back from the table
+            foreach (var step in WaitFor(() => director.CurrentStepId == "select" && director.IsWaiting, 40f))
+                yield return step;
+            // the sheet
+            yield return 1f;
+            Check(!left.IsLit && right != null && right.IsLit && right.Current == ControllerButtonHighlight.Button.Trigger,
+                "select step: the joystick is off, the right trigger lights up");
+            Check(director.TutorBubble != null && director.SubtitleText == "", "the tutor's lines are above his head, not in front");
+            Check(director.CurrentStepId == "select", "the tutorial waits until the sheet is selected");
+            director.SelectSheet();
+            foreach (var step in WaitFor(() => director.CurrentStepId == "talk" && director.IsWaiting, 40f))
+                yield return step;
+            Check(!left.IsLit && !right.IsLit, "talk step: no button lights up");
+            // speaking: no conversation turn
+            director.NotifySpoke();
+            foreach (var step in WaitFor(() => director.CurrentStepId == "pov_in" && director.IsWaiting, 40f))
+                yield return step;
+            Check(npc.ConversationSeconds <= 0f && npc.LastTurn == null, "speaking in the tutorial sends no turn to the patient");
+
+            // Y: through the colleague's eyes
+            Check(pov.Armed, "Y works in the Y step");
+            Check(left.IsLit && left.Current == ControllerButtonHighlight.Button.Secondary, "Y step: the Y button lights up on the left controller");
+            var trustBefore = reputation.Value;
+            pov.Toggle();
+            foreach (var step in WaitFor(() => pov.IsInside && !pov.IsBusy, 10f))
+                yield return step;
+            var colleagueHead = pov.Colleague.GetBoneTransform(HumanBodyBones.Head).position;
+            Check(Vector3.Distance(head.position, colleagueHead) < 0.35f,
+                $"Y: the camera is at the colleague's eyes ({Vector3.Distance(head.position, colleagueHead):0.00} m from his head)");
+            Check(avatar != null && avatar.IsVisible, "the player sees themself as the white figure");
+            Check(Mathf.Approximately(reputation.Value, director.Script.DemoTrust), $"the aura shows the demo trust ({reputation.Value})");
+            var toAvatar = avatar.transform.position - head.position;
+            toAvatar.y = 0f;
+            var forward = head.forward;
+            forward.y = 0f;
+            Check(Vector3.Angle(forward, toAvatar) < 35f, $"the colleague looks at the player ({Vector3.Angle(forward, toAvatar):0} deg)");
+            yield return 0.3f; // the director turns the light off the frame after the step is met
+            Check(!left.IsLit, "inside his eyes the Y light is off");
+            var thought = director.Script.ColleagueThought.Text;
+            foreach (var step in WaitFor(() => director.SubtitleText.Contains(thought), 10f))
+                yield return step;
+            Check(director.SubtitleText.Contains(thought), "the colleague's thought stays in front of the player");
+            yield return 1f;
+            Screenshot("briefing-colleague-view");
+            foreach (var step in WaitFor(() => director.CurrentStepId == "pov_out" && director.IsWaiting, 60f))
+                yield return step;
+            pov.Toggle();
+            foreach (var step in WaitFor(() => !pov.IsInside && !pov.IsBusy, 10f))
+                yield return step;
+            Check(!avatar.IsVisible && Mathf.Approximately(reputation.Value, trustBefore),
+                $"Y back: own eyes, the trust is back ({reputation.Value} = {trustBefore})");
+
+            // the handover
+            foreach (var step in WaitFor(() => director.Stage == BriefingDirector.BriefingStage.Handover, 60f))
+                yield return step;
+            Check(!pov.Armed && !pov.Toggle(), "after the tutorial Y does nothing in the briefing room");
+            var lines = director.HandoverLines.ToList();
+            Check(lines.Count >= 5 && lines.Count <= 7, $"the night nurse has 5 to 7 lines ({lines.Count})");
+            // handover-gives-context: one observation of the worry (a name may be heard), never the worry itself
+            var worryWords = new[] { "dementia", "dog", "birthday", "granddaughter", "lost his leg", "lose his leg" };
+            Check(!lines.Any(l => worryWords.Any(w => l.Contains(w))), "the handover does not tell the hidden worry");
+            Check(lines.Count > 1 && lines[1].StartsWith("So, how is he today?"), $"the second line says how he is today ('{(lines.Count > 1 ? lines[1] : "")}')");
+            var observation = lines.Count > 1 ? lines[lines.Count - 2] : "";
+            Check(observation.StartsWith("He "), $"the line before the closing is the night nurse's observation ('{observation}')");
+            var firstPart = BriefingDirector.SplitForBubble(lines.FirstOrDefault() ?? "~", director.Script.BubbleMaxChars).First();
+            var nurseBubble = director.NurseBubble;
+            foreach (var step in WaitFor(() => nurseBubble != null && nurseBubble.Text.Contains(firstPart), 40f))
+                yield return step;
+            Check(nurseBubble != null && nurseBubble.Text.Contains(firstPart) && director.SubtitleText == "",
+                $"the night nurse's first line is above her head, the panel in front is empty ('{nurseBubble?.Text}')");
+            Check(nurseBubble != null && Vector3.Distance(nurseBubble.transform.position, nurseBubble.Head.position) < 0.6f
+                  && nurseBubble.transform.position.y > nurseBubble.Head.position.y,
+                "the bubble floats just above her head");
+            Check(director.HandoverClipCount == lines.Count, $"every handover line was spoken by the server ({director.HandoverClipCount}/{lines.Count})");
+            Screenshot("briefing-handover");
+
+            foreach (var step in WaitFor(() => director.Stage == BriefingDirector.BriefingStage.Done, 120f))
+                yield return step;
+            yield return 1f;
+            var back = origin.transform.position - lobby;
+            Check(back.magnitude < 0.05f, $"after the handover the player is back in the lobby ({back.magnitude:0.00} m)");
+            Check(shift.Stage == AiShift.ShiftStage.Running && shift.Task(0).Status == AiShift.TaskStatus.InProgress,
+                "the task is In progress after the briefing");
+            Check(director.Played && !director.ShouldRun, "the briefing is played once per run (Try again skips it)");
+            Check(PatientDayState.Get(npc.ScenarioId)?.id == day?.id, "the handover told the same day as the clipboard");
+
+            // replay in the lobby, until the conversation starts
+            Check(director.CanReplay, "Replay handover is offered in the lobby");
+            director.ReplayHandover();
+            yield return 0.5f;
+            Check(director.IsReplaying && director.SubtitleText.Length > 0, "the replay plays the handover with subtitles");
+            Screenshot("briefing-replay");
+        }
+    }
+}

@@ -94,6 +94,7 @@ namespace ProCommVR.Editor.Testing
             SessionState.EraseString(DebriefKey);
             EditorApplication.playModeStateChanged -= OnDebriefPlayMode;
             Log($"Running debrief test '{test}' in Play mode.");
+            ProCommVR.Hospital.Briefing.BriefingDirector.SkipForTests = test != "briefing"; // shift-handover
             Application.logMessageReceived += OnLog;
             _deadline = EditorApplication.timeSinceStartup + DebriefTimeout;
             _screenshotFolder = ReadArgument("-smokeTestScreenshots");
@@ -108,6 +109,7 @@ namespace ProCommVR.Editor.Testing
                 "day" => PatientDayLiveTest(),
                 "bedside" => BedsideActionsTest(),
                 "bedside-live" => BedsideActionsLiveTest(),
+                "briefing" => ShiftBriefingTest(),
                 _ => Fail($"Unknown debrief test '{test}'."),
             };
             EditorApplication.update += Tick;
@@ -517,10 +519,10 @@ namespace ProCommVR.Editor.Testing
             var lowest = ProCommVR.Hospital.LyingPoseFit.MinVertexY(npc.gameObject);
             Check(head.y > hips.y && head.y - hips.y < 0.25f, $"he lies straight, head a little up (head {head.y - hips.y:+0.00;-0.00} m vs hips)");
             Check(lowest > mattressTop - 0.03f, $"no part of him is inside the mattress (lowest {lowest - mattressTop:+0.000;-0.000} m)");
-            var bandage = npc.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Bandage (infected leg)");
+            var bandage = npc.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Bandage (infected knee)");
             Check(bandage != null && bandage.GetComponentInChildren<MeshFilter>()?.sharedMesh?.name == "BandageTube_Fitted"
                   && bandage.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Blood stain"),
-                "the bandage is fitted around his shin and has a blood stain");
+                "the bandage is fitted around his knee and has a blood stain");
             // patient-view-follows-day: no birthday card, photo, balloon or party clock in room 1A (they hinted at one worry)
             Check(Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.StoryProps>() == null
                   && Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.BirthdayCard>() == null
@@ -534,6 +536,22 @@ namespace ProCommVR.Editor.Testing
             Check(thoughtLines != null && thoughtLines.Worries.Count == 4
                   && thoughtLines.Get(Emotion.Fear, "losing_leg").Text.Contains("leg") && thoughtLines.Get(Emotion.Fear, "losing_leg").Clip != null,
                 $"the inner voice has thoughts per worry of the day ({thoughtLines?.Worries.Count})");
+            // handover-gives-context: per worry what he needs, played first in the patient view
+            Check(thoughtLines != null && new[] { "birthday", "dog", "wife_dementia", "losing_leg" }
+                      .All(w => thoughtLines.GetNeed(w) != null && thoughtLines.GetNeed(w).Clip != null),
+                "every worry has a 'need' thought with a clip");
+            if (thoughts != null && thoughtLines != null)
+            {
+                var before = PatientDayState.Get(npc.ScenarioId);
+                PatientDayState.Set(npc.ScenarioId, new AiDay { id = "sad+fine+wife_dementia+baker+lying", mood = "sad", room_clues = new string[0] });
+                var first = thoughts.NextLine(Emotion.Sadness);
+                Check(first != null && first.Text == "Someone has to call Anna. She doesn't know where I am.",
+                    $"wife day: the first thought in the patient view says what he needs ('{first?.Text}')");
+                if (before != null)
+                    PatientDayState.Set(npc.ScenarioId, before);
+                else
+                    PatientDayState.Reset();
+            }
 
             // varied-patient-day: the clues of the day in his room (as the AI server sends them per mood)
             var clues = Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.PatientDayClues>();
