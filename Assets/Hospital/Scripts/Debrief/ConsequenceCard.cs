@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using ProCommVR.Hospital.AiTalk;
 using TMPro;
 using UnityEngine;
 
@@ -26,11 +28,17 @@ namespace ProCommVR.Hospital.Debrief
         public DebriefOutcome ShownOutcome { get; private set; }
         public int Shown { get; private set; }
         public string Caption => _caption != null ? _caption.text : "";
+        /// <summary>debrief-per-day: the day review shown under the caption ("" = none).</summary>
+        public string ReviewText { get; private set; } = "";
 
         /// <summary>Shows the card for the outcome on the board (position = middle of the board front, forward = out).</summary>
+        /// <param name="day">debrief-per-day: the card of the day's worry (title, captions; without a picture when the
+        /// script's pictures, of the birthday party, do not fit). Null: the script's card.</param>
+        /// <param name="review">debrief-per-day: what happened on this day, in small text under the caption.</param>
         public IEnumerator Show(DebriefOutcome outcome, DebriefScript script, Transform board, DoctorSpeaker doctor,
-            TMP_FontAsset font)
+            TMP_FontAsset font, AiConsequence day = null, IReadOnlyList<string> review = null)
         {
+            var usePicture = day == null || day.picture;
             Hide();
             ShownOutcome = outcome;
             Shown++;
@@ -48,20 +56,41 @@ namespace ProCommVR.Hospital.Debrief
                 DebriefOutcome.Critical => script.CriticalImage,
                 _ => script.MixedImage,
             };
-            Quad(_card.transform, "Picture", new Vector3(0f, -0.04f, 0f), new Vector2(_size.x, _size.y - 0.1f), texture, Color.white);
+            if (usePicture)
+                Quad(_card.transform, "Picture", new Vector3(0f, -0.04f, 0f), new Vector2(_size.x, _size.y - 0.1f), texture, Color.white);
+            else
+                Quad(_card.transform, "Picture", new Vector3(0f, -0.04f, 0f), new Vector2(_size.x, _size.y - 0.1f), null,
+                    new Color(0.86f, 0.84f, 0.8f));
 
-            var title = Label(_card.transform, script.ConsequenceTitle, 0.75f, new Vector3(0f, _size.y / 2f + 0.02f, -0.004f), font);
+            var title = Label(_card.transform, day != null && !string.IsNullOrEmpty(day.title) ? day.title : script.ConsequenceTitle, 0.75f, new Vector3(0f, _size.y / 2f + 0.02f, -0.004f), font);
             title.fontStyle = FontStyles.Bold;
-            _caption = Label(_card.transform, outcome switch
+            var caption = day != null
+                ? outcome switch { DebriefOutcome.Good => day.good, DebriefOutcome.Critical => day.critical, _ => day.mixed }
+                : outcome switch
+                {
+                    DebriefOutcome.Good => script.GoodCaption,
+                    DebriefOutcome.Critical => script.CriticalCaption,
+                    _ => script.MixedCaption,
+                };
+            // Without a picture the caption is the card: big, in the middle.
+            _caption = usePicture
+                ? Label(_card.transform, caption, 0.45f, new Vector3(0f, -_size.y / 2f - 0.02f, -0.004f), font)
+                : Label(_card.transform, caption, 0.6f, new Vector3(0f, 0.04f, -0.004f), font);
+            if (review != null && review.Count > 0)
             {
-                DebriefOutcome.Good => script.GoodCaption,
-                DebriefOutcome.Critical => script.CriticalCaption,
-                _ => script.MixedCaption,
-            }, 0.45f, new Vector3(0f, -_size.y / 2f - 0.02f, -0.004f), font);
+                ReviewText = string.Join(" ", review);
+                var lines = Label(_card.transform, ReviewText, 0.3f,
+                    new Vector3(0f, usePicture ? -_size.y / 2f - 0.25f : -0.2f, -0.004f), font);
+                lines.rectTransform.sizeDelta = new Vector2(_size.x * 1.0f, 0.3f);
+                lines.textWrappingMode = TextWrappingModes.Normal;
+                lines.alignment = TextAlignmentOptions.Top;
+            }
+            else
+                ReviewText = "";
 
             var elapsed = 0f;
             var max = script.ConsequenceSeconds;
-            if (outcome == DebriefOutcome.Good && script.GranddaughterClip != null)
+            if (outcome == DebriefOutcome.Good && usePicture && script.GranddaughterClip != null)
             {
                 _voice = _card.AddComponent<AudioSource>();
                 _voice.spatialBlend = 0.5f;
@@ -69,7 +98,8 @@ namespace ProCommVR.Hospital.Debrief
                 _voice.clip = script.GranddaughterClip;
                 _voice.Play();
             }
-            if (outcome == DebriefOutcome.Critical && doctor != null)
+            // The doctor's line is about the party: only on the birthday card.
+            if (outcome == DebriefOutcome.Critical && usePicture && doctor != null)
             {
                 var routine = doctor.Say(script.Line("consequence_critical"));
                 while (routine.MoveNext() && elapsed < max)

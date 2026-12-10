@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProCommVR.Hospital.AiTalk;
 using ProCommVR.Hospital.PatientPov;
 using TMPro;
@@ -105,12 +106,77 @@ namespace ProCommVR.Hospital.BedsideActions.Editor
             var sitUp = button.AddComponent<SitUpAction>();
             sitUp.Configure(npc, npc.transform, sitSpot, label);
 
+            // ---- patient-interrupts: his glasses on the nightstand (he may ask for them) ----
+            HandOverItem glasses = null;
+            var nightstand = room.Find("Furniture/Nightstand");
+            if (nightstand != null)
+            {
+                var stand = ProCommVR.Editor.Scenario01SceneBuilder.TightBounds(nightstand.gameObject);
+                var frameMaterial = PatientDayCluesSetup.MaterialOf("GlassesFrame", new Color(0.12f, 0.1f, 0.09f), 0.5f);
+                var lens = PatientDayCluesSetup.MaterialOf("GlassesLens", new Color(0.75f, 0.85f, 0.9f), 0.95f);
+                var frame = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                frame.name = "Glasses (hand them over when he asks)";
+                frame.transform.SetParent(root.transform, false);
+                frame.transform.position = new Vector3(stand.center.x - stand.extents.x * 0.35f, stand.max.y + 0.012f, stand.center.z);
+                frame.transform.rotation = Quaternion.LookRotation(forward);
+                frame.transform.localScale = new Vector3(0.13f, 0.012f, 0.012f);
+                frame.GetComponent<Renderer>().sharedMaterial = frameMaterial;
+                foreach (var x in new[] { -0.27f, 0.27f })
+                    PatientDayCluesSetup.Cylinder("Lens", frame.transform, new Vector3(x, 0f, -1.2f), new Vector3(0.38f, 0.1f, 3.6f), lens)
+                        .localRotation = Quaternion.Euler(90f, 0f, 0f);
+                var glassesBody = frame.AddComponent<Rigidbody>();
+                glassesBody.isKinematic = true;
+                glassesBody.useGravity = false;
+                var glassesGrab = frame.AddComponent<XRGrabInteractable>();
+                glassesGrab.movementType = XRBaseInteractable.MovementType.Kinematic;
+                glassesGrab.throwOnDetach = false;
+                glassesGrab.enabled = false;
+                var glassesHint = PatientDayCluesSetup.Cylinder("Hint (he asked for them)", root.transform,
+                    new Vector3(frame.transform.position.x, stand.max.y + 0.003f, frame.transform.position.z),
+                    new Vector3(0.18f, 0.004f, 0.18f), PatientDayCluesSetup.EmissiveOf("CupHint", new Color(0.5f, 0.85f, 1f), 1.5f)).gameObject;
+                glassesHint.transform.SetParent(root.transform, true);
+                glassesHint.SetActive(false);
+                glasses = frame.AddComponent<HandOverItem>();
+                glasses.Configure(hand, glassesHint, null, new Vector3(0f, 0.05f, 0.05f));
+            }
+            else
+                Debug.LogWarning($"{LogPrefix}{room.name} has no Furniture/Nightstand: no glasses.");
+
+            // ---- patient-interrupts: a tablet on the cart's shelf for a video call (video_call) ----
+            var tablet = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            tablet.name = "Tablet (video call, grab when he said yes)";
+            tablet.transform.SetParent(cart, false);
+            tablet.transform.localPosition = new Vector3(0.05f, top + 0.022f, 0.12f);
+            tablet.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            tablet.transform.localScale = new Vector3(0.24f, 0.17f, 0.01f);
+            tablet.GetComponent<Renderer>().sharedMaterial = PatientDayCluesSetup.MaterialOf("TabletBody", new Color(0.1f, 0.1f, 0.12f), 0.6f);
+            var screenOn = PatientDayCluesSetup.Part("Screen (video call)", tablet.transform, new Vector3(0f, 0f, -0.6f),
+                new Vector3(0.92f, 0.88f, 0.2f), PatientDayCluesSetup.EmissiveOf("TabletCall", new Color(0.95f, 0.8f, 0.55f), 1.3f)).gameObject;
+            screenOn.SetActive(false);
+            var tabletBody = tablet.AddComponent<Rigidbody>();
+            tabletBody.isKinematic = true;
+            tabletBody.useGravity = false;
+            var tabletGrab = tablet.AddComponent<XRGrabInteractable>();
+            tabletGrab.movementType = XRBaseInteractable.MovementType.Kinematic;
+            tabletGrab.throwOnDetach = false;
+            tabletGrab.enabled = false;
+            var tabletHint = PatientDayCluesSetup.Cylinder("Hint (video call)", cart, new Vector3(0.05f, top + 0.017f, 0.12f),
+                new Vector3(0.3f, 0.004f, 0.3f), PatientDayCluesSetup.EmissiveOf("CupHint", new Color(0.5f, 0.85f, 1f), 1.5f)).gameObject;
+            tabletHint.SetActive(false);
+            var tabletItem = tablet.AddComponent<HandOverItem>();
+            // In his hand: upright, the screen toward his face.
+            tabletItem.Configure(hand, tabletHint, screenOn, new Vector3(0f, 0.1f, 0.12f), new Vector3(0f, 180f, 0f));
+
             var actions = root.AddComponent<BedsideActions>();
-            actions.Configure(npc, new[]
+            var bindings = new List<BedsideActions.Binding>
             {
                 new BedsideActions.Binding { Action = "give_water", Event = "gave_water", Target = waterCup },
                 new BedsideActions.Binding { Action = "sit_up", Event = "helped_sit_up", Target = sitUp },
-            });
+                new BedsideActions.Binding { Action = "video_call", Event = "video_call", Target = tabletItem },
+            };
+            if (glasses != null)
+                bindings.Add(new BedsideActions.Binding { Action = "hand_glasses", Event = "handed_glasses", Target = glasses });
+            actions.Configure(npc, bindings);
             EditorUtility.SetDirty(actions);
             Debug.Log($"{LogPrefix}cart with a cup and a sit-up button in {room.name} (hand: {(hand != null ? hand.name : "none")}).");
             return actions;

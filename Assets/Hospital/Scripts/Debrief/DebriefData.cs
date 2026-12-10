@@ -84,6 +84,10 @@ namespace ProCommVR.Hospital.Debrief
         public int TotalScore;
         public int MaxScore;
         public DebriefCritical Critical;
+        [Tooltip("debrief-per-day: what happened on this day (English lines from the server), shown on the consequence card.")]
+        public List<string> DayReview = new();
+        [Tooltip("debrief-per-day: the consequence card of the day's worry; null = the script's birthday card.")]
+        public AiConsequence Consequence;
 
         public bool HasCritical => Critical != null && !string.IsNullOrEmpty(Critical.Label);
         public Emotion? Final => HasFinalEmotion ? FinalEmotion : null;
@@ -178,6 +182,13 @@ namespace ProCommVR.Hospital.Debrief
             };
             if (debrief == null)
                 return data;
+            if (debrief.day_review != null)
+            {
+                if (debrief.day_review.lines_en != null)
+                    data.DayReview.AddRange(debrief.day_review.lines_en.Where(l => !string.IsNullOrEmpty(l)));
+                if (debrief.day_review.consequence != null && debrief.day_review.consequence.Present)
+                    data.Consequence = debrief.day_review.consequence;
+            }
 
             foreach (var item in debrief.items ?? Array.Empty<AiDebriefItem>())
             {
@@ -228,7 +239,7 @@ namespace ProCommVR.Hospital.Debrief
                 data.Moments.Add(new DebriefMoment
                 {
                     TurnIndex = key.turn_index,
-                    WhatHappened = key.what_happened,
+                    WhatHappened = string.IsNullOrEmpty(key.what_happened_en) ? key.what_happened : key.what_happened_en,
                     Effect = key.effect,
                     AngerAfter = key.anger_after,
                     Turn = Find(turns, key.turn_index, true),

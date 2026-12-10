@@ -64,7 +64,19 @@ namespace ProCommVR.Hospital.BedsideActions
 
         private void OnTurn(AiTurn turn)
         {
-            if (turn == null || turn.localFallback || !turn.accepts || string.IsNullOrEmpty(turn.offered_action))
+            if (turn == null || turn.localFallback)
+                return;
+            // patient-interrupts: he asks for something himself (his glasses, a drink): that unlocks it at once
+            if (turn.request != null && turn.request.Present && !string.IsNullOrEmpty(turn.request.action))
+            {
+                var asked = _bindings.FirstOrDefault(b => b.Action == turn.request.action);
+                if (asked?.Target != null && !asked.Target.IsDone && !asked.Target.IsUnlocked)
+                {
+                    Debug.Log($"[BedsideActions] the patient asks for {asked.Action}: unlocked.", this);
+                    asked.Target.Unlock();
+                }
+            }
+            if (!turn.accepts || string.IsNullOrEmpty(turn.offered_action))
                 return;
             var binding = _bindings.FirstOrDefault(b => b.Action == turn.offered_action);
             if (binding?.Target == null || binding.Target.IsDone)

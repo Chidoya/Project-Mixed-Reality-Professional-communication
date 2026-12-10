@@ -56,7 +56,9 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             // varied-patient-day: the clues of the day in his room (tray, curtains, reading lamp).
             PatientDayCluesSetup.AddToRoom(room, npc);
             // bedside-actions: give water (cart with a cup) and help him sit up, after he said yes in the conversation.
-            ProCommVR.Hospital.BedsideActions.Editor.BedsideActionsSetup.AddToRoom(room, npc);
+            var bedside = ProCommVR.Hospital.BedsideActions.Editor.BedsideActionsSetup.AddToRoom(room, npc);
+            // patient-reacts-more: how the nurse finds him, his look, nodding, and the nurse's body language as events.
+            ProCommVR.Hospital.AiTalk.Editor.PatientPresenceSetup.AddToRoom(room, npc, bedside);
 
             // patient-file-page: a "Patient" page after "Case" with the patient file in nursing terms.
             ProCommVR.Hospital.AiTalk.Editor.PatientFilePageSetup.AddToClipboard();

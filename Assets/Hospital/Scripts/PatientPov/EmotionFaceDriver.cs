@@ -154,9 +154,15 @@ namespace ProCommVR.Hospital.PatientPov
             _mix[(int)expression] = Mathf.Clamp01(_mix[(int)expression] + weight);
         }
 
+        /// <summary>
+        /// patient-reacts-more: while true the driver leaves the gaze alone (he is asleep, on the phone or crying when the
+        /// nurse comes in; PatientPresence sets it until his opening line). The face mix keeps working.
+        /// </summary>
+        public bool GazeSuspended { get; set; }
+
         private void Update()
         {
-            if (_look == null || _holder == null)
+            if (_look == null || _holder == null || GazeSuspended)
                 return;
             var strength = PatientPovMath.DominantStrength(_holder, _fullStrengthAt, out var dominant);
             if (!dominant.HasValue || strength < _mapping.GazeFrom)

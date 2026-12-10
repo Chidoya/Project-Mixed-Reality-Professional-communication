@@ -31,8 +31,49 @@ namespace ProCommVR.Hospital.BedsideActions
         private Vector3 _lyingPosition;
         private Quaternion _lyingRotation;
         private bool _stored;
+        private int _lyingState; // the Animator state he lay in (before the first conversation AiNpc's rest is still Idle)
 
         public bool IsSitting { get; private set; }
+
+        /// <summary>
+        /// patient-reacts-more: sit him up without the action (he was trying to get out of bed when the nurse came in).
+        /// The action itself stays as it was (locked, not done).
+        /// </summary>
+        public void SitWithoutAction()
+        {
+            if (IsSitting || _patient == null || _sitSpot == null)
+                return;
+            if (!_stored)
+            {
+                _lyingPosition = _patient.position;
+                _lyingRotation = _patient.rotation;
+                var lyingAnimator = _patient.GetComponentInChildren<Animator>();
+                _lyingState = lyingAnimator != null ? lyingAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash : 0;
+                _stored = true;
+            }
+            StartCoroutine(SitUp());
+        }
+
+        /// <summary>patient-reacts-more: he lies back down where he lay (the nurse helped him back, for his safety).</summary>
+        public void LieBack()
+        {
+            if (!IsSitting || _patient == null || !_stored)
+                return;
+            StopAllCoroutines();
+            _patient.SetPositionAndRotation(_lyingPosition, _lyingRotation);
+            IsSitting = false;
+            RestoreLyingState();
+        }
+
+        /// <summary>Clears the pose override and plays the state he lay in (not AiNpc's rest state, Idle before a talk).</summary>
+        private void RestoreLyingState()
+        {
+            if (_npc != null && !string.IsNullOrEmpty(_npc.PoseOverride))
+                _npc.SetPoseOverride(null);
+            var animator = _patient != null ? _patient.GetComponentInChildren<Animator>() : null;
+            if (animator != null && _lyingState != 0 && animator.HasState(0, _lyingState))
+                animator.CrossFadeInFixedTime(_lyingState, 0.3f, 0);
+        }
 
         public void Configure(AiNpc npc, Transform patient, Transform sitSpot, TMP_Text label)
         {
@@ -61,10 +102,13 @@ namespace ProCommVR.Hospital.BedsideActions
             if (_interactable == null)
                 Awake();
             Show(false);
+            var wasSitting = IsSitting;
             if (IsSitting && _patient != null && _stored)
                 _patient.SetPositionAndRotation(_lyingPosition, _lyingRotation);
             IsSitting = false;
-            if (_npc != null && !string.IsNullOrEmpty(_npc.PoseOverride))
+            if (wasSitting && _stored)
+                RestoreLyingState();
+            else if (_npc != null && !string.IsNullOrEmpty(_npc.PoseOverride))
                 _npc.SetPoseOverride(null);
         }
 
@@ -77,6 +121,8 @@ namespace ProCommVR.Hospital.BedsideActions
             {
                 _lyingPosition = _patient.position;
                 _lyingRotation = _patient.rotation;
+                var lyingAnimator = _patient.GetComponentInChildren<Animator>();
+                _lyingState = lyingAnimator != null ? lyingAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash : 0;
                 _stored = true;
             }
             StartCoroutine(SitUp());

@@ -58,6 +58,23 @@ namespace ProCommVR.Hospital.Face
 
         public float CurrentYaw => _yaw;
 
+        /// <summary>
+        /// patient-reacts-more: 0..1, a slow nod on top of the look (while he listens to someone he trusts). Fades in and
+        /// out by itself; 0 = no nod.
+        /// </summary>
+        public float Nod
+        {
+            get => _nod;
+            set => _nod = Mathf.Clamp01(value);
+        }
+
+        /// <summary>The pitch the nod adds right now (degrees, for tests).</summary>
+        public float NodPitch { get; private set; }
+
+        private float _nod, _nodWeight, _nodClock;
+        [SerializeField] private float _nodDegrees = 7f;
+        [SerializeField] private float _nodSpeed = 1.4f;
+
         public Transform Target
         {
             get => _target;
@@ -197,7 +214,14 @@ namespace ProCommVR.Hospital.Face
                 _pitch = wantPitch;
             }
 
-            var q = Quaternion.AngleAxis(_yaw * _weight, up) * Quaternion.AngleAxis(-_pitch * _weight, right);
+            // patient-reacts-more: a slow nod (down and back up) on top of the look, faded in and out
+            if (dt > 0f)
+            {
+                _nodWeight = Mathf.MoveTowards(_nodWeight, _nod, dt * 2f);
+                _nodClock = _nodWeight > 0.001f ? _nodClock + dt : 0f;
+            }
+            NodPitch = -_nodDegrees * _nodWeight * (0.5f - 0.5f * Mathf.Cos(_nodClock * _nodSpeed * Mathf.PI * 2f));
+            var q = Quaternion.AngleAxis(_yaw * _weight, up) * Quaternion.AngleAxis(-(_pitch * _weight + NodPitch), right);
             var headRot = _head.rotation;
             if (_neck != null)
             {
