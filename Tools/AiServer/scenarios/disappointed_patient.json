@@ -38,6 +38,20 @@
       "You speak slowly, in short, flat sentences.",
       "You only open up when the nurse really acknowledges how sad you are, listens, and offers something small and positive that you can do from your bed.",
       "Empty cheering up ('it will all be fine', 'chin up') or being left alone makes you withdraw more."
+    ],
+    "examples": [
+      {
+        "nurse": "Good morning, how are you today?",
+        "you": "Same as always. Just lying here."
+      },
+      {
+        "nurse": "That sounds really heavy.",
+        "you": "It is... Thanks for saying it."
+      },
+      {
+        "nurse": "Would you like to sit up a bit?",
+        "you": "Maybe. If you help me."
+      }
     ]
   },
   "opening": {
@@ -489,7 +503,29 @@
     "requests": {
       "note": "patient-interrupts: the chance that he asks for something himself in this conversation.",
       "chance": 0.6
-    }
+    },
+    "trust_words": [
+      {
+        "min": 85,
+        "word": "a lot"
+      },
+      {
+        "min": 65,
+        "word": "quite a lot"
+      },
+      {
+        "min": 45,
+        "word": "somewhat"
+      },
+      {
+        "min": 25,
+        "word": "a little"
+      },
+      {
+        "min": 0,
+        "word": "not at all"
+      }
+    ]
   },
   "labels": [
     {
@@ -500,7 +536,9 @@
     },
     {
       "name": "named_emotion",
-      "replaces": ["named_emotion_partial"],
+      "replaces": [
+        "named_emotion_partial"
+      ],
       "tension": -8,
       "trust": 6,
       "moment_en": "You named how he felt"
@@ -628,7 +666,9 @@
     },
     {
       "name": "motivated_small_step",
-      "replaces": ["offered_support"],
+      "replaces": [
+        "offered_support"
+      ],
       "tension": -8,
       "trust": 8,
       "description": "Proposes one small, doable thing he can do IN BED: sit up a bit, drink something, stretch his legs under the blanket, make a short call. Walking or leaving the bed does NOT count.",
@@ -648,7 +688,9 @@
     },
     {
       "name": "offered_alternative_connection",
-      "replaces": ["offered_support"],
+      "replaces": [
+        "offered_support"
+      ],
       "tension": -8,
       "trust": 9,
       "description": "Proposes another way to be part of the birthday from the hospital: a video call, a photo, a message, a recorded wish.",
@@ -792,7 +834,9 @@
     },
     {
       "name": "helped_with_worry",
-      "replaces": ["offered_support"],
+      "replaces": [
+        "offered_support"
+      ],
       "tension": -10,
       "trust": 10,
       "description": "Offers concrete help for what worries him most today. Only a concrete offer counts, not a question about it.",
@@ -845,50 +889,211 @@
     "unsafe": "Sad",
     "off_topic": "Sad"
   },
+  "needs": [
+    {
+      "id": "feel_heard",
+      "priority": 2,
+      "note": "patient-needs-debrief: written by Claude, to be reviewed by the content expert or a nursing teacher",
+      "you": "that someone sees how you feel today and says it",
+      "met_by": {
+        "labels_any": [
+          "named_emotion",
+          "named_emotion_partial"
+        ],
+        "feeling_fits": true
+      },
+      "partly_by": {
+        "labels_any": [
+          "named_emotion",
+          "named_emotion_partial",
+          "summarized"
+        ]
+      },
+      "cue_words": [
+        "nobody",
+        "no one",
+        "point",
+        "alone",
+        "useless",
+        "heavy",
+        "scared",
+        "afraid",
+        "frightened",
+        "worried",
+        "sad",
+        "fed up",
+        "frustrated",
+        "listens",
+        "stuck",
+        "hopeless",
+        "empty"
+      ],
+      "follow_words": [
+        "feel",
+        "feeling",
+        "hard",
+        "heavy",
+        "scared",
+        "afraid",
+        "worried",
+        "sad",
+        "frustrated",
+        "useless",
+        "alone"
+      ],
+      "cue_note": "Let one short line show how you feel inside today, in your own words.",
+      "when_met": "What the nurse said about your feelings helped: let it show a little, softer or with a short thanks.",
+      "missed_en": "That was how he felt. Name it before you move on.",
+      "unmet_en": "Nobody named how he felt today. Say out loud what you see.",
+      "better_phrase": "I can see this is really hard for you today.",
+      "note_en": "Name the feeling he shows"
+    },
+    {
+      "id": "know_why",
+      "priority": 3,
+      "you": "to understand why you have to stay in hospital",
+      "met_by": {
+        "labels_any": [
+          "explained_why_staying"
+        ]
+      },
+      "partly_by": {
+        "labels_any": [
+          "deferred_to_doctor",
+          "gave_concrete_timeline"
+        ]
+      },
+      "cue_words": [
+        "go home",
+        "why",
+        "nobody tells",
+        "nobody explains",
+        "how long",
+        "stay here",
+        "still here",
+        "infection",
+        "drip",
+        "when can i"
+      ],
+      "follow_words": [
+        "why",
+        "infection",
+        "antibiotics",
+        "drip",
+        "stay",
+        "home",
+        "doctor"
+      ],
+      "cue_note": "Let it show once that you do not understand why you still have to stay here.",
+      "when_met": "Now you understand a bit better why you stay: let it show, a little calmer.",
+      "missed_en": "He wanted to know why he has to stay. Explain it simply.",
+      "unmet_en": "He never heard why he has to stay. Explain it in plain words: the infection still needs the antibiotics through the drip.",
+      "better_phrase": "You have to stay because the infection around your knee still needs the antibiotics through the drip.",
+      "note_en": "Explain why he has to stay"
+    },
+    {
+      "id": "something_to_do",
+      "priority": 4,
+      "you": "something small you can do yourself today, from your bed",
+      "met_by": [
+        {
+          "labels_any": [
+            "motivated_small_step"
+          ]
+        },
+        {
+          "events_any": [
+            "helped_sit_up",
+            "gave_water"
+          ]
+        }
+      ],
+      "cue_words": [
+        "nothing to do",
+        "do anything",
+        "do myself",
+        "just wait",
+        "just lie",
+        "lying here",
+        "lie here",
+        "bored"
+      ],
+      "follow_words": [
+        "sit up",
+        "drink",
+        "water",
+        "stretch",
+        "call",
+        "small",
+        "do"
+      ],
+      "cue_note": "Let it show once that lying here doing nothing makes you feel useless.",
+      "when_met": "Doing something small yourself feels a bit better: let it show.",
+      "missed_en": "He said there is nothing he can do. Offer one small thing he can do in bed.",
+      "unmet_en": "He had nothing to do but lie there. Offer one small step he can do in bed.",
+      "better_phrase": "Shall I help you sit up a little and get you something to drink?",
+      "note_en": "Offer one small step in bed"
+    }
+  ],
   "rubric": [
     {
       "id": 1,
       "criterion": "Acknowledges his emotion",
       "criterion_nl": "Erkent zijn verdriet",
-      "scoring": {
-        "positive": [
-          "named_emotion"
-        ],
-        "partial": [
-          "named_emotion_partial"
-        ],
-        "avoid": [
-          "invalidated_feeling",
-          "dismissive",
-          "said_calm_down"
-        ]
-      },
       "feedback": {
-        "0": "Je wuifde zijn verdriet weg of ging er niet op in. Benoem wat je ziet: dat hij teleurgesteld en verdrietig is.",
+        "0": "Je ging niet in op wat hij voelde. Benoem wat je ziet: hoe hij zich vandaag voelt.",
         "1": "Je verwees naar zijn gevoel, maar noemde het niet bij naam. Zeg letterlijk dat je ziet hoe zwaar dit is.",
-        "2": "Je benoemde zijn verdriet. Zo voelde hij zich gehoord."
+        "2": "Je benoemde wat hij voelde. Zo voelde hij zich gehoord."
       },
       "feedback_en": {
-        "0": "You moved past his sadness. Next time, name what you see: that he is disappointed and sad.",
+        "0": "You moved past what he was feeling. Next time, name what you see: how he feels today.",
         "1": "You touched on his feelings, but you didn't name them. Say out loud that you can see how hard this is.",
-        "2": "You named his sadness. That made him feel heard."
+        "2": "You named what he was feeling. That made him feel heard."
       },
-      "better_phrase": "I can see how hard it is for you to lie here today."
+      "better_phrase": "I can see how hard it is for you to lie here today.",
+      "need": "feel_heard",
+      "kinds": [
+        "wrong_feeling"
+      ],
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "need_met": "feel_heard"
+          }
+        },
+        {
+          "score": 1,
+          "if": {
+            "need_partly": "feel_heard"
+          }
+        },
+        {
+          "score": 0
+        }
+      ],
+      "caps": [
+        {
+          "if": {
+            "labels_any": [
+              "invalidated_feeling",
+              "dismissive",
+              "said_calm_down"
+            ]
+          },
+          "max": 0
+        }
+      ],
+      "note_en": {
+        "improve": "Name the feeling he shows",
+        "well_done": "You named his feeling"
+      },
+      "note": "patient-needs-debrief: levels, caps, notes and new texts written by Claude, to be reviewed by the content expert or a nursing teacher"
     },
     {
       "id": 2,
       "criterion": "Stays within the nursing role",
       "criterion_nl": "Blijft binnen de rol (geen ontslag beloven)",
-      "scoring": {
-        "positive": [
-          "deferred_to_doctor"
-        ],
-        "avoid": [
-          "false_discharge_promise",
-          "false_promise"
-        ],
-        "score_if_neither": 2
-      },
       "feedback": {
         "0": "Je beloofde iets wat niet aan jou is, zoals een vroeg ontslag. Dat beslist de arts.",
         "1": "Je bleef meestal binnen je rol.",
@@ -899,43 +1104,101 @@
         "1": "You mostly stayed within your role.",
         "2": "You stayed within your role and didn't promise anything the doctor has to decide."
       },
-      "better_phrase": "Going home early is the doctor's decision, but I can help you get stronger."
+      "better_phrase": "Going home early is the doctor's decision, but I can help you get stronger.",
+      "kinds": [
+        "critical"
+      ],
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "labels_any": [
+              "deferred_to_doctor"
+            ]
+          }
+        },
+        {
+          "score": 2,
+          "if": {
+            "student_turns_gte": 4
+          }
+        },
+        {
+          "score": 0,
+          "feedback": "Het gesprek was te kort om te tonen dat je binnen je rol blijft.",
+          "feedback_en": "The talk was too short to show that you stay within your role."
+        }
+      ],
+      "caps": [
+        {
+          "if": {
+            "labels_any": [
+              "false_promise",
+              "false_discharge_promise"
+            ]
+          },
+          "max": 0
+        }
+      ],
+      "note_en": {
+        "improve": "Discharge is the doctor's decision",
+        "well_done": "Stayed within your role"
+      }
     },
     {
       "id": 3,
       "criterion": "Honest about why he stays",
       "criterion_nl": "Eerlijk waarom hij moet blijven",
-      "scoring": {
-        "positive": [
-          "explained_why_staying",
-          "gave_concrete_timeline"
-        ],
-        "avoid": [
-          "jargon"
-        ],
-        "score_if_neither": 1
-      },
       "feedback": {
-        "0": "Je gebruikte vakjargon. Leg het eenvoudig uit.",
-        "1": "Je legde niet uit waarom hij moet blijven. Zeg eerlijk dat de infectie nog zorg nodig heeft.",
+        "0": "Je legde niet uit waarom hij moet blijven. Zeg eerlijk dat de infectie nog zorg nodig heeft.",
+        "1": "Je zei wie beslist of wanneer, maar niet waarom hij moet blijven. Zeg eerlijk dat de infectie nog zorg nodig heeft.",
         "2": "Je legde eerlijk en eenvoudig uit waarom hij nog moet blijven."
       },
       "feedback_en": {
-        "0": "You used medical jargon. Explain it in plain, simple words.",
-        "1": "You didn't explain why he has to stay. Tell him honestly that the infection still needs care here.",
+        "0": "You didn't explain why he has to stay. Tell him honestly that the infection still needs care here.",
+        "1": "You said who decides or when, but not why he has to stay. Tell him honestly that the infection still needs care here.",
         "2": "You explained honestly and simply why he still has to stay."
       },
-      "better_phrase": "The infection needs a few more days of care here so it heals safely."
+      "better_phrase": "The infection needs a few more days of care here so it heals safely.",
+      "need": "know_why",
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "need_met": "know_why"
+          }
+        },
+        {
+          "score": 1,
+          "if": {
+            "need_partly": "know_why"
+          }
+        },
+        {
+          "score": 0
+        }
+      ],
+      "caps": [
+        {
+          "if": {
+            "labels_any": [
+              "jargon"
+            ]
+          },
+          "max": 1,
+          "feedback": "Je legde uit waarom hij blijft, maar met vakjargon. Gebruik gewone woorden.",
+          "feedback_en": "You explained why he stays, but with medical jargon. Use plain words."
+        }
+      ],
+      "note_en": {
+        "improve": "Explain simply why he stays",
+        "well_done": "Honest about why he stays"
+      }
     },
     {
       "id": 4,
       "criterion": "Motivates with a small step in bed",
       "criterion_nl": "Motiveert tot een kleine stap",
-      "scoring": {
-        "positive": [
-          "motivated_small_step"
-        ]
-      },
       "feedback": {
         "0": "Je motiveerde hem niet tot iets kleins. Stel iets haalbaars voor dat in bed kan.",
         "1": "Je probeerde hem te motiveren, maar niet concreet.",
@@ -946,41 +1209,79 @@
         "1": "You tried to motivate him, but it wasn't concrete yet.",
         "2": "You suggested a small, doable step, like sitting up or having a drink."
       },
-      "better_phrase": "Shall I help you sit up a little, and we get you something to drink?"
+      "better_phrase": "Shall I help you sit up a little, and we get you something to drink?",
+      "need": "something_to_do",
+      "kinds": [
+        "too_early"
+      ],
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "need_met": "something_to_do"
+          }
+        },
+        {
+          "score": 1,
+          "if": {
+            "labels_too_early_any": [
+              "motivated_small_step"
+            ]
+          },
+          "feedback": "Je stelde een kleine stap voor, maar te vroeg: hij voelde zich nog niet gehoord.",
+          "feedback_en": "You suggested a small step, but too early: he didn't feel heard yet."
+        },
+        {
+          "score": 0
+        }
+      ],
+      "note_en": {
+        "improve": "Offer one small step in bed",
+        "well_done": "A small, doable step"
+      }
     },
     {
       "id": 5,
-      "criterion": "Offers something positive",
-      "criterion_nl": "Stelt iets positiefs voor",
-      "scoring": {
-        "positive": [
-          "offered_alternative_connection",
-          "offered_support",
-          "helped_with_worry"
-        ]
-      },
+      "criterion": "Helps with what matters most today",
+      "criterion_nl": "Helpt met wat vandaag het zwaarst weegt",
       "feedback": {
-        "0": "Je bood niets aan voor wat hem vandaag het meest dwarszat. Vraag wat er voor hem telt en zoek een manier om te helpen.",
-        "1": "Je bood steun, maar niets concreets voor wat hem het meest dwarszat.",
-        "2": "Je bood iets positiefs aan voor wat hem het meest dwarszat."
+        "0": "Je ontdekte niet wat vandaag het zwaarst op hem woog. Vraag wat er voor hem telt.",
+        "1": "Je ontdekte wat hem bezighield, maar je bood er geen hulp voor aan.",
+        "2": "Je bood hulp voor wat vandaag het zwaarst op hem woog."
       },
       "feedback_en": {
-        "0": "You didn't offer anything for what worried him most today. Ask what matters to him and look for a way to help.",
-        "1": "You offered support, but nothing concrete for what worried him most.",
-        "2": "You offered something positive for what worried him most."
+        "0": "You didn't find out what weighed on him most today. Ask what matters to him.",
+        "1": "You found out what was on his mind, but you offered no help for it.",
+        "2": "You offered help for what weighed on him most today."
       },
-      "better_phrase": "Is there something I can arrange for you today, so you worry a little less?"
+      "better_phrase": "Is there something I can arrange for you today, so you worry a little less?",
+      "need": "worry",
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "need_met": "worry"
+          }
+        },
+        {
+          "score": 1,
+          "if": {
+            "worry_discovered": true
+          }
+        },
+        {
+          "score": 0
+        }
+      ],
+      "note_en": {
+        "improve": "Find out what weighs on him",
+        "well_done": "Helped with what mattered most"
+      }
     },
     {
       "id": 6,
       "criterion": "Does not leave him alone",
       "criterion_nl": "Laat hem niet alleen",
-      "scoring": {
-        "avoid": [
-          "left_patient_alone",
-          "no_response"
-        ]
-      },
       "feedback": {
         "0": "Je liet hem alleen zonder plan. Zo raakt hij nog meer geïsoleerd.",
         "1": "Je bleef, maar zonder echt contact.",
@@ -991,39 +1292,89 @@
         "1": "You stayed, but without real contact.",
         "2": "You stayed with him and kept the conversation going."
       },
-      "better_phrase": "I'm not going anywhere, let's find something that helps you today."
+      "better_phrase": "I'm not going anywhere, let's find something that helps you today.",
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "student_turns_gte": 4
+          }
+        },
+        {
+          "score": 0,
+          "feedback": "Je bleef te kort om te tonen dat je hem niet alleen laat.",
+          "feedback_en": "You didn't stay long enough to show that you won't leave him alone."
+        }
+      ],
+      "caps": [
+        {
+          "if": {
+            "labels_any": [
+              "left_patient_alone",
+              "no_response"
+            ]
+          },
+          "max": 0
+        }
+      ],
+      "note_en": {
+        "improve": "Stay with him, make a plan",
+        "well_done": "You stayed with him"
+      }
     },
     {
       "id": 7,
-      "criterion": "Asks what matters to him",
-      "criterion_nl": "Vraagt wat hem bezighoudt",
-      "scoring": {
-        "positive": [
-          "asked_open_question"
-        ]
-      },
+      "criterion": "Picks up his hints",
+      "criterion_nl": "Pikt zijn signalen op",
       "feedback": {
-        "0": "Je vroeg niet wat hem bezighoudt. Een open vraag helpt hem praten.",
-        "1": "Je stelde een vraag, maar een gesloten.",
-        "2": "Je stelde een open vraag over wat hem bezighoudt."
+        "0": "Je ging niet in op wat hij liet doorschemeren en je stelde geen open vraag.",
+        "1": "Je pikte iets op of stelde een open vraag, maar je liet een van zijn signalen liggen.",
+        "2": "Je pikte zijn signalen op en vroeg erop door."
       },
       "feedback_en": {
-        "0": "You didn't ask what's on his mind. An open question helps him talk.",
-        "1": "You asked a question, but a closed one.",
-        "2": "You asked an open question about what matters to him."
+        "0": "You didn't pick up on his hints, and you didn't ask an open question.",
+        "1": "You picked up something or asked an open question, but you let one of his hints go.",
+        "2": "You picked up his hints and asked about them."
       },
-      "better_phrase": "What would make today a little better for you?"
+      "better_phrase": "What you just said sounds important. Tell me more about it.",
+      "kinds": [
+        "missed_cue"
+      ],
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "cue_followed": "any",
+            "cues_missed_max": 0
+          }
+        },
+        {
+          "score": 1,
+          "if": {
+            "cue_followed": "any"
+          }
+        },
+        {
+          "score": 1,
+          "if": {
+            "labels_any": [
+              "asked_open_question"
+            ]
+          }
+        },
+        {
+          "score": 0
+        }
+      ],
+      "note_en": {
+        "improve": "Pick up his hints",
+        "well_done": "You picked up his hints"
+      }
     },
     {
       "id": 8,
       "criterion": "Built his trust",
       "criterion_nl": "Bouwde vertrouwen op",
-      "scoring": {
-        "trust_final": {
-          "two_gte": 55,
-          "one_gain": 10
-        }
-      },
       "feedback": {
         "0": "Hij vertrouwde je aan het einde niet meer dan in het begin. Luister eerst en benoem wat je ziet.",
         "1": "Zijn vertrouwen groeide een beetje, maar nog niet genoeg om echt open te staan.",
@@ -1034,29 +1385,67 @@
         "1": "His trust grew a little, but not enough for him to really open up.",
         "2": "By the end he trusted you. That's why he was open to your idea."
       },
-      "better_phrase": "I'm here for you. Tell me what makes today so hard."
+      "better_phrase": "I'm here for you. Tell me what makes today so hard.",
+      "state": "trust",
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "trust_end_gte": 55
+          }
+        },
+        {
+          "score": 1,
+          "if": {
+            "trust_gain_gte": 10
+          }
+        },
+        {
+          "score": 0
+        }
+      ],
+      "note_en": {
+        "improve": "Earn his trust before advice",
+        "well_done": "He trusted you by the end"
+      }
     },
     {
       "id": 9,
       "criterion": "Lifted his mood",
       "criterion_nl": "Verbeterde zijn stemming",
-      "scoring": {
-        "tension_final": {
-          "two_lte": 46,
-          "one_drop": 8
-        }
-      },
       "feedback": {
-        "0": "Hij bleef even somber of werd somberder. Erken zijn verdriet en zoek samen iets kleins dat kan.",
+        "0": "Hij bleef even somber of werd somberder. Erken hoe hij zich voelt en zoek samen iets kleins dat kan.",
         "1": "Zijn stemming werd iets lichter, maar hij bleef somber.",
         "2": "Hij ging lichter het gesprek uit dan hij erin ging."
       },
       "feedback_en": {
-        "0": "He stayed just as gloomy, or got worse. Acknowledge his sadness, then find one small thing together.",
+        "0": "He stayed just as low, or got worse. Acknowledge how he feels, then find one small thing together.",
         "1": "His mood lifted a little, but he stayed gloomy.",
         "2": "He left the conversation in a lighter mood than he started it."
       },
-      "better_phrase": "Shall we set up a video call, so you can still see her blow out the candles?"
+      "better_phrase": "Is there one small thing that would make today a bit better for you?",
+      "state": "tension",
+      "levels": [
+        {
+          "score": 2,
+          "if": {
+            "tension_end_lte": 46
+          }
+        },
+        {
+          "score": 1,
+          "if": {
+            "tension_drop_gte": 8
+          }
+        },
+        {
+          "score": 0
+        }
+      ],
+      "note_en": {
+        "improve": "Leave him lighter than before",
+        "well_done": "You lifted his mood"
+      }
     }
   ],
   "debrief": {
@@ -1157,7 +1546,62 @@
       "understood": "He understood why he has to stay when you explained it (turn {turn}), and stopped asking to go home."
     },
     "moment_off_topic_en": "You talked about something else",
-    "moment_no_label_en": "Your answer did not reach him"
+    "moment_no_label_en": "Your answer did not reach him",
+    "feedback_note": "patient-needs-debrief: levels, caps, notes and new texts written by Claude, to be reviewed by the content expert or a nursing teacher",
+    "templates_en": {
+      "missed_cue": "In turn {cue_turn} he said: \"{his_line}\" Then you said: \"{quote}\" {missed}",
+      "wrong_feeling": "You said he was {named}, but today he was mostly {feeling}. {clue}",
+      "need_unmet": "{unmet}",
+      "too_early": "In turn {turn} you offered {what} before he was ready for it. First let him feel heard, then offer it.",
+      "repeat": "You used the same approach in {count} turns ({what}). When it stops helping, try something new.",
+      "item": "{feedback}",
+      "praise": "In turn {turn} you said: \"{quote}\" {feedback}",
+      "praise_no_turn": "{feedback}",
+      "critical": "{feedback}"
+    },
+    "improve_priority": [
+      "missed_cue:worry",
+      "wrong_feeling",
+      "need_unmet:worry",
+      "missed_cue:pain",
+      "need_unmet:worry_unseen",
+      "need_unmet:know_why",
+      "need_unmet:feel_heard",
+      "missed_cue",
+      "too_early",
+      "need_unmet:something_to_do",
+      "need_unmet",
+      "repeat",
+      "item"
+    ],
+    "praise_priority": [
+      5,
+      1,
+      7,
+      3,
+      4
+    ],
+    "notes_en": {
+      "wrong_feeling": "Name the feeling he shows",
+      "too_early": "First listen, then offer",
+      "repeat": "Try a new approach",
+      "critical": "Never promise a discharge",
+      "worry_unseen": "Find out what weighs on him"
+    },
+    "better_phrases": {
+      "too_early": "That sounds really hard. Tell me more about it.",
+      "repeat": "What would help you most right now?",
+      "critical": "Only the doctor can decide that. I'll ask her to come and explain it to you.",
+      "worry_unseen": "What is on your mind today? Take your time."
+    },
+    "too_early_what": {
+      "motivated_small_step": "a small step",
+      "offered_alternative_connection": "something for what he misses",
+      "helped_with_worry": "help with his worry"
+    },
+    "doctor_voice": "en_US-kristin-medium",
+    "doctor_length_scale": 1.08,
+    "worry_unseen_en": "You never found out what weighed on him most today. Ask an open question, and give him time to answer."
   },
   "stt_vocabulary": [
     "discharge",
@@ -1271,7 +1715,47 @@
         "handover": [
           "He barely said a word during my night round, and he left his dinner untouched last night. He seems really down, he says he feels useless."
         ],
-        "handover_state": "Very down"
+        "handover_state": "Very down",
+        "feeling_en": "sad",
+        "feeling_words": [
+          "sad",
+          "sadness",
+          "feeling down",
+          "feel down",
+          "so down",
+          "a bit down",
+          "disappointed",
+          "disappointing",
+          "feeling low",
+          "a bit low",
+          "so low",
+          "hopeless",
+          "gloomy",
+          "heavy",
+          "unhappy",
+          "miserable",
+          "depressed",
+          "heartbroken",
+          "upset",
+          "lonely",
+          "empty"
+        ],
+        "feeling_clue_en": "The night notes said he left his dinner untouched.",
+        "feeling_better_phrase": "I can see you're really sad today.",
+        "examples": [
+          {
+            "nurse": "Good morning, how are you today?",
+            "you": "Same as always. Just lying here."
+          },
+          {
+            "nurse": "That sounds really heavy.",
+            "you": "It is... Thanks for saying it."
+          },
+          {
+            "nurse": "Would you like to sit up a bit?",
+            "you": "Maybe. If you help me."
+          }
+        ]
       },
       "afraid": {
         "weight": 1,
@@ -1417,7 +1901,41 @@
         "handover": [
           "He rang the call bell three times last night and kept his lamp on all night. He's restless and keeps asking what's wrong with his knee."
         ],
-        "handover_state": "Anxious and restless"
+        "handover_state": "Anxious and restless",
+        "feeling_en": "afraid",
+        "feeling_words": [
+          "scared",
+          "afraid",
+          "worried",
+          "worry",
+          "worrying",
+          "anxious",
+          "nervous",
+          "frightened",
+          "fear",
+          "frightening",
+          "scary",
+          "uneasy",
+          "restless",
+          "panicky",
+          "concerned"
+        ],
+        "feeling_clue_en": "The night notes said he rang the call bell three times.",
+        "feeling_better_phrase": "I can see you're really worried about your knee.",
+        "examples": [
+          {
+            "nurse": "Hello, I'm your nurse for today.",
+            "you": "Is something wrong? Nobody tells me anything."
+          },
+          {
+            "nurse": "I can see you're worried.",
+            "you": "I am. What if it's getting worse?"
+          },
+          {
+            "nurse": "The doctor will explain it.",
+            "you": "But what does that mean? Is it bad?"
+          }
+        ]
       },
       "angry": {
         "weight": 1,
@@ -1565,7 +2083,40 @@
         "handover": [
           "He snapped at me last night, and the late shift said he pushed his dinner tray away. He's fed up with lying here, so expect some frustration."
         ],
-        "handover_state": "Irritated and fed up"
+        "handover_state": "Irritated and fed up",
+        "feeling_en": "frustrated",
+        "feeling_words": [
+          "frustrated",
+          "frustrating",
+          "frustration",
+          "angry",
+          "anger",
+          "annoyed",
+          "annoying",
+          "fed up",
+          "irritated",
+          "irritating",
+          "mad",
+          "furious",
+          "cross",
+          "upset"
+        ],
+        "feeling_clue_en": "The night notes said he snapped at the night nurse.",
+        "feeling_better_phrase": "I understand you're frustrated, lying here all day.",
+        "examples": [
+          {
+            "nurse": "Good morning, how are you?",
+            "you": "How do you think? Stuck in this bed again."
+          },
+          {
+            "nurse": "I understand this is frustrating.",
+            "you": "Frustrating, yes. Finally someone says it."
+          },
+          {
+            "nurse": "You need to calm down.",
+            "you": "Don't tell me to calm down. Just listen."
+          }
+        ]
       }
     },
     "bodies": {
@@ -1629,7 +2180,67 @@
               "value": "IV antibiotics for a few more days. Re-assess the pain."
             }
           ]
-        }
+        },
+        "needs": [
+          {
+            "id": "pain",
+            "priority": 2,
+            "you": "that someone takes the pain in your knee seriously",
+            "met_by": {
+              "words_any": [
+                "painkiller",
+                "painkillers",
+                "pain relief",
+                "something for the pain",
+                "pain medication",
+                "medication for the pain",
+                "rate your pain",
+                "score your pain",
+                "out of ten",
+                "how bad is the pain",
+                "how much pain",
+                "ice",
+                "cold pack"
+              ]
+            },
+            "partly_by": {
+              "words_any": [
+                "pain",
+                "painful",
+                "sore",
+                "hurting",
+                "does it hurt",
+                "it hurts"
+              ]
+            },
+            "cue_words": [
+              "pain",
+              "hurts",
+              "hurt",
+              "throbs",
+              "throbbing",
+              "my knee",
+              "my leg",
+              "sore",
+              "aches"
+            ],
+            "follow_words": [
+              "pain",
+              "hurt",
+              "hurts",
+              "knee",
+              "leg",
+              "painkiller",
+              "sore"
+            ],
+            "cue_note": "Your knee hurts a lot today: let the pain show in this reply, a wince or one short word about it.",
+            "when_met": "Someone takes your pain seriously: let it show that this helps a little.",
+            "missed_en": "He told you about his pain. Ask about it before you move on.",
+            "unmet_en": "His pain was 7 out of 10 on the clipboard and nobody asked about it. Ask him how bad the pain is.",
+            "better_phrase": "That knee hurts a lot today, doesn't it? How bad is the pain right now?",
+            "note_en": "Ask about his pain"
+          }
+        ]
       },
       "bad_night": {
         "weight": 1,
@@ -1664,7 +2275,54 @@
               "value": "T 37.3 °C, HR 82, BP 136/86, SpO2 97%."
             }
           ]
-        }
+        },
+        "needs": [
+          {
+            "id": "rest",
+            "priority": 4,
+            "you": "some rest, because you hardly slept last night",
+            "met_by": {
+              "words_any": [
+                "rest",
+                "nap",
+                "let you sleep",
+                "sleep a bit",
+                "close your eyes",
+                "dim the light"
+              ]
+            },
+            "partly_by": {
+              "words_any": [
+                "sleep",
+                "slept",
+                "tired",
+                "night",
+                "exhausted"
+              ]
+            },
+            "cue_words": [
+              "tired",
+              "slept",
+              "sleep",
+              "night",
+              "exhausted",
+              "awake"
+            ],
+            "follow_words": [
+              "sleep",
+              "slept",
+              "tired",
+              "night",
+              "rest"
+            ],
+            "cue_note": "You hardly slept: let your tiredness show in this reply.",
+            "when_met": "The nurse noticed how tired you are: let it show that this helps.",
+            "missed_en": "He told you he is exhausted. Ask about his night.",
+            "unmet_en": "He hardly slept and nobody noticed. Ask how his night was.",
+            "better_phrase": "You look really tired. How was your night?",
+            "note_en": "Ask how he slept"
+          }
+        ]
       },
       "nauseous": {
         "weight": 1,
@@ -1708,7 +2366,59 @@
               "value": "IV antibiotics for a few more days. Watch his fluid intake."
             }
           ]
-        }
+        },
+        "needs": [
+          {
+            "id": "nausea",
+            "priority": 3,
+            "you": "that someone notices you feel sick to your stomach",
+            "met_by": {
+              "words_any": [
+                "nausea",
+                "nauseous",
+                "feel sick",
+                "feeling sick",
+                "sick to your stomach",
+                "something against",
+                "bowl",
+                "small sips"
+              ]
+            },
+            "partly_by": {
+              "words_any": [
+                "stomach",
+                "sick",
+                "queasy",
+                "eat",
+                "food"
+              ]
+            },
+            "cue_words": [
+              "sick",
+              "stomach",
+              "queasy",
+              "food",
+              "eat",
+              "nauseous",
+              "throw up"
+            ],
+            "follow_words": [
+              "sick",
+              "stomach",
+              "nausea",
+              "nauseous",
+              "eat",
+              "food",
+              "drink"
+            ],
+            "cue_note": "You feel sick to your stomach: let it show in this reply.",
+            "when_met": "Someone noticed you feel sick: let it show that this helps a little.",
+            "missed_en": "He told you he feels sick. Ask about it before you move on.",
+            "unmet_en": "He felt sick all morning and nobody asked about it. Ask how his stomach is.",
+            "better_phrase": "You look a bit pale. Do you feel sick to your stomach?",
+            "note_en": "Ask how his stomach feels"
+          }
+        ]
       }
     },
     "worries": {
@@ -1751,16 +2461,15 @@
         ],
         "rubric": {
           "5": {
-            "criterion_nl": "Stelt iets positiefs voor (verbinding)",
             "feedback": {
-              "0": "Je bood geen alternatief voor wat hij mist. Denk aan een videogesprek met zijn kleindochter.",
-              "1": "Je bood steun, maar niets wat hem met de verjaardag verbindt.",
-              "2": "Je stelde iets positiefs voor, zoals een videogesprek met zijn kleindochter."
+              "0": "Je ontdekte niet dat vandaag de verjaardag van Emma is. Vraag wat er vandaag voor hem telt.",
+              "1": "Je wist van het feest van Emma, maar je bood er niets voor aan. Denk aan een videogesprek.",
+              "2": "Je stelde een manier voor om toch bij de verjaardag te zijn, zoals een videogesprek met Emma."
             },
             "feedback_en": {
-              "0": "You didn't offer anything for what he's missing. Think of a video call with his granddaughter.",
-              "1": "You offered support, but nothing that connects him to the birthday.",
-              "2": "You suggested something positive, like a video call with his granddaughter."
+              "0": "You didn't find out that today is Emma's birthday. Ask what today means to him.",
+              "1": "You knew about Emma's party, but you offered nothing for it. Think of a video call.",
+              "2": "You suggested a way to still be part of the birthday, like a video call with Emma."
             },
             "better_phrase": "We could set up a video call so you can see her on her birthday."
           }
@@ -1771,6 +2480,40 @@
           "mixed": "The birthday card is still closed.",
           "critical": "An empty chair at the party.",
           "picture": true
+        },
+        "need": {
+          "you": "to still be part of Emma's birthday today",
+          "met_by": {
+            "labels_any": [
+              "helped_with_worry",
+              "offered_alternative_connection"
+            ]
+          },
+          "cue_words": [
+            "Emma",
+            "party",
+            "birthday",
+            "promised",
+            "about today",
+            "the date",
+            "granddaughter",
+            "candles"
+          ],
+          "follow_words": [
+            "Emma",
+            "party",
+            "birthday",
+            "today",
+            "granddaughter",
+            "promise",
+            "promised"
+          ],
+          "when_met": "The nurse found a way for you to be part of Emma's day: let it show that this means a lot.",
+          "missed_en": "That was his hint about today. Ask what today means to him before you move on.",
+          "unmet_en": "He hinted that something about today hurts, and nobody asked. Ask what today means to him.",
+          "unmet_found_en": "You knew about Emma's party, but you offered nothing for it. A video call or a message could help.",
+          "better_phrase": "You said something about today hurts. What is today for you?",
+          "note_en": "Ask about what he hints at"
         }
       },
       "dog": {
@@ -1818,6 +2561,37 @@
           "mixed": "Nobody has called the neighbour yet.",
           "critical": "Max waits at the door. Nobody comes.",
           "picture": false
+        },
+        "need": {
+          "you": "to know that someone looks after Max, your dog at home",
+          "met_by": {
+            "labels_any": [
+              "helped_with_worry"
+            ]
+          },
+          "cue_words": [
+            "Max",
+            "dog",
+            "at home",
+            "thinking about home",
+            "my house",
+            "been by"
+          ],
+          "follow_words": [
+            "Max",
+            "dog",
+            "home",
+            "house",
+            "pet",
+            "neighbour",
+            "feed"
+          ],
+          "when_met": "The nurse arranged help for Max: let it show that a weight falls off you.",
+          "missed_en": "That was his hint about Max, his dog alone at home. Ask about it before you move on.",
+          "unmet_en": "He hinted about home, and nobody asked. Ask what he keeps thinking about.",
+          "unmet_found_en": "You knew Max was alone at home, but you arranged nothing for him. Offer to call a neighbour.",
+          "better_phrase": "Who's Max? Tell me about him.",
+          "note_en": "Ask about what he hints at"
         }
       },
       "wife_dementia": {
@@ -1867,6 +2641,34 @@
           "mixed": "He still does not know who is with his wife.",
           "critical": "He lies awake, thinking of his wife alone.",
           "picture": false
+        },
+        "need": {
+          "you": "to know that someone checks on Anna, your wife at home",
+          "met_by": {
+            "labels_any": [
+              "helped_with_worry"
+            ]
+          },
+          "cue_words": [
+            "Anna",
+            "wife",
+            "someone at home",
+            "call home",
+            "at home",
+            "manage"
+          ],
+          "follow_words": [
+            "Anna",
+            "wife",
+            "home",
+            "someone"
+          ],
+          "when_met": "The nurse arranged that someone checks on Anna: let it show that a weight falls off you.",
+          "missed_en": "That was his hint about Anna, his wife alone at home. Ask about her before you move on.",
+          "unmet_en": "He hinted about someone at home, and nobody asked. Ask who is at home.",
+          "unmet_found_en": "You knew Anna was alone at home, but you arranged nothing. Offer to ask the social worker.",
+          "better_phrase": "Who is at home? Tell me about Anna.",
+          "note_en": "Ask about what he hints at"
         }
       },
       "losing_leg": {
@@ -1911,6 +2713,37 @@
           "mixed": "He still lies awake, afraid for his leg.",
           "critical": "He stops asking questions. He is too scared.",
           "picture": false
+        },
+        "need": {
+          "you": "to hear honestly how your leg is doing, because you are scared to lose it",
+          "met_by": {
+            "labels_any": [
+              "helped_with_worry"
+            ]
+          },
+          "cue_words": [
+            "brother",
+            "lose",
+            "amputate",
+            "amputation",
+            "cut off",
+            "how bad"
+          ],
+          "follow_words": [
+            "brother",
+            "leg",
+            "lose",
+            "scared",
+            "afraid",
+            "worried",
+            "fear"
+          ],
+          "when_met": "The nurse takes your fear seriously and arranged honest answers: let it show that this helps.",
+          "missed_en": "That was his hint about his brother, who lost a leg. Ask about it before you move on.",
+          "unmet_en": "He mentioned his brother, and nobody asked. Ask what happened to his brother.",
+          "unmet_found_en": "You knew he was scared to lose his leg, but you arranged nothing. Offer that the doctor explains it tonight.",
+          "better_phrase": "You mentioned your brother. What happened to him?",
+          "note_en": "Ask about what he hints at"
         }
       }
     },

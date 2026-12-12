@@ -148,8 +148,8 @@ MonoBehaviour:
   Voices: {fileID: 11400000, guid: e4794afd468d60e45a5f9f46dbe85f0c, type: 2}
   Notes:
   - ItemId: 1
-    Improve: Name his sadness out loud
-    WellDone: You named his sadness
+    Improve: Name the feeling he shows
+    WellDone: You named his feeling
   - ItemId: 2
     Improve: Discharge is the doctor's decision
     WellDone: Stayed within your role
@@ -160,14 +160,14 @@ MonoBehaviour:
     Improve: Offer one small step in bed
     WellDone: A small, doable step
   - ItemId: 5
-    Improve: Offer a video call with family
-    WellDone: Offered something positive
+    Improve: Find out what weighs on him
+    WellDone: Helped with what mattered most
   - ItemId: 6
     Improve: Stay with him, make a plan
     WellDone: You stayed with him
   - ItemId: 7
-    Improve: Ask an open question
-    WellDone: Asked what matters to him
+    Improve: Pick up his hints
+    WellDone: You picked up his hints
   - ItemId: 8
     Improve: Earn his trust before advice
     WellDone: He trusted you by the end

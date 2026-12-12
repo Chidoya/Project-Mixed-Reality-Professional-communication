@@ -2841,6 +2841,11 @@ draaiden in batchmode zonder fouten. Op vraag van Jalil zijn de smoke tests (`Ru
 - Bij een wijd open mond scheuren de mondhoeken een beetje; bij spreken (kleinere gewichten) valt dat weinig op.
 - Met het PC-kwaliteitsniveau (in de editor als PC het huidige niveau is, bijvoorbeeld via Quest Link) maakt SSAO de
   zijkant van de hals donkerder. Een kleinere SSAO-radius in `PC_Renderer` zou dat oplossen, maar raakt alle scenes.
+- Licentie en bron van de download nog na te kijken (`CREDITS.md`).
+- Patiënt X als LOD-personage wacht op de download van Jalil (Sketchfab *Female Patient*, een mannelijke versie).
+
+**Niet getest** op de Quest 3 of via Quest Link: de framerate met drie extra gedetailleerde personages, het gezicht en
+het knipperen in de headset, de LOD-wissels.
 
 ## 42. Snelle fixes in het gesprek (2026-12-12, Jalil, change `conversation-quick-fixes`, roadmap 30)
 
@@ -2920,8 +2925,111 @@ tweede classifier-aanroep voor de quote, geen echo; de actor deed er gemiddeld (
 
 Unity: batchmode compile zonder fouten en de EditMode-tests van AiTalk 18/18 (ook `EchoTurnTests`). `RunPrototype1`
 draait Jalil zelf. Niet getest op de Quest 3 (de AI-server draait op de laptop, spelen via Quest Link).
-- Licentie en bron van de download nog na te kijken (`CREDITS.md`).
-- Patiënt X als LOD-personage wacht op de download van Jalil (Sketchfab *Female Patient*, een mannelijke versie).
 
-**Niet getest** op de Quest 3 of via Quest Link: de framerate met drie extra gedetailleerde personages, het gezicht en
-het knipperen in de headset, de LOD-wissels.
+## 43. Wat hij vandaag nodig heeft, zijn signalen en een gerichte nabespreking (2026-12-12, Jalil, change `patient-needs-debrief`, roadmap 31)
+
+**Waarom.** De patiënt praatte algemeen en de nabespreking bleef algemeen ("je stelde een open vraag"). Voorbeeld: in de
+sessie van 2026-12-08 (een dag met de hond als zorg, nu de fixture `Tools/AiServer/tests/fixtures/dog_day_2026-12-08.json`)
+zei hij in beurt 3 "My leg throbs bad, and I keep thinking about Max at home", waarna de student naar een verjaardag
+vroeg. De oude rubric gaf dat gesprek 18/18.
+
+**Behoeften en signalen (`needs.py`).** Hij heeft per dag behoeften, als data in `disappointed_patient.json`:
+`feel_heard` (iemand benoemt wat hij voelt), `know_why` (waarom hij nog moet blijven), `something_to_do` (één kleine stap
+in bed), de behoefte van het lichaam van de dag (`pain`, `rest` of `nausea`) en de zorg van de dag (`worry`, verborgen tot
+hij ze vertelt). Een behoefte is `open`, `partly` of `met` (`met_by` en `partly_by`: labels, events zoals water geven, of
+het juiste gevoel benoemd). Een signaal is een zin van hem met een `cue_word` van de eerste open behoefte (op
+`priority`). De volgende zin van de student volgt het signaal als die een `follow_word` bevat, de behoefte (deels)
+vervult, of een open vraag is met een inhoudswoord uit zijn zin; anders is het signaal gemist. Een signaal in een beurt
+die off-topic of onveilig was of het gesprek beëindigde, telt niet. `Engine` houdt de toestand bij in `session.needs`
+(per behoefte: status, signalen, gevolgd, gemist), elke beurt geeft `needs` terug en het sessiebestand bewaart ze.
+
+**De prompt van de actor.** Geen getallen meer: "How you feel and speak now: <instructie van de band>" en "How much you
+trust this nurse: quite a lot" (`rules.trust_words`), de open behoeften als "What you still need from this nurse (never
+list these out loud)", hoogstens één regel "This turn: ..." (zijn reactie als een behoefte net vervuld is, of een duwtje
+naar een behoefte waar hij al twee antwoorden niets over zei; niet als er al een andere notitie is, zoals een
+onderbreking) en drie voorbeeldzinnen per stemming (`days.moods.*.examples`). De andere vier scenario's houden de oude
+regels met getallen.
+
+**Rubric met niveaus.** De 9 items van scenario 1 hebben `levels`: het eerste niveau waarvan `if` klopt, geeft de score.
+`caps` leggen een plafond met een eigen tekst (bijvoorbeeld jargon: hoogstens 1). Voorwaarden: `need_met`,
+`need_partly`, `cue_followed`, `cues_missed_max`, `labels_any`, `labels_none`, `labels_too_early_any`,
+`worry_discovered`, `worry_helped`, `trust_end_gte`, `trust_gain_gte`, `tension_end_lte`, `tension_drop_gte`,
+`student_turns_gte`; een onbekende sleutel is een fout. Items met `scoring` (de andere vier scenario's) werken zoals
+voordien: dezelfde scores en sleutels, nagekeken met de code van vóór de change. Nieuw of anders: item 5 "Helpt met wat
+vandaag het zwaarst weegt" (de zorg van de dag, niet meer altijd het feest) en item 7 "Pikt zijn signalen op". Gevolg:
+stilte 0/18, de hond-dag van 2026-12-08 15/18 (was 18/18), een goed gesprek op een hond-dag 18/18. De check "events
+veranderen de score niet" in Liam's `test_engine_rules.py` is vervangen: hem rechtop helpen zitten is nu een kleine stap
+(item 4: 0 zonder de events, 2 met).
+
+**Feedbackpunten.** `debrief.feedback_points` kiest hoogstens drie punten: de kritieke fout, het belangrijkste werkpunt
+(volgorde in `debrief.improve_priority`: een gemist signaal over de zorg, een verkeerd gevoel benoemd, de zorg gekend
+maar niets gedaan, een gemist pijnsignaal, de zorg nooit ontdekt terwijl hij er niet op hintte, ...) en één compliment
+met bewijs uit dit gesprek (`praise_priority`). Elk punt noemt de beurt, zijn zin en de zin van de student, zegt wat er
+gebeurde (feed back) en geeft een betere zin (feed forward), met een notitie van hoogstens 8 woorden. Voorbeelden:
+- Fixture: "In turn 3 he said: "My leg throbs bad, and I keep thinking about Max at home." Then you said: "What is it
+  about the birthday that matters most to you?" That was his hint about Max, his dog alone at home. Ask about it before
+  you move on." Betere zin: "Who's Max? Tell me about him."
+- Verkeerd gevoel: "You said he was sad, but today he was mostly afraid. The night notes said he rang the call bell three
+  times."
+- Live gevonden en opgelost: een punt beweerde "He hinted about home" terwijl hij dat nooit deed. Zonder enige hint over
+  zijn zorg is het punt nu "You never found out what weighed on him most today" (`need_unmet:worry_unseen`), en een
+  echt gemist signaal (zijn knie) gaat voor. `turn` en `item_id` zijn 0 in plaats van null (Unity leest ze als int).
+- De vaste teksten van item 1 en 9 spraken altijd over verdriet en kaarsjes; ze zijn nu neutraal, want ze komen in een
+  compliment of in de herinnering ook op een bange of boze dag.
+
+**Live stem van de dokter.** `/session/{id}/debrief` spreekt de tekst en de betere zin van elk punt uit met
+`debrief.doctor_voice` (Piper `en_US-kristin-medium`, dezelfde stem als de vooraf opgenomen regels, `doctor_length_scale`
+1,08), gecachet in het geheugen en niet in het sessiebestand. Live gemeten op deze pc: 227 tot 489 ms voor de hele
+nabespreking met de stem van één punt, 5 tot 13 ms uit de cache (eis: onder 5 s). Lukt de stem niet, dan blijft de tekst
+zonder audio. De server laadt de stem bij het opstarten.
+
+**Unity.** `AiFeedbackPoint` en `AiDebrief.feedback_points` (`AiTalkData.cs`); `DebriefData.Points` met de clips uit
+base64 (vrijgegeven bij een volgende nabespreking en in `OnDestroy`). `DebriefDirector.FeedbackStep`: met punten
+`PointsStep` (intro, de dokter wijst naar de beurt op de tafel, de live clip, een notitie in de kleur van de rol, de
+eerste betere zin één keer); zonder punten (de andere scenario's) de code van voordien. `MemoryStep` speelt de kritieke
+beurt, anders de beurt van het werkpunt, anders `MostImportant()`, met de betere zin van het punt. De notities van items
+1, 5 en 7 in `DebriefLines_Scenario1.json` volgen de nieuwe items. `gen_doctor_lines.py --only-missing` rendert nu ook
+regels waarvan de tekst veranderde (vroeger bleef de oude stem bij de nieuwe tekst staan) en schrijft het manifest met
+LF; pager en kleindochter zijn na het renderen teruggezet (zelfde tekst). Daarna Import Doctor Lines.
+
+**Waar de data staat.** `Tools/AiServer/scenarios/disappointed_patient.json`: `needs`, `persona.examples`,
+`rules.trust_words`, `days.bodies.*.needs`, `days.worries.*.need`, `days.moods.*` (`feeling_en`, `feeling_words`,
+`feeling_clue_en`, `feeling_better_phrase`, `examples`), `rubric[].levels`, `caps`, `note_en` en in `debrief`:
+`templates_en`, `improve_priority`, `praise_priority`, `notes_en`, `better_phrases`, `too_early_what`,
+`worry_unseen_en`, `doctor_voice`, `doctor_length_scale`. Uitleg van de sleutels: `Tools/AiServer/README.md`. Alle
+nieuwe teksten (behoeften, signaalwoorden, voorbeelden, feedback, betere zinnen) zijn door Claude geschreven en moeten
+nagelezen worden door de inhoudsexpert.
+
+**Theorie** (nog te bevestigen door de inhoudsexpert). Signalen en reacties volgen VR-CoDES (Verona Coding Definitions of
+Emotional Sequences: de patiënt geeft een signaal, de zorgverlener geeft er ruimte aan of niet). Het benoemen van het
+gevoel volgt NURSE (Name, Understand, Respect, Support, Explore). Elk punt volgt feed back en feed forward (Hattie en
+Timperley: wat gebeurde er, wat doe je de volgende keer).
+
+**Tests.** Zonder Ollama: `tests/test_needs.py` (28 checks) en `tests/test_debrief_levels.py` (44 checks), en de
+bestaande `test_engine_rules`, `test_v2_fixes`, `test_quick_fixes`, `test_understood`, `test_natural_replies` en
+`test_case_facts`: allemaal geslaagd. De vier andere scenario's: dezelfde scores en sleutels als op `e8b84fd`. Labeltests
+(`qwen3.5:4b`): 37/40 met 41 classifier-aanroepen, dezelfde fouten (23, 36, 38) als na `conversation-quick-fixes`.
+Unity: batchmode compile zonder fouten, Import Doctor Lines (40 vaste regels, 37 feedbackregels), EditMode Debrief en
+AiTalk 32/32 (met de twee nieuwe tests in `DebriefDataTests.cs`).
+
+Live playthroughs (`tests/run_playthroughs.py --save`, `qwen3.5:4b`, 2026-12-12): 17/20. Dezelfde drie falen als vóór
+de change (sectie 42): `round1 sad day` en `video call` (END vóór de events) en `round2 ... closed questions` (de
+verwachting klopt niet met de data). `round4c he talks about his job` slaagt nu. `round2 ... open questions` faalde de
+eerste keer op een CUDA-geheugenfout van Ollama (oorzaak onduidelijk, Piper draait op de CPU) en slaagde opnieuw
+gedraaid.
+
+Scores van de bewaarde sessies (nabespreking offline berekend op de live toestand van de behoeften):
+- Goede gesprekken: 14/18 (`round1`), 13/18 (`video call`, `round2 ... open questions`), 11/18 (`round4b dog day`,
+  `roadmap6 angry turns sad`), 9/18 (`round3`, `interrupts: glasses`).
+- Korte functionele tests (1 tot 4 beurten): 0 tot 6/18.
+- Grof, geëscaleerd of kritiek: 0/18. Geen gesprek zonder inzet scoort boven 0.
+- Het werkpunt was meestal `need_unmet:worry_unseen` (de korte tests komen nooit aan zijn zorg), in de langere gesprekken
+  een gemist signaal over de zorg (`missed_cue:worry`, met beurt) of `need_unmet:know_why`.
+
+In 65 gesproken beurten (21 sessies) kwam 38 keer een "This turn"-regel: 12 keer zijn reactie op een vervulde behoefte,
+26 keer een duwtje, waarvan 19 naar `know_why`. Voelt hij in de playtest te sturend, dan is dat de eerste plek om te
+kijken (bijvoorbeeld een duwtje pas na drie stille antwoorden). De actor deed er mediaan 810 ms over (na
+`conversation-quick-fixes` 965 ms): de prompt zonder getallen en met voorbeelden maakt hem niet trager.
+
+`RunPrototype1` en de nabespreking met de live server draait Jalil zelf. Niet getest op de Quest 3 (de AI-server draait
+op de laptop, spelen via Quest Link).

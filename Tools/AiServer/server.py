@@ -49,7 +49,8 @@ async def lifespan(app: FastAPI):
     log.info("warm-up text to speech done in %d ms", ms)
     for path in sorted((HERE / "scenarios").glob("*.json")):  # every character's voice, downloaded once
         sc = engine.scenario(path.stem)
-        for voice in (sc.voice().get("piper"), (sc.data.get("handover") or {}).get("voice")):  # + shift-handover
+        for voice in (sc.voice().get("piper"), (sc.data.get("handover") or {}).get("voice"),  # + shift-handover
+                      (sc.data.get("debrief") or {}).get("doctor_voice")):  # + patient-needs-debrief: the doctor
             if voice:
                 tts.load(voice)
     try:
@@ -219,15 +220,48 @@ def speak_line(req: SpeakRequest):
         raise HTTPException(400, "empty text")
     if len(text) > 600:
         raise HTTPException(400, "text too long (max 600 characters)")
-    key = (text, req.voice, round(req.length_scale, 2))
-    if key in _speak_cache:
-        return {"audio_wav_base64": _speak_cache[key], "tts_ms": 0}
     try:
-        wav, ms = timed(tts.synthesize, text, None, req.voice or None, {"": req.length_scale})
+        audio, ms = spoken_line(text, req.voice, req.length_scale)
     except Exception as exc:  # an unknown voice name that cannot be downloaded
         raise HTTPException(400, f"cannot speak with voice {req.voice!r}: {exc}")
+    return {"audio_wav_base64": audio, "tts_ms": ms}
+
+
+def spoken_line(text: str, voice: str, length_scale: float) -> tuple[str, int]:
+    """One line with a given Piper voice as base64 WAV, cached in memory (also used for the doctor's feedback points)."""
+    key = (text, voice, round(length_scale, 2))
+    if key in _speak_cache:
+        return _speak_cache[key], 0
+    wav, ms = timed(tts.synthesize, text, None, voice or None, {"": length_scale})
     _speak_cache[key] = base64.b64encode(wav).decode("ascii")
-    return {"audio_wav_base64": _speak_cache[key], "tts_ms": ms}
+    return _speak_cache[key], ms
+
+
+def with_doctor_voice(session: Session, result: dict) -> dict:
+    """patient-needs-debrief: each feedback point's text and better phrase in the doctor's voice (scenario
+    debrief.doctor_voice and doctor_length_scale). Only in the response, not in the saved session; a line that cannot be
+    spoken keeps its text with empty audio (Unity then shows it without voice)."""
+    points = result.get("feedback_points")
+    if not points:
+        return result
+    cfg = session.scenario.data.get("debrief", {})
+    voice, scale = cfg.get("doctor_voice", ""), float(cfg.get("doctor_length_scale", 1.0))
+    t = time.perf_counter()
+    voiced = []
+    for p in points:
+        p = dict(p)
+        for field, text in (("audio_wav_base64", p.get("text_en", "")), ("better_audio_wav_base64", p.get("better_phrase", ""))):
+            p[field] = ""
+            if text:
+                try:
+                    p[field] = spoken_line(text, voice, scale)[0]
+                except Exception as exc:  # noqa: BLE001 - a missing voice must not break the debrief
+                    log.warning("debrief %s: no voice for %r (%s)", session.id, text[:40], exc)
+        voiced.append(p)
+    out = dict(result)
+    out["feedback_points"] = voiced
+    out["timings_ms"] = {**result.get("timings_ms", {}), "voice_ms": int((time.perf_counter() - t) * 1000)}
+    return out
 
 
 @app.get("/scenarios")
@@ -301,7 +335,7 @@ def session_debrief(session_id: str, force: bool = False):
     session = get_session(session_id)
     with session.lock:
         if session.debrief is not None and not force:
-            return session.debrief
+            return with_doctor_voice(session, session.debrief)
         if session.ended is None:
             session.ended = "stopped"
         try:
@@ -310,10 +344,11 @@ def session_debrief(session_id: str, force: bool = False):
             raise HTTPException(502, f"debrief failed: {exc}")
         session.debrief = result
         path = save_session(session)
-    log.info("debrief %s: %d/%d in %d ms (summary %s %d ms), saved to %s", session_id, result["total_score"],
-             result["max_score"], result["timings_ms"]["total_ms"], result["summary_source"],
-             result["timings_ms"]["summary_ms"], path)
-    return result
+        voiced = with_doctor_voice(session, result)
+    log.info("debrief %s: %d/%d in %d ms (summary %s %d ms, doctor's voice %s ms), saved to %s", session_id,
+             result["total_score"], result["max_score"], result["timings_ms"]["total_ms"], result["summary_source"],
+             result["timings_ms"]["summary_ms"], voiced["timings_ms"].get("voice_ms", "-"), path)
+    return voiced
 
 
 if __name__ == "__main__":

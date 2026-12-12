@@ -251,4 +251,27 @@ the band's `animations`. A vocative X in a reply ("..., Mr. X.") is cut in Pytho
 classifier's `evidence_quote` is cleaned and matched in Python (no second classifier call); without any shared words the
 whole sentence is the quote and the debrief marks it as uncertain.
 
+### Needs, hints and the feedback points (change `patient-needs-debrief`)
+
+Only `disappointed_patient` uses these keys; a scenario without `needs` works and scores exactly as before.
+
+| Key | What |
+| --- | --- |
+| `needs` | What he needs today: `id`, `priority`, `you` (the actor's line), `met_by` / `partly_by` (conditions: `labels_any`, `events_any`, `feeling_fits`, or a list of them), `cue_words`, `follow_words`, `cue_note`, `when_met`, `missed_en`, `unmet_en`, `better_phrase`, `note_en` |
+| `days.bodies.*.needs`, `days.worries.*.need` | Needs of the day's body and worry (merged by `Scenario.with_day`); the worry need starts `hidden` and opens when he tells it. `unmet_found_en` = the text when the student knew the worry but did nothing |
+| `days.moods.*.feeling_en`, `feeling_words`, `feeling_clue_en`, `feeling_better_phrase` | The feeling of the day: naming another mood's feeling is a `wrong_feeling` point that quotes the night-note clue |
+| `persona.examples`, `days.moods.*.examples` | Short nurse/patient pairs in the actor prompt, per mood |
+| `rules.trust_words` | `[{min, word}]`: the actor hears "How much you trust this nurse: quite a lot" instead of a number |
+| `rubric[].levels`, `caps`, `need`, `kinds`, `note_en` | Level items: the first level whose `if` holds gives the score (keys: `need_met`, `need_partly`, `cue_followed`, `cues_missed_max`, `labels_any`, `labels_none`, `labels_too_early_any`, `worry_discovered`, `worry_helped`, `trust_end_gte`, `trust_gain_gte`, `tension_end_lte`, `tension_drop_gte`, `student_turns_gte`; an unknown key is an error). A `cap` limits the score with its own text. Items with `scoring` keep the old rules |
+| `debrief.templates_en` | The texts of the points per kind (`missed_cue`, `wrong_feeling`, `need_unmet`, `too_early`, `repeat`, `item`, `praise`, `praise_no_turn`, `critical`) with slots like `{his_line}` and `{quote}` |
+| `debrief.improve_priority`, `praise_priority` | Which point to improve wins (`kind` or `kind:need`, e.g. `missed_cue:worry`; `need_unmet:worry_unseen` = he never even hinted at his worry), and which item is praised first |
+| `debrief.notes_en`, `better_phrases`, `too_early_what`, `worry_unseen_en` | Sticky notes (max 8 words), better phrases and texts for the kinds without a need |
+| `debrief.doctor_voice`, `doctor_length_scale` | The Piper voice of the head doctor: `/session/{id}/debrief` renders each point's `text_en` and `better_phrase` live (`audio_wav_base64`, `better_audio_wav_base64`, cached; `timings_ms.voice_ms`); a line that cannot be spoken keeps its text with empty audio. The audio is only in the response, not in `sessions/<id>.json` |
+
+The debrief response then also has `feedback_points`: at most three `{role (critical, improve, praise), kind, item_id,
+need, turn (0 = none), quote, his_line, text_en, better_phrase, note_en}`, and the session file has `needs` (per need:
+status, cues, followed, missed). `tools/session_report.py` shows both. Tests: `tests/test_needs.py` and
+`tests/test_debrief_levels.py` (no model). `tools/gen_doctor_lines.py --only-missing` renders a doctor line again when
+its text changed in the scenario.
+
 The model in `config.json` is `qwen3.5:4b` (since 2026-12-10, before that `qwen3.5:9b`): `ollama pull qwen3.5:4b` on a new PC. The 9b did not fit in 8 GB VRAM next to Unity (12% on the CPU, 6.2 s vs 2.1 s per short reply); the 4b is about 3x faster but labels a bit less reliably (live playthroughs 19/20, label tests 36/38).

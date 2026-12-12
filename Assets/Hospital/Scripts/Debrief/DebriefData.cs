@@ -38,6 +38,36 @@ namespace ProCommVR.Hospital.Debrief
         public string Feedback;
     }
 
+    /// <summary>
+    /// patient-needs-debrief: one feedback point as the server made it (what happened in which turn, what to say instead),
+    /// with the doctor's voice rendered live for this conversation. Null clips: the text is shown without voice.
+    /// </summary>
+    [Serializable]
+    public class DebriefPoint
+    {
+        public const string RoleCritical = "critical";
+        public const string RoleImprove = "improve";
+        public const string RolePraise = "praise";
+
+        public string Role;
+        public string Kind;
+        public int ItemId;
+        public string Need;
+        public int Turn;
+        public string Quote;
+        public string HisLine;
+        public string Text;
+        public string BetterPhrase;
+        public string Note;
+        [NonSerialized] public AudioClip Clip;
+        [NonSerialized] public AudioClip BetterClip;
+
+        public bool IsCritical => Role == RoleCritical;
+        public bool IsImprove => Role == RoleImprove;
+        public bool IsPraise => Role == RolePraise;
+        public bool HasBetter => !IsPraise && !string.IsNullOrEmpty(BetterPhrase);
+    }
+
     /// <summary>A moment to talk about and to replay: a key moment of the server, the critical one first.</summary>
     [Serializable]
     public class DebriefMoment
@@ -88,9 +118,66 @@ namespace ProCommVR.Hospital.Debrief
         public List<string> DayReview = new();
         [Tooltip("debrief-per-day: the consequence card of the day's worry; null = the script's birthday card.")]
         public AiConsequence Consequence;
+        [Tooltip("patient-needs-debrief: the server's feedback points in the order the doctor says them; empty = the items.")]
+        public List<DebriefPoint> Points = new();
 
         public bool HasCritical => Critical != null && !string.IsNullOrEmpty(Critical.Label);
+        public bool HasPoints => Points.Count > 0;
         public Emotion? Final => HasFinalEmotion ? FinalEmotion : null;
+
+        /// <summary>The points the doctor says: the first <paramref name="max"/> (1 to 3), in the server's order.</summary>
+        public List<DebriefPoint> PointsToSay(int max) => Points.Take(Mathf.Clamp(max, 1, 3)).ToList();
+
+        /// <summary>The point whose better phrase the doctor says (once): the first critical or improve point with one.</summary>
+        public DebriefPoint BetterPoint(int max) => PointsToSay(max).FirstOrDefault(p => p.HasBetter);
+
+        /// <summary>A critical or improve point about this turn that has a better phrase, or null.</summary>
+        public DebriefPoint PointFor(int turnIndex) =>
+            turnIndex > 0 ? Points.FirstOrDefault(p => p.Turn == turnIndex && p.HasBetter) : null;
+
+        /// <summary>
+        /// The turn to replay automatically: the critical turn, else the turn of the point to improve, else
+        /// <see cref="MostImportant"/>; -1 when there is none. <paramref name="point"/> is the point whose better phrase goes
+        /// with it (null: the item's better phrase, as before).
+        /// </summary>
+        public int MemoryTurn(out DebriefPoint point)
+        {
+            point = null;
+            if (HasCritical)
+            {
+                point = Points.FirstOrDefault(p => p.IsCritical);
+                return Critical.Turn;
+            }
+            var improve = Points.FirstOrDefault(p => p.IsImprove && p.Turn > 0);
+            if (improve != null)
+            {
+                point = improve;
+                return improve.Turn;
+            }
+            var moment = MostImportant();
+            return moment != null ? moment.TurnIndex : -1;
+        }
+
+        /// <summary>Destroys the live clips of the points (made for this session only).</summary>
+        public void ReleaseClips()
+        {
+            foreach (var p in Points)
+            {
+                Release(p.Clip);
+                Release(p.BetterClip);
+                p.Clip = p.BetterClip = null;
+            }
+
+            static void Release(AudioClip clip)
+            {
+                if (clip == null)
+                    return;
+                if (Application.isPlaying)
+                    UnityEngine.Object.Destroy(clip);
+                else
+                    UnityEngine.Object.DestroyImmediate(clip);
+            }
+        }
 
         /// <summary>Good (no critical error, at least <paramref name="goodFraction"/> of the max), Critical, or Mixed.</summary>
         public DebriefOutcome Outcome(float goodFraction)
@@ -190,6 +277,27 @@ namespace ProCommVR.Hospital.Debrief
                     data.Consequence = debrief.day_review.consequence;
             }
 
+            foreach (var p in debrief.feedback_points ?? Array.Empty<AiFeedbackPoint>())
+            {
+                if (p == null || string.IsNullOrEmpty(p.text_en))
+                    continue;
+                data.Points.Add(new DebriefPoint
+                {
+                    Role = p.role ?? "",
+                    Kind = p.kind ?? "",
+                    ItemId = p.item_id,
+                    Need = p.need ?? "",
+                    Turn = p.turn,
+                    Quote = p.quote ?? "",
+                    HisLine = p.his_line ?? "",
+                    Text = p.text_en,
+                    BetterPhrase = p.better_phrase ?? "",
+                    Note = p.note_en ?? "",
+                    Clip = ToClip(p.audio_wav_base64, $"debrief_point_{data.Points.Count + 1}"),
+                    BetterClip = ToClip(p.better_audio_wav_base64, $"debrief_point_{data.Points.Count + 1}_better"),
+                });
+            }
+
             foreach (var item in debrief.items ?? Array.Empty<AiDebriefItem>())
             {
                 var english = !string.IsNullOrEmpty(item.feedback_en);
@@ -280,6 +388,22 @@ namespace ProCommVR.Hospital.Debrief
                     });
             }
             return data;
+        }
+
+        /// <summary>A live clip from the server's base64 WAV; null when there is none or it cannot be read.</summary>
+        private static AudioClip ToClip(string base64, string name)
+        {
+            if (string.IsNullOrEmpty(base64))
+                return null;
+            try
+            {
+                return WavUtility.ToAudioClip(Convert.FromBase64String(base64), name);
+            }
+            catch (Exception e) when (e is FormatException or ArgumentException)
+            {
+                Debug.LogWarning($"[Debrief] Could not read the doctor's clip {name}: {e.Message}. Showing the text only.");
+                return null;
+            }
         }
 
         private static RecordedTurn Find(IReadOnlyList<RecordedTurn> turns, int index, bool warn)

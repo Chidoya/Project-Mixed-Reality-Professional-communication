@@ -21,6 +21,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 from pydantic.json_schema import SkipJsonSchema
 
+import needs as patient_needs
 from llm_client import LlmClient, LlmOutputError
 
 log = logging.getLogger("aiserver")
@@ -273,6 +274,26 @@ class Scenario:
         # conversation-quick-fixes: reaction lines per mood, kept for every mood so a mood shift uses its own lines
         data["reactions_by_mood"] = {m: {"reactions": v["reactions"], "reaction_emotion": v.get("reaction_emotion", {})}
                                      for m, v in days.get("moods", {}).items() if v.get("reactions")}
+        # patient-needs-debrief: the needs of this day (base needs, the body's needs, the worry's hidden need), the
+        # feeling words and example lines of every mood (a mood shift uses its own) and the mood's examples
+        if data.get("needs"):
+            data["needs"] = [dict(n) for n in data["needs"]] + [dict(n) for n in body.get("needs", [])]
+            if worry.get("need"):
+                data["needs"].append({**worry["need"], "id": "worry", "worry": day.get("worry", ""), "hidden": True,
+                                      "priority": worry["need"].get("priority", 1),
+                                      "help_phrase": worry.get("help_example", "")})
+            # the rubric item about the worry gets the day's own better phrase (unless the worry's rubric gives one)
+            for item in data.get("rubric", []):
+                own = worry.get("rubric", {}).get(str(item["id"]), {})
+                if item.get("need") == "worry" and worry.get("help_example") and "better_phrase" not in own:
+                    item["better_phrase"] = worry["help_example"]
+        data["feelings_by_mood"] = {
+            m: {"words": v["feeling_words"], "name_en": v.get("feeling_en", m), "clue_en": v.get("feeling_clue_en", ""),
+                "better_phrase": v.get("feeling_better_phrase", "")}
+            for m, v in days.get("moods", {}).items() if v.get("feeling_words")}
+        data["examples_by_mood"] = {m: v["examples"] for m, v in days.get("moods", {}).items() if v.get("examples")}
+        if mood.get("examples"):
+            persona["examples"] = list(mood["examples"])
         if mood.get("too_early"):  # less-scripted-patient: the mood's own "too early" offers, merged by label
             data["rules"]["too_early"] = {**data["rules"].get("too_early", {}), **mood["too_early"]}
         if mood.get("case_today"):
@@ -381,6 +402,12 @@ class Session:
     request: Optional[dict[str, Any]] = None
     # conversation-quick-fixes: spoken transcripts that were the patient's own line heard back ({time, transcript, line})
     echoes: list[dict[str, Any]] = field(default_factory=list)
+    # patient-needs-debrief (needs.py): his needs of the day ({} = a scenario without needs), his last cue that waits for
+    # the student's next sentence, the need of the cue in each of his replies (opening first) and what changed this turn
+    needs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    pending_cue: Optional[dict[str, Any]] = None
+    cue_history: list[Optional[str]] = field(default_factory=list)
+    needs_turn: dict[str, Any] = field(default_factory=dict)
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -657,6 +684,8 @@ class Engine:
             self.plan_extras(session)
         self._unlock_facts(session)
         session.history.append({"speaker": "character", "text": op["reply"]})
+        session.needs = patient_needs.initial_state(sc)  # patient-needs-debrief: the opening can be a cue too
+        patient_needs.cue_in_reply(session, op["reply"], 0)
         opening = {
             "reply": op["reply"],
             "emotion": op["emotion"],
@@ -798,6 +827,7 @@ class Engine:
         sc = session.scenario
         t_start = time.perf_counter()
         timings: dict[str, int] = {}
+        session.needs_turn = {}
         text = (text or "").strip()
         session.offered_action = self.offered_action(sc, text)  # keywords only, so also known if the classifier fails
         before = session.snapshot()
@@ -862,6 +892,7 @@ class Engine:
         # 2. off topic / unsafe: no AI reply, fallback line, tension +5
         if cls["off_topic"] or cls["unsafe"]:
             t = time.perf_counter()
+            patient_needs.drop_cue(session)  # patient-needs-debrief: this sentence does not judge his last cue
             # Optional "unsafe_effect" in the rules: insults and threats weigh more than off topic talk.
             eff = sc.rules["unsafe_effect"] if cls["unsafe"] and "unsafe_effect" in sc.rules \
                 else sc.rules["off_topic_or_unsafe_effect"]
@@ -891,6 +922,7 @@ class Engine:
             critical = []
         if critical:
             t = time.perf_counter()
+            patient_needs.drop_cue(session)
             self._apply_labels(session, cls["labels"], result["notes"])
             label = sc.labels[critical[0]]
             reaction = dict(label.get("critical_reaction", {}))
@@ -925,6 +957,8 @@ class Engine:
         if early:
             result["too_early"] = early
             session.last_labels = effective  # how it felt (_felt) leaves out what did not land
+        # patient-needs-debrief: needs met or partly met by this sentence (with his mood before a shift), his last cue
+        patient_needs.update_after_student(session, text, effective, result["turn"])
         self._advance_phase(session, effective, result["notes"])
         self._check_escalation(session, result["notes"])
         shift = self._check_mood_shift(session, effective, result["notes"])
@@ -1532,14 +1566,27 @@ class Engine:
         last_student = next((h["text"] for h in reversed(session.history) if h["speaker"] == "student"), "")
         own_lines = [h["text"] for h in session.history if h["speaker"] == "character"]
         last_own = "\n".join(f'- "{l}"' for l in own_lines[-3:]) or "- (nothing yet)"
+        if session.needs:
+            # patient-needs-debrief: how he feels and trusts in words (no numbers), what he still needs, at most one
+            # instruction for this turn from Python, and example lines of his mood
+            line, need_id, kind = patient_needs.this_turn(session)
+            if line:
+                notes.append(f"needs: this turn {kind} {need_id}")
+            state = (f"How you feel and speak now: {band['instruction']}.\n"
+                     f"How much you trust this nurse: {patient_needs.trust_word(sc, session.trust)}.\n"
+                     + patient_needs.open_needs_text(session)
+                     + (f"This turn: {line}\n" if line else "")
+                     + patient_needs.examples_text(session) + "\n")
+        else:
+            state = (f"Your {sc.tension_name} right now: {band['name']} ({session.anger}/100). How you speak now: "
+                     f"{band['instruction']}.\n"
+                     f"Your trust in this nurse: {session.trust}/100.\n\n")
         system = (
             "\n".join(description)
             + f"\n\nYou are talking to {sc.data['student_role']}.\n"
             f"Things you know and may say ({facts_rule}):\n{facts}\n\n"
             f"Where you are in the conversation: {phase['actor_goal']}\n"
-            f"Your {sc.tension_name} right now: {band['name']} ({session.anger}/100). How you speak now: "
-            f"{band['instruction']}.\n"
-            f"Your trust in this nurse: {session.trust}/100.\n\n"
+            + state +
             f"The nurse just said: \"{last_student}\"\n"
             + self._felt(session)
             + "".join(n + "\n" for n in session.actor_notes) +
@@ -1739,6 +1786,11 @@ class Engine:
         result["offered_action"] = session.offered_action
         result["mood_now"] = session.mood_now or (sc.data.get("day") or {}).get("mood", "")
         session.history.append({"speaker": "character", "text": result["reply"]})
+        if session.needs:  # patient-needs-debrief: what changed this turn, and the cue in his reply
+            cue = None
+            if not (result.get("off_topic") or result.get("unsafe") or session.ended):
+                cue = patient_needs.cue_in_reply(session, result["reply"], result["turn"])
+            result["needs"] = {**session.needs_turn, "cue": cue}
         timings["total_ms"] = int((time.perf_counter() - t_start) * 1000)
         result["after"] = session.snapshot()
         result["phase"] = session.phase
@@ -1815,6 +1867,8 @@ class Engine:
             "ended": session.ended,
             "tension_name": sc.tension_name,
         }
+        if session.needs:  # patient-needs-debrief: a bedside event can meet a need (sitting up, a drink)
+            result["needs"] = patient_needs.update_after_event(session, name, result["turn"])
         session.turns.append(result)
         log.info("event %s %s: %s %d->%d", name, session.id, sc.tension_name, before["anger"], session.anger)
         return result
@@ -1842,6 +1896,7 @@ class Engine:
             "interruptions": session.interruptions,
             "request": session.request,
             "echoes": session.echoes,
+            **({"needs": session.needs} if session.needs else {}),  # patient-needs-debrief
             "turns": session.turns,
             "critical": session.critical,
             "debrief": session.debrief,

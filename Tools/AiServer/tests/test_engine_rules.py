@@ -285,10 +285,16 @@ def bedside_checks(eng: Engine, llm: FakeLlm) -> None:
     ev2 = eng.apply_event(s, "helped_sit_up")
     check(ev2["reply"] != ev["reply"], "the reaction is not the same twice in a row")
     from debrief import run_debrief
-    plain_score = run_debrief(llm, s)["total_score"]
+    import needs as patient_needs
+    with_events = run_debrief(llm, s)["total_score"]
     s.turns = [t for t in s.turns if t.get("kind") != "event"]
+    s.needs = patient_needs.replay(s.scenario, s.turns, s.scenario.data["opening"]["reply"], s.worry_discovered)
     s.debrief = None
-    check(run_debrief(llm, s)["total_score"] == plain_score, "events do not change the debrief score")
+    without = run_debrief(llm, s)["total_score"]
+    # patient-needs-debrief (was: "events do not change the debrief score"): helping him sit up meets his need for
+    # something to do, so it counts for the small step (item 4)
+    check(without < with_events, f"helping him sit up counts as a small step ({without} without the events, "
+                                 f"{with_events} with)")
 
 
 def birthday_checks(eng: Engine) -> None:

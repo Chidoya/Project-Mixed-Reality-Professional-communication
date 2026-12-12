@@ -65,8 +65,117 @@ def build_log(session) -> list[dict[str, Any]]:
             "trust": [t["before"]["trust"], t["after"]["trust"]],
             "phase": t["after"]["phase"],
             "reply": t.get("reply", ""),
+            # patient-needs-debrief: for rubric levels
+            "kind": t.get("kind", "turn"),
+            "too_early": t.get("too_early", []),
         })
     return rows
+
+
+# ---------------------------------------------------------------- patient-needs-debrief: rubric levels
+
+def student_turns(log: list[dict]) -> int:
+    """Turns in which the student really said something (not an event, not silence, not off topic or unsafe)."""
+    return sum(1 for r in log if r["kind"] != "event" and r["student"] and not r["off_topic_or_unsafe"]
+               and r["labels"] != ["no_response"])
+
+
+def check_condition(cond: dict, ctx: dict) -> tuple[bool, Optional[int], list[str]]:
+    """(holds, evidence turn, why) for one level or cap condition; all keys must hold. The evidence turn is the turn that
+    made the condition true (the latest of its keys). Keys: need_met, need_partly, cue_followed, cues_missed_max,
+    labels_any, labels_none, labels_too_early_any, worry_discovered, worry_helped, trust_end_gte, trust_gain_gte,
+    tension_end_lte, tension_drop_gte, student_turns_gte."""
+    log, state = ctx["log"], ctx["needs"]
+    turns: list[int] = []
+    why: list[str] = []
+    for key, val in cond.items():
+        turn: Optional[int] = None
+        if key in ("need_met", "need_partly"):
+            st = state.get(val) or {}
+            if key == "need_met":
+                ok, turn = st.get("status") == "met", st.get("met_turn")
+            else:
+                ok = st.get("status") in ("partly", "met")
+                turn = st.get("partly_turn") if st.get("partly_turn") is not None else st.get("met_turn")
+        elif key in ("cue_followed", "cues_missed_max"):
+            which = val if key == "cue_followed" else (val.get("need", "any") if isinstance(val, dict) else "any")
+            group = "followed" if key == "cue_followed" else "missed"
+            entries = [e for nid, st in state.items() if which in ("any", nid) for e in st.get(group, [])]
+            if key == "cue_followed":
+                ok, turn = bool(entries), min((e["turn"] for e in entries), default=None)
+            else:
+                ok = len(entries) <= (val.get("max", 0) if isinstance(val, dict) else int(val))
+        elif key in ("labels_any", "labels_none"):
+            hit = _first_hit(log, val)
+            ok = (hit is not None) == (key == "labels_any")
+            turn = hit["turn"] if hit is not None and key == "labels_any" else None
+        elif key == "labels_too_early_any":
+            hit = next((r for r in log if any(l in r["too_early"] for l in val)), None)
+            ok, turn = hit is not None, hit["turn"] if hit else None
+        elif key == "worry_discovered":
+            found = ctx["worry_discovered"]
+            ok, turn = (found is not None) == bool(val), found if val else None
+        elif key == "worry_helped":
+            st = state.get("worry") or {}
+            ok, turn = (st.get("status") == "met") == bool(val), st.get("met_turn") if val else None
+        elif key in ("trust_end_gte", "trust_gain_gte", "tension_end_lte", "tension_drop_gte"):
+            stat = "trust" if key.startswith("trust") else "anger"
+            start = ctx["opening"]["trust"] if stat == "trust" else ctx["opening"]["anger"]
+            end = log[-1][stat][1] if log else start
+            sign = 1 if stat == "trust" else -1
+            ok = {"trust_end_gte": end >= val, "trust_gain_gte": end - start >= val,
+                  "tension_end_lte": end <= val, "tension_drop_gte": start - end >= val}[key]
+            best = max(log, key=lambda r: (r[stat][1] - r[stat][0]) * sign, default=None)
+            turn = best["turn"] if best is not None and (best[stat][1] - best[stat][0]) * sign > 0 else None
+        elif key == "student_turns_gte":
+            ok = ctx["student_turns"] >= val
+        else:
+            raise ValueError(f"unknown rubric condition {key!r}")
+        why.append(f"{key} {val}")
+        if not ok:
+            return False, None, why
+        if turn is not None:
+            turns.append(turn)
+    return True, (max(turns) if turns else None), why
+
+
+def score_level_item(item: dict, ctx: dict) -> dict:
+    """A rubric item with "levels" (and optional "caps"): the highest level whose condition holds, lowered by every cap
+    whose condition holds. A level or cap may have its own feedback texts; otherwise the item's text for that score."""
+    score, source, turn, why = 0, {}, None, "no level"
+    for i, level in enumerate(item["levels"]):
+        ok, t, parts = check_condition(level.get("if", {}), ctx)
+        if ok:
+            score, source, turn = level["score"], level, t
+            why = f"level {i + 1} ({level['score']}): " + (", ".join(parts) or "no condition")
+            break
+    for cap in item.get("caps", []):
+        ok, t, parts = check_condition(cap["if"], ctx)
+        if ok and cap["max"] < score:
+            score, source, turn = cap["max"], cap, t
+            why = f"cap {cap['max']}: " + ", ".join(parts)
+    row = next((r for r in ctx["log"] if r["turn"] == turn), None) if turn is not None else None
+    quote = "" if row is None else (row["quote"] if len(row["labels"]) == 1 and row["quote"] else row["student"])
+    out = {
+        "id": item["id"],
+        "criterion": item["criterion"],
+        "criterion_nl": item.get("criterion_nl", item["criterion"]),
+        "score": score,
+        "uncertain": bool(row and row["quote_fallback"]),
+        "evidence_quote": quote,
+        "evidence_turn": turn,
+        "feedback": source.get("feedback") or item["feedback"][str(score)],
+        "feedback_en": source.get("feedback_en") or item.get("feedback_en", {}).get(str(score), ""),
+        "better_phrase": item["better_phrase"],
+        "why": why,
+        "level": next((i for i, l in enumerate(item["levels"]) if l is source), None),
+    }
+    if item.get("state") in ("trust", "tension"):  # the old trust and mood items: Unity shows start and end
+        stat = "trust" if item["state"] == "trust" else "anger"
+        start = ctx["opening"]["trust"] if stat == "trust" else ctx["opening"]["anger"]
+        out.update(kind=item["state"], start_value=start,
+                   end_value=ctx["log"][-1][stat][1] if ctx["log"] else start)
+    return out
 
 
 # The character's emotion labels as the four feelings of the debrief question (Unity: Joy, Anger, Fear, Sadness).
@@ -211,6 +320,152 @@ def score_item(item: dict, log: list[dict], phases: list[str], opening_anger: in
         "better_phrase": item["better_phrase"],
         "why": why,
     }
+
+
+# ---------------------------------------------------------------- patient-needs-debrief: feedback points
+
+def _fill(template: str, **slots) -> str:
+    text = template.format(**{k: ("" if v is None else v) for k, v in slots.items()})
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _item_for(sc, kind: str, need: str = "") -> Optional[dict]:
+    """The rubric item a point is about: the item whose "kinds" has this kind, otherwise the item of this need."""
+    rubric = sc.data.get("rubric", [])
+    return (next((r for r in rubric if kind in r.get("kinds", [])), None)
+            or next((r for r in rubric if need and r.get("need") == need), None))
+
+
+def _improve_candidates(session, sc, items: list[dict], log: list[dict], state: dict) -> list[dict]:
+    """Everything the student could improve, each as a point without text yet (kind, need, turn, quote, slots)."""
+    cfg = sc.data.get("debrief", {})
+    defs = {n["id"]: n for n in sc.data.get("needs", [])}
+    rows = {r["turn"]: r for r in log}
+    out: list[dict] = []
+    for nid, st in state.items():  # a cue he gave and the student moved on (the need was never met)
+        if st["missed"] and st["status"] != "met":
+            miss = st["missed"][0]
+            cue = next((c for c in st["cues"] if c["turn"] == miss["cue_turn"]), {"line": ""})
+            out.append({"kind": "missed_cue", "need": nid, "turn": miss["turn"], "cue_turn": miss["cue_turn"],
+                        "his_line": cue["line"], "quote": rows.get(miss["turn"], {}).get("student", ""),
+                        "missed": defs[nid].get("missed_en", ""), "better_phrase": defs[nid].get("better_phrase", ""),
+                        "note_en": defs[nid].get("note_en", "")})
+    feel = state.get("feel_heard") or {}
+    feelings = sc.data.get("feelings_by_mood") or {}
+    if feel.get("named_word") and feel.get("status") != "met":  # a feeling of another mood
+        mood = feelings.get(feel.get("mood_then"), {})
+        out.append({"kind": "wrong_feeling", "need": "feel_heard", "turn": feel["named_turn"],
+                    "quote": rows.get(feel["named_turn"], {}).get("student", ""), "named": feel["named_word"],
+                    "feeling": mood.get("name_en", feel.get("mood_then")), "clue": mood.get("clue_en", ""),
+                    "better_phrase": mood.get("better_phrase") or defs.get("feel_heard", {}).get("better_phrase", ""),
+                    "note_en": cfg.get("notes_en", {}).get("wrong_feeling", "")})
+    for nid, st in state.items():  # a need that was never met, not even partly
+        if st["status"] in ("open", "hidden"):
+            n = defs[nid]
+            if nid == "worry" and st["status"] == "hidden" and not st["cues"]:
+                # he never even hinted at it: the day's text ("He hinted about home...") would not be true, so a text
+                # about finding out, ranked as debrief.improve_priority "need_unmet:worry_unseen"
+                out.append({"kind": "need_unmet", "need": "worry_unseen", "turn": None, "quote": "",
+                            "item_id": next((r["id"] for r in sc.data.get("rubric", []) if r.get("need") == "worry"), 0),
+                            "unmet": cfg.get("worry_unseen_en") or n.get("unmet_en", ""),
+                            "better_phrase": cfg.get("better_phrases", {}).get("worry_unseen") or n.get("better_phrase", ""),
+                            "note_en": cfg.get("notes_en", {}).get("worry_unseen") or n.get("note_en", "")})
+                continue
+            found = nid == "worry" and st["status"] == "open"
+            out.append({"kind": "need_unmet", "need": nid, "turn": None, "quote": "",
+                        "unmet": (n.get("unmet_found_en") if found else None) or n.get("unmet_en", ""),
+                        "better_phrase": (n.get("help_phrase") if found else None) or n.get("better_phrase", ""),
+                        "note_en": n.get("note_en", "")})
+    early = next((r for r in log if r["too_early"]), None)
+    if early:
+        label = early["too_early"][0]
+        out.append({"kind": "too_early", "need": "", "turn": early["turn"], "quote": early["student"],
+                    "what": cfg.get("too_early_what", {}).get(label, label.replace("_", " ")),
+                    "better_phrase": cfg.get("better_phrases", {}).get("too_early", ""),
+                    "note_en": cfg.get("notes_en", {}).get("too_early", "")})
+    counts: dict[str, list[int]] = {}
+    for r in log:
+        if r["kind"] == "event":
+            continue
+        for name in r["labels"]:
+            if sc.labels.get(name, {}).get("trust", 0) > 0:
+                counts.setdefault(name, []).append(r["turn"])
+    repeated = next(((n, t) for n, t in counts.items() if len(t) >= 3), None)
+    if repeated:
+        name, turns = repeated
+        moment = sc.labels[name].get("moment_en", name.replace("_", " "))
+        out.append({"kind": "repeat", "need": "", "turn": turns[2], "quote": rows[turns[2]]["student"],
+                    "count": len(turns), "what": moment[:1].lower() + moment[1:],
+                    "better_phrase": cfg.get("better_phrases", {}).get("repeat", ""),
+                    "note_en": cfg.get("notes_en", {}).get("repeat", "")})
+    rubric = {r["id"]: r for r in sc.data.get("rubric", [])}
+    for item in sorted((i for i in items if i["score"] < 2), key=lambda i: i["score"]):
+        out.append({"kind": "item", "need": rubric[item["id"]].get("need", ""), "item_id": item["id"],
+                    "turn": item["evidence_turn"], "quote": item["evidence_quote"], "feedback": item["feedback_en"],
+                    "better_phrase": item["better_phrase"],
+                    "note_en": rubric[item["id"]].get("note_en", {}).get("improve", "")})
+    return out
+
+
+def _matches(entry: str, cand: dict) -> bool:
+    kind, _, need = entry.partition(":")
+    return cand["kind"] == kind and (not need or cand.get("need") == need)
+
+
+def feedback_points(session, sc, items: list[dict], log: list[dict], state: dict) -> list[dict]:
+    """At most three points, chosen by the server: the critical error (if any), the most important thing to improve (by
+    debrief.improve_priority) and one thing done well with evidence (by debrief.praise_priority). Each point names the
+    turn, what happened, a better phrase and a sticky note (note_en). Texts from debrief.templates_en."""
+    cfg = sc.data.get("debrief", {})
+    templates = cfg["templates_en"]
+    rows = {r["turn"]: r for r in log}
+    points: list[dict] = []
+
+    def point(role: str, cand: dict, text: str) -> dict:
+        item = _item_for(sc, cand["kind"], cand.get("need", ""))
+        # 0 = none (not null): Unity's JsonUtility reads these as int
+        return {"role": role, "kind": cand["kind"], "item_id": cand.get("item_id", item["id"] if item else 0) or 0,
+                "need": cand.get("need", ""), "turn": cand.get("turn") or 0, "quote": cand.get("quote", ""),
+                "his_line": cand.get("his_line", rows.get(cand.get("turn"), {}).get("reply", "")),
+                "text_en": text, "better_phrase": cand.get("better_phrase", ""), "note_en": cand.get("note_en", "")}
+
+    critical_item = None
+    if session.critical:
+        c = session.critical
+        cand = {"kind": "critical", "turn": c.get("turn"), "quote": c.get("quote", ""),
+                "better_phrase": cfg.get("better_phrases", {}).get("critical", ""),
+                "note_en": cfg.get("notes_en", {}).get("critical", "")}
+        p = point("critical", cand, _fill(templates["critical"], feedback=c.get("feedback_en") or c.get("feedback", "")))
+        critical_item = p["item_id"]
+        points.append(p)
+
+    # the critical error is its own point: its rubric item (capped to 0) is not also the point to improve
+    candidates = [c for c in _improve_candidates(session, sc, items, log, state)
+                  if not (c["kind"] == "item" and c.get("item_id") == critical_item)]
+    improve = None
+    for entry in cfg.get("improve_priority", []):
+        improve = next((c for c in candidates if _matches(entry, c)), None)
+        if improve:
+            break
+    if improve:
+        slots = {k: v for k, v in improve.items() if k not in ("kind",)}
+        points.append(point("improve", improve, _fill(templates[improve["kind"]], **slots)))
+
+    # praise: an item at 2 with evidence from this conversation, preferring debrief.praise_priority
+    improve_item = points[-1]["item_id"] if improve else None
+    order = {item_id: i for i, item_id in enumerate(cfg.get("praise_priority", []))}
+    done = [i for i in items if i["score"] == 2 and i["evidence_turn"] is not None and i["id"] != improve_item
+            and i["id"] != critical_item]
+    if done:
+        best = min(done, key=lambda i: (order.get(i["id"], len(order)), i["id"]))
+        rubric = {r["id"]: r for r in sc.data.get("rubric", [])}
+        template = templates["praise"] if best["evidence_quote"] else templates["praise_no_turn"]
+        cand = {"kind": "praise", "item_id": best["id"], "need": rubric[best["id"]].get("need", ""),
+                "turn": best["evidence_turn"], "quote": best["evidence_quote"], "better_phrase": "",
+                "note_en": rubric[best["id"]].get("note_en", {}).get("well_done", "")}
+        points.append(point("praise", cand, _fill(template, turn=best["evidence_turn"], quote=best["evidence_quote"],
+                                                  feedback=best["feedback_en"])))
+    return points[:3]
 
 
 def key_moments(sc, log: list[dict], count: int = 3) -> list[dict]:
@@ -386,18 +641,26 @@ def run_debrief(llm: LlmClient, session) -> dict[str, Any]:
     log = build_log(session)
     phases = [p["id"] for p in sc.phases]
     opening = sc.data["opening"]
-    items = [score_item(r, log, phases, opening["anger"], opening) for r in sc.data["rubric"]]
+    # patient-needs-debrief: items with "scoring" as before; items with a list of "levels" use the needs, cues and
+    # conditions (angry_daughter's "levels" is a description per score next to its "scoring")
+    state = getattr(session, "needs", None) or {}
+    ctx = {"log": log, "needs": state, "worry_discovered": session.worry_discovered, "opening": opening,
+           "student_turns": student_turns(log)}
+    items = [score_item(r, log, phases, opening["anger"], opening) if "scoring" in r else score_level_item(r, ctx)
+             for r in sc.data["rubric"]]
     moments = key_moments(sc, log)
     total = sum(i["score"] for i in items)
+    cfg = sc.data.get("debrief", {})
+    points = feedback_points(session, sc, items, log, state) if cfg.get("templates_en") else None
     t_scores = int((time.perf_counter() - t_start) * 1000)
 
-    cfg = sc.data.get("debrief", {})
     notes: list[str] = []
     t = time.perf_counter()
     if session.critical:
         # A critical error ended the scenario: that is the message, at the top and as the summary
         summary = session.critical.get("feedback") or _fallback_summary(sc, total)
-        return _result(session, sc, log, items, moments, total, summary, "critical", notes, t_start, t_scores, t)
+        return _result(session, sc, log, items, moments, total, summary, "critical", notes, t_start, t_scores, t,
+                       points)
     if cfg.get("summary_mode", "template") == "template":
         # No model: the fixed feedback of the strongest and the weakest item
         strength, weakness = strength_and_weakness(items)
@@ -411,12 +674,14 @@ def run_debrief(llm: LlmClient, session) -> dict[str, Any]:
                 summary += " Werkpunt: " + fact[0].lower() + fact[1:]
             else:
                 summary += " Ga zo door."
-        return _result(session, sc, log, items, moments, total, summary, "template", notes, t_start, t_scores, t)
+        return _result(session, sc, log, items, moments, total, summary, "template", notes, t_start, t_scores, t,
+                       points)
     if strength_and_weakness(items)[0] is None:
         # nothing was really done well: the model cannot write an honest first sentence, use the fixed one
         summary, source = _fallback_summary(sc, total), "fallback"
         notes.append("no strength to summarize, fixed sentence used")
-        return _result(session, sc, log, items, moments, total, summary, source, notes, t_start, t_scores, t)
+        return _result(session, sc, log, items, moments, total, summary, source, notes, t_start, t_scores, t,
+                       points)
     future = _pool.submit(_model_summary, llm, sc, items, moments, session.ended or "stopped",
                           cfg.get("summary_num_predict", 150))
     try:
@@ -427,12 +692,14 @@ def run_debrief(llm: LlmClient, session) -> dict[str, Any]:
     except (LlmOutputError, LlmUnavailableError, ValidationError) as exc:
         summary, source = _fallback_summary(sc, total), "fallback"
         notes.append(f"summary failed ({str(exc).splitlines()[0]}), fixed sentence used")
-    return _result(session, sc, log, items, moments, total, summary, source, notes, t_start, t_scores, t)
+    return _result(session, sc, log, items, moments, total, summary, source, notes, t_start, t_scores, t,
+                       points)
 
 
-def _result(session, sc, log, items, moments, total, summary, source, notes, t_start, t_scores, t_summary_start):
+def _result(session, sc, log, items, moments, total, summary, source, notes, t_start, t_scores, t_summary_start,
+            points=None):
     opening = sc.data["opening"]
-    return {
+    out = {
         "session_id": session.id,
         "scenario_id": sc.id,
         "end_reason": session.ended or "stopped",
@@ -459,6 +726,9 @@ def _result(session, sc, log, items, moments, total, summary, source, notes, t_s
         "timings_ms": {"scores_ms": t_scores, "summary_ms": int((time.perf_counter() - t_summary_start) * 1000),
                        "total_ms": int((time.perf_counter() - t_start) * 1000)},
     }
+    if points is not None:  # patient-needs-debrief: only scenarios with debrief.templates_en send feedback points
+        out["feedback_points"] = points
+    return out
 
 
 if __name__ == "__main__":  # print the saved debrief of a session: python debrief.py sessions/<id>.json
