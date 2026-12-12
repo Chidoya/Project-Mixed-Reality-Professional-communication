@@ -199,6 +199,13 @@ namespace ProCommVR.Hospital.AiTalk
                 if (turn == null)
                     return Fallback("leeg antwoord op /turn/audio");
                 turn.roundTripMs = ms;
+                if (turn.echo)
+                {
+                    // conversation-quick-fixes: the microphone heard the patient's own line; not a turn, no "say that again"
+                    turn.ignored = true;
+                    Debug.LogWarning($"{LogPrefix}Echo van de eigen zin van de patiënt genegeerd ('{turn.transcript}').");
+                    return turn;
+                }
                 LogTiming(turn);
                 if (turn.retry)
                 {

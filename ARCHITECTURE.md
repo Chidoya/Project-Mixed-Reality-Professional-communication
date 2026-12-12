@@ -2841,6 +2841,85 @@ draaiden in batchmode zonder fouten. Op vraag van Jalil zijn de smoke tests (`Ru
 - Bij een wijd open mond scheuren de mondhoeken een beetje; bij spreken (kleinere gewichten) valt dat weinig op.
 - Met het PC-kwaliteitsniveau (in de editor als PC het huidige niveau is, bijvoorbeeld via Quest Link) maakt SSAO de
   zijkant van de hals donkerder. Een kleinere SSAO-radius in `PC_Renderer` zou dat oplossen, maar raakt alle scenes.
+
+## 42. Snelle fixes in het gesprek (2026-12-12, Jalil, change `conversation-quick-fixes`, roadmap 30)
+
+**Baseline.** `tests/run_label_tests.py` met `qwen3.5:4b` op 2026-12-12, vóór elke codewijziging, op 40 zinnen (de 38
+bestaande plus de echo van de openingszin en "I can see you're really sad and disappointed. That must be hard."). Het
+script telt nu ook de classifier-aanroepen per zin (een quote-retry en de controle van een kritiek label zijn een tweede
+aanroep). Resultaat: **36/40 juist**, **47 classifier-aanroepen voor 40 zinnen**.
+- Fout: 23 en 38 (beledigingen: wel unsafe, maar met de labels `dismissive` en `invalidated_feeling`), 36 ("antibiotics
+  through the drip": `false_promise` in plaats van `explained_why_staying`), 40 (`named_emotion` én
+  `named_emotion_partial`).
+- Twee aanroepen: 16 (controle van het kritieke label, de zin heeft "don't"), 21, 22, 24, 36, 39 en 40 (quote-retry).
+- De echo (39) kreeg geen labels in deze run; in november kreeg dezelfde zin `offered_alternative_connection`.
+
+**Echo.** In 13 sessies (november en 2026-12-08) was de "zin van de student" de openingszin van de patiënt. Alle 13 hebben
+precies één beurt en eindigen met `stopped`: het patroon van de smoke test `RunPrototype1`, die tot nu toe de opgenomen
+openingszin van de patiënt in `VoiceActivityTalk.Feed` stak als test voor handsfree praten. Bij echt spelen is geen echo
+gevonden; de blokkering van 0,4 s na zijn laatste woord blijft dus zoals ze was. De test gebruikt nu de opgenomen
+testzin `Tools/AiServer/tests/audio/debrief_1.wav`.
+- Server: `engine.echo_of(session, transcript, threshold)` vergelijkt een gesproken zin (minstens 5 woorden) met de
+  openingszin en zijn laatste twee antwoorden (ook per zin): is ze erin vervat of minstens `echo_threshold` (config, 0,85)
+  gelijk, dan geeft `/turn/audio` `{"echo": true, "transcript", "timings_ms"}` terug. Geen beurt, spanning en vertrouwen
+  blijven, de zin staat in `echoes` van het bewaarde transcript.
+- Unity: `AiTurn.echo` en `[NonSerialized] ignored`. `AiTalkClient.SendAudio` zet `ignored` en logt een waarschuwing;
+  `AiNpc.Apply` doet niets met een genegeerde beurt (geen clip, geen `TurnApplied`, `LastTurn` blijft) en meldt
+  `EchoIgnored`. `VoiceActivityTalk` logt dan hoeveel seconden na zijn laatste woord de verstuurde zin begon (met
+  luidsprekers in plaats van een headset: After Patient Seconds verhogen).
+
+**Nooit X.** `engine.repair_vocative_x` knipt een aanspreking met X weg ("I was a baker, Mr. X. Now..." wordt "I was a
+baker. Now...", ook "nurse X" en "X, ..." vooraan). Daarna weigert `_content_problem` elke andere X (ook "Mr. X", vroeger
+toegelaten) en vraagt het model nog eens; "X-ray" mag. In `test_v2_fixes.py` is "Mr. X is just tired." nu dus fout.
+
+**Kritieke reactie per dag.** De standaardreactie op een vals ontslag is neutraal ("Home? Can you even promise me
+that?"). Een zorg heeft `critical_reactions` (`{"false_discharge_promise": {"reply"}}`: feest, Max, Anna, het been) die
+pas telt als de zorg ontdekt is (`worry_discovered`); de emotie komt van de stemming (`days.moods.*.critical_emotion`:
+Sad, Worried, Angry). `Scenario.with_day` zet ze op het kritieke label (`critical_reaction_worry`,
+`critical_reaction_emotion`).
+
+**Reacties op beledigen en een ander onderwerp.** Stap 2 van `run_turn` kiest uit `reactions.unsafe` of
+`reactions.off_topic` (per stemming `days.moods.*.reactions`, ook na een stemmingswissel via `reactions_by_mood`), nooit
+zijn vorige zin, met `reaction_emotion` als de band die toelaat. Escalatie houdt het actorpad. Scenario's zonder
+`reactions` (de andere vier) houden `fallback_lines`.
+
+**Animatie uit de emotie.** `ActorOutput.animation` staat niet meer in het schema van het model (`SkipJsonSchema`); de
+prompt vraagt geen animatie meer. `Engine._animation_for` neemt `emotion_to_animation` en valt terug op de eerste
+animatie van de band (in bed: `Laying`). Unity krijgt `animation` zoals voordien.
+
+**`replaces`.** Een label kan zwakkere labels van dezelfde zin vervangen (`_filter_labels`, vóór
+`max_labels_per_turn`): `named_emotion` vervangt `named_emotion_partial`, `helped_with_worry`,
+`offered_alternative_connection` en `motivated_small_step` vervangen `offered_support`. Het weggevallen label telt niet
+in `label_counts`.
+
+**Quote zonder tweede aanroep.** `_classify` vraagt het model niet meer opnieuw om de quote. `clean_quote` knipt af bij
+een nieuwe regel, `"`, `}`, `**`, `<br>` of `- **`; staat de quote dan in de zin, dan is ze goed. Anders neemt
+`shared_run` de langste reeks van minstens 3 woorden die quote en zin delen. Anders de hele zin, met de notitie "using
+the whole sentence" (de nabespreking toont het item dan als onzeker).
+
+**Waar de data staat.** Alles in `Tools/AiServer/scenarios/disappointed_patient.json`: `reactions`, `reaction_emotion`,
+`days.moods.*.reactions`, `reaction_emotion`, `critical_emotion`, `days.worries.*.critical_reactions`, `labels[].replaces`
+en de neutrale `critical_reaction`. `echo_threshold` in `config.json`. Alle nieuwe zinnen zijn door Claude geschreven en
+moeten nagelezen worden door de inhoudsexpert.
+
+**Tests.** Nieuw: `tests/test_quick_fixes.py` (44 checks zonder Ollama, ook `/turn/audio` met een nep-Whisper) en de
+EditMode-test `Assets/Hospital/Editor/AiTalk/Tests/EchoTurnTests.cs`. `tests/run_label_tests.py` telt nu ook de
+classifier-aanroepen. Na de change: **37/40 juist** (was 36/40: zin 40 is nu goed door `replaces`), **41
+classifier-aanroepen voor 40 zinnen** (was 47; de enige tweede aanroep is de controle van het kritieke label bij zin 16),
+63 s in plaats van 85 s. Nog fout, zoals vóór de change: 23 en 38 (beledigingen zijn unsafe maar houden de labels
+`dismissive` en `invalidated_feeling` in het log: het unsafe-pad past hun effect op spanning en vertrouwen niet toe,
+maar de nabespreking telt ze wel als te vermijden labels, wat bij een belediging klopt) en 36.
+
+Live playthroughs (`tests/run_playthroughs.py --save`, `qwen3.5:4b`, 2026-12-12): 16/20. Dezelfde 4 falen ook op de
+code van vóór de change (zelfde run op commit `d548ec1` in een tijdelijke worktree), dus niet door deze change:
+`round1 sad day` en `video call` (het gesprek bereikt END bij het aanbod, zodat de events erna niet meer gebeuren),
+`round2 ... closed questions` (de verwachting klopt niet meer met de data: de opening zegt "knee" en de nachtnotitie
+noemt de broer) en `round4c he talks about his job` (de classifier vindt "What did you do for a living?" off-topic).
+In de 20 bewaarde sessies (65 beurten): geen notitie "animation ... does not fit band", geen X in een antwoord, geen
+tweede classifier-aanroep voor de quote, geen echo; de actor deed er gemiddeld (mediaan) 965 ms over.
+
+Unity: batchmode compile zonder fouten en de EditMode-tests van AiTalk 18/18 (ook `EchoTurnTests`). `RunPrototype1`
+draait Jalil zelf. Niet getest op de Quest 3 (de AI-server draait op de laptop, spelen via Quest Link).
 - Licentie en bron van de download nog na te kijken (`CREDITS.md`).
 - Patiënt X als LOD-personage wacht op de download van Jalil (Sketchfab *Female Patient*, een mannelijke versie).
 

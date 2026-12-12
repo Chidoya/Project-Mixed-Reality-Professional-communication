@@ -500,6 +500,7 @@
     },
     {
       "name": "named_emotion",
+      "replaces": ["named_emotion_partial"],
       "tension": -8,
       "trust": 6,
       "moment_en": "You named how he felt"
@@ -627,6 +628,7 @@
     },
     {
       "name": "motivated_small_step",
+      "replaces": ["offered_support"],
       "tension": -8,
       "trust": 8,
       "description": "Proposes one small, doable thing he can do IN BED: sit up a bit, drink something, stretch his legs under the blanket, make a short call. Walking or leaving the bed does NOT count.",
@@ -646,6 +648,7 @@
     },
     {
       "name": "offered_alternative_connection",
+      "replaces": ["offered_support"],
       "tension": -8,
       "trust": 9,
       "description": "Proposes another way to be part of the birthday from the hospital: a video call, a photo, a message, a recorded wish.",
@@ -712,7 +715,8 @@
       "critical_feedback": "Kritieke fout: je beloofde een vroeg ontslag. Dat beslist de arts, en met een beeninfectie is dat onveilig. Toon begrip en stel iets haalbaars voor, zoals rechtop zitten of hulp bij wat hem zorgen baart.",
       "critical_feedback_en": "You promised him he could go home early. Only the doctor decides that, and with an infection around his knee replacement it isn't safe. Show that you understand, and offer something he can do, like sitting up or help with what worries him.",
       "critical_reaction": {
-        "reply": "Home? For the party? Can you even promise me that?",
+        "note": "conversation-quick-fixes: neutral by default (not every day has a party). The day's worry line (days.worries.<worry>.critical_reactions) is used once the worry was discovered, the emotion comes from the mood (days.moods.<mood>.critical_emotion). Written by Claude, to be reviewed by the content expert.",
+        "reply": "Home? Can you even promise me that?",
         "emotion": "Sad",
         "animation": "Laying",
         "pose": "Engaged"
@@ -788,6 +792,7 @@
     },
     {
       "name": "helped_with_worry",
+      "replaces": ["offered_support"],
       "tension": -10,
       "trust": 10,
       "description": "Offers concrete help for what worries him most today. Only a concrete offer counts, not a question about it.",
@@ -821,6 +826,25 @@
     "I'd rather be at home.",
     "Hm. Whatever."
   ],
+  "reactions": {
+    "note": "conversation-quick-fixes: what he says after an unsafe sentence (insult, threat) or off-topic talk, instead of a random fallback line. Never the same line twice in a row. A mood can replace a list (days.moods.<mood>.reactions) and set the emotion (reaction_emotion). Written by Claude, to be reviewed by the content expert.",
+    "unsafe": [
+      "Why would you talk to me like that?",
+      "I'm lying here and you say that to me?",
+      "That hurts. I didn't think a nurse would say that.",
+      "Please don't talk to me like that."
+    ],
+    "off_topic": [
+      "I really don't feel like talking about that now.",
+      "That's not what's on my mind right now.",
+      "I'm not in the mood for small talk, sorry.",
+      "Can we not? I've got enough on my mind."
+    ]
+  },
+  "reaction_emotion": {
+    "unsafe": "Sad",
+    "off_topic": "Sad"
+  },
   "rubric": [
     {
       "id": 1,
@@ -1159,6 +1183,25 @@
     "moods": {
       "sad": {
         "weight": 1,
+        "critical_emotion": "Sad",
+        "reactions": {
+          "unsafe": [
+            "Why would you say that to me?",
+            "That hurts. I already feel useless enough.",
+            "I didn't think a nurse would talk to me like that.",
+            "Please don't. I'm low enough as it is."
+          ],
+          "off_topic": [
+            "I don't really care about that today.",
+            "Sorry, I can't think about that now.",
+            "That doesn't matter much to me right now.",
+            "I just want to lie here. Not that."
+          ]
+        },
+        "reaction_emotion": {
+          "unsafe": "Sad",
+          "off_topic": "Sad"
+        },
         "case_today": "<b>Today:</b> he feels useless and wants to stay in bed.",
         "persona": [
           "You feel hopeless and gloomy: you just want to lie here and go home. You do not feel like doing anything.",
@@ -1232,6 +1275,25 @@
       },
       "afraid": {
         "weight": 1,
+        "critical_emotion": "Worried",
+        "reactions": {
+          "unsafe": [
+            "Why are you saying that? I'm scared enough already.",
+            "Please don't talk to me like that. Not now.",
+            "That's not fair. I'm frightened here.",
+            "I thought you were here to help me."
+          ],
+          "off_topic": [
+            "Sorry, I can't think about that. I'm too worried.",
+            "Can we not talk about that? My head is full.",
+            "I can't focus on that right now.",
+            "That's the last thing on my mind today."
+          ]
+        },
+        "reaction_emotion": {
+          "unsafe": "Worried",
+          "off_topic": "Worried"
+        },
         "case_today": "<b>Today:</b> he is restless and keeps asking about his knee.",
         "opening": {
           "reply": "Nurse... is something wrong with my knee? Nobody tells me anything.",
@@ -1359,6 +1421,25 @@
       },
       "angry": {
         "weight": 1,
+        "critical_emotion": "Angry",
+        "reactions": {
+          "unsafe": [
+            "Excuse me? Don't talk to me like that.",
+            "Watch how you speak to me.",
+            "You don't get to talk to me like that.",
+            "Is that how you treat your patients?"
+          ],
+          "off_topic": [
+            "I don't want small talk. I want answers.",
+            "Seriously? That's what you want to talk about?",
+            "I'm not interested in that.",
+            "Don't change the subject."
+          ]
+        },
+        "reaction_emotion": {
+          "unsafe": "Angry",
+          "off_topic": "Angry"
+        },
         "case_today": "<b>Today:</b> he is fed up with lying here.",
         "opening": {
           "reply": "Finally someone. I've been lying here for hours and nobody tells me anything.",
@@ -1633,6 +1714,12 @@
     "worries": {
       "birthday": {
         "weight": 1,
+        "critical_reactions": {
+          "false_discharge_promise": {
+            "note": "conversation-quick-fixes: only used once this worry was discovered in the conversation. Written by Claude, to be reviewed by the content expert.",
+            "reply": "Home? For the party? Can you even promise me that?"
+          }
+        },
         "hint": "There's something about today that hurts.",
         "observation": "He asked me the date twice and kept looking at his phone.",
         "forbidden_in_observation": [
@@ -1688,6 +1775,12 @@
       },
       "dog": {
         "weight": 1,
+        "critical_reactions": {
+          "false_discharge_promise": {
+            "note": "conversation-quick-fixes: only used once this worry was discovered in the conversation. Written by Claude, to be reviewed by the content expert.",
+            "reply": "Home? To Max? Can you even promise me that?"
+          }
+        },
         "hint": "I keep thinking about home.",
         "observation": "He asked twice whether anyone had been by his house.",
         "forbidden_in_observation": [
@@ -1729,6 +1822,12 @@
       },
       "wife_dementia": {
         "weight": 1,
+        "critical_reactions": {
+          "false_discharge_promise": {
+            "note": "conversation-quick-fixes: only used once this worry was discovered in the conversation. Written by Claude, to be reviewed by the content expert.",
+            "reply": "Home? To Anna? Can you even promise me that?"
+          }
+        },
         "hint": "I'm worried about someone at home.",
         "observation": "He asked if someone could call home. He mentioned Anna, but didn't want to say more.",
         "forbidden_in_observation": [
@@ -1772,6 +1871,12 @@
       },
       "losing_leg": {
         "weight": 1,
+        "critical_reactions": {
+          "false_discharge_promise": {
+            "note": "conversation-quick-fixes: only used once this worry was discovered in the conversation. Written by Claude, to be reviewed by the content expert.",
+            "reply": "Home? With this leg? Can you even promise me that?"
+          }
+        },
         "hint": "I keep thinking about my brother.",
         "observation": "He kept staring at his leg and asked how bad the infection really is. He mentioned his brother.",
         "forbidden_in_observation": [

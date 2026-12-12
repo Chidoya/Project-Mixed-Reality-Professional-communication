@@ -33,6 +33,8 @@ namespace ProCommVR.Hospital.AiTalk
     public class AiTurn
     {
         public bool retry;
+        /// <summary>conversation-quick-fixes: the server heard the patient's own line back (echo): no turn, ignore it.</summary>
+        public bool echo;
         public string transcript;
         public string reply;
         public string emotion;
@@ -83,6 +85,8 @@ namespace ProCommVR.Hospital.AiTalk
 
         // Alleen in Unity, niet van de server
         [NonSerialized] public bool localFallback;
+        /// <summary>conversation-quick-fixes: not a turn (an echo): AiNpc plays nothing and raises no TurnApplied.</summary>
+        [NonSerialized] public bool ignored;
         [NonSerialized] public string error;
         [NonSerialized] public int roundTripMs;
 

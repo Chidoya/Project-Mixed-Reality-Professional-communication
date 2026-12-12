@@ -65,6 +65,7 @@ Transcripts are saved in `sessions/<id>.json` (not in git).
 | `stt_try_gpu` | true | try CUDA first; falls back to CPU int8 when CUDA/cuDNN is missing |
 | `stt_cpu_threads`, `stt_beam_size` | 8, 5 | CPU speech recognition settings |
 | `stt_min_words` | 2 | shorter transcripts return `{"retry": true}` |
+| `echo_threshold` | 0.85 | a spoken transcript of 5+ words this similar to (or inside) the patient's opening or his last two replies is his own voice heard back: `/turn/audio` returns `{"echo": true}`, no turn, logged in the session's `echoes` (change `conversation-quick-fixes`) |
 | `tts_voice` | `en_US-amy-medium` | Piper voice (same voice as Sarah's recorded lines in `Stemmen/`), downloaded when missing |
 | `tts_length_scale_by_band` | 0.85 / 0.9 / 1.0 / 1.1 | speaking speed per band (lower = faster) |
 | `models_dir` | `models` | where Whisper models and Piper voices are stored |
@@ -87,7 +88,7 @@ on the GPU, about 1.9 s on the CPU.
 | GET | `/health` | | `{ok, models, sessions}` |
 | POST | `/session/start` | `{scenario_id, nurse_name, day, avoid_worry}` | `{session_id, opening: {reply, emotion, animation, pose, anger, trust, band, phase, day, audio_wav_base64, tts_ms}}`. `day` (default `random`): the `day.id` from the meta, `random`, `none` or `mood+body+worry` |
 | POST | `/turn/text` | `{session_id, text}` | one turn (see below) |
-| POST | `/turn/audio` | multipart: `session_id`, `audio` (wav, 16 kHz mono) | one turn + `transcript` + `audio_wav_base64`, or `{"retry": true}` |
+| POST | `/turn/audio` | multipart: `session_id`, `audio` (wav, 16 kHz mono) | one turn + `transcript` + `audio_wav_base64`, or `{"retry": true}`, or `{"echo": true}` (his own line heard back: no turn, Unity ignores it) |
 | POST | `/session/{id}/end` | optional `{reason}` (e.g. `time_up`) | saves `sessions/<id>.json`, returns `{saved, end_reason, turns}`. The session stays in memory for `/debrief` |
 | POST | `/session/{id}/debrief` | (`?force=true` to redo) | rubric scores, key moments, anger/trust curve; also saved in `sessions/<id>.json` |
 | POST | `/session/{id}/event` | `{event}` (e.g. `curtain_closed`) | effect of a non-verbal action from the scenario's `events`, logged like a turn |
@@ -240,5 +241,14 @@ every time. Playthroughs never get random interruptions or requests, only the on
 | `labels[].requires_any` | A label only counts with one of these words (`jargon`) | `fewer-wrong-labels` |
 | `rules.unsafe_words` | Insults: always unsafe (not when negated) | `fewer-wrong-labels` |
 | `debrief.day_review`, `days.worries.*.consequence`, `labels[].moment_en` | The debrief about this day, in English | `debrief-per-day`, `debrief-in-english` |
+| `reactions` (`unsafe`, `off_topic`), `reaction_emotion` | His line after an insult or off-topic talk (instead of a random fallback line), never twice in a row; `days.moods.*.reactions` / `reaction_emotion` per mood (also after a mood shift). Without `reactions`: `fallback_lines` as before | `conversation-quick-fixes` |
+| `days.worries.*.critical_reactions` | `{"<critical label>": {"reply"}}`: his reaction to that critical error once this worry was discovered; before that the label's own (neutral) `critical_reaction` | `conversation-quick-fixes` |
+| `days.moods.*.critical_emotion` | The emotion of the critical reaction on that mood's day | `conversation-quick-fixes` |
+| `labels[].replaces` | Labels this one replaces in the same sentence (`named_emotion` replaces `named_emotion_partial`): the weaker one is dropped and not counted | `conversation-quick-fixes` |
+
+Since `conversation-quick-fixes` the actor no longer chooses an `animation`: the server sets it from `emotion_to_animation` and
+the band's `animations`. A vocative X in a reply ("..., Mr. X.") is cut in Python, any other X asks the model again. The
+classifier's `evidence_quote` is cleaned and matched in Python (no second classifier call); without any shared words the
+whole sentence is the quote and the debrief marks it as uncertain.
 
 The model in `config.json` is `qwen3.5:4b` (since 2026-12-10, before that `qwen3.5:9b`): `ollama pull qwen3.5:4b` on a new PC. The 9b did not fit in 8 GB VRAM next to Unity (12% on the CPU, 6.2 s vs 2.1 s per short reply); the 4b is about 3x faster but labels a bit less reliably (live playthroughs 19/20, label tests 36/38).

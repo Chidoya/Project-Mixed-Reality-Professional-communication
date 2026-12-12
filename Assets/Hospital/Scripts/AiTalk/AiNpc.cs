@@ -70,6 +70,8 @@ namespace ProCommVR.Hospital.AiTalk
         public event Action ConversationStarting;
         /// <summary>bedside-actions: de reactie op een gedane actie (een event, geen beurt van het gesprek).</summary>
         public event Action<AiTurn> ActionReacted;
+        /// <summary>conversation-quick-fixes: the server ignored a sentence as an echo of the patient's own line.</summary>
+        public event Action<AiTurn> EchoIgnored;
 
         /// <summary>
         /// bedside-actions: een houding die de rusthouding van het scenario vervangt (bv. Sitting nadat hij rechtop werd
@@ -347,8 +349,21 @@ namespace ProCommVR.Hospital.AiTalk
             }
         }
 
+        /// <summary>
+        /// Applies one turn of the server (or a local fallback). conversation-quick-fixes: an ignored turn (an echo of his own
+        /// line) changes nothing: no clip, no TurnApplied (so the recorder and the timeline never see it), state stays,
+        /// only <see cref="EchoIgnored"/> is raised and the status goes back to listening.
+        /// </summary>
         private void Apply(AiTurn turn)
         {
+            if (turn == null)
+                return;
+            if (turn.ignored)
+            {
+                SetStatus("Your turn");
+                EchoIgnored?.Invoke(turn);
+                return;
+            }
             LastTurn = turn;
             if (turn.localFallback)
             {

@@ -9,6 +9,7 @@ import json
 import logging
 import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -17,7 +18,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from engine import Engine, Session, SessionEndedError
+from engine import Engine, Session, SessionEndedError, echo_of
 from debrief import run_debrief
 from llm_client import LlmClient, LlmOutputError, LlmUnavailableError
 from speech import SpeechToText, TextToSpeech, timed
@@ -172,6 +173,13 @@ def turn_audio(session_id: str = Form(...), audio: UploadFile = File(...)):
         return {"retry": True, "transcript": transcript, "confidence": confidence, "timings_ms": {"stt_ms": stt_ms}}
 
     with session.lock:
+        # conversation-quick-fixes: the microphone heard the patient's own line: no turn, nothing changes, the client
+        # ignores it and keeps listening. Kept in session.echoes (saved transcript) to find the cause.
+        echo = echo_of(session, transcript, CONFIG.get("echo_threshold", 0.85))
+        if echo:
+            session.echoes.append({"time": datetime.now(timezone.utc).isoformat(), "transcript": transcript, "line": echo})
+            log.warning("audio turn %s: echo of the patient's own line ignored (%r)", session_id, transcript)
+            return {"echo": True, "transcript": transcript, "timings_ms": {"stt_ms": stt_ms}}
         try:
             result = engine.run_turn(session, transcript)
         except SessionEndedError as exc:

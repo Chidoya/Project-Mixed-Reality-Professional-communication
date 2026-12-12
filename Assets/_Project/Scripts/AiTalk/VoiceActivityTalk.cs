@@ -66,6 +66,8 @@ namespace ProCommVR.AiTalk
         private long _speechStart = -1; // ring index (total count) where the sent piece starts
         private int _speechFrames;
         private float _blockedUntil;
+        private float _patientStoppedAt = -1f; // last time the patient was heard speaking (unscaled)
+        private float _lastSentAfterPatient = -1f; // seconds between the patient's last word and the last sent speech
 
         public State Current { get; private set; } = State.Off;
         public float Level { get; private set; }
@@ -102,8 +104,29 @@ namespace ProCommVR.AiTalk
         {
             if (_npc == null)
                 _npc = FindAnyObjectByType<AiNpc>();
+            if (_npc != null)
+                _npc.EchoIgnored += OnEchoIgnored;
             _ring = new float[Rate * BufferSeconds];
             StartMicrophone();
+        }
+
+        private void OnDestroy()
+        {
+            if (_npc != null)
+                _npc.EchoIgnored -= OnEchoIgnored;
+        }
+
+        /// <summary>
+        /// conversation-quick-fixes: the AI server ignored what was sent as an echo of the patient's own line. Logged with
+        /// the time between his last word and the start of the sent speech, to find out why the block did not hold.
+        /// </summary>
+        private void OnEchoIgnored(AiTurn turn)
+        {
+            var after = _lastSentAfterPatient < 0f ? "unknown" : $"{_lastSentAfterPatient:0.00} s";
+            Debug.LogWarning($"{LogPrefix}the AI server heard the patient's own line back ('{turn.transcript}'); the speech " +
+                             $"started {after} after the patient stopped (block: {_afterPatientSeconds:0.00} s, pre-roll: " +
+                             $"{_preRollSeconds:0.00} s). Speakers instead of a headset? Raise After Patient Seconds.");
+            Current = State.Ready;
         }
 
         private void OnDisable()
@@ -307,7 +330,10 @@ namespace ProCommVR.AiTalk
             var noConversation = _npc == null || _npc.ConversationSeconds <= 0f || _npc.HasEnded;
             var blocked = !_listening || noConversation || _npc.Busy || _npc.IsSpeaking;
             if (_npc != null && _npc.IsSpeaking)
+            {
                 _blockedUntil = Time.unscaledTime + _afterPatientSeconds;
+                _patientStoppedAt = Time.unscaledTime;
+            }
             if (blocked || Time.unscaledTime < _blockedUntil)
             {
                 if (_speechStart >= 0)
@@ -362,6 +388,9 @@ namespace ProCommVR.AiTalk
             var samples = new float[count];
             for (var i = 0; i < count; i++)
                 samples[i] = _ring[(_speechStart + i) % _ring.Length];
+            // diagnosis of an echo (OnEchoIgnored): how long after the patient's last word did the sent piece start?
+            var startedAgo = (_written - _speechStart) / (float)Rate;
+            _lastSentAfterPatient = _patientStoppedAt < 0f ? -1f : Time.unscaledTime - startedAgo - _patientStoppedAt;
             ResetSpeech();
             var wav = WavUtility.Encode(samples, Rate);
             var seconds = count / (float)Rate;
