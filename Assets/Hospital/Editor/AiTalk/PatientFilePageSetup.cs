@@ -12,8 +12,8 @@ namespace ProCommVR.Hospital.AiTalk.Editor
     /// patient-file-page: adds the "Patient" page to Jalil's clipboard (DevClipboard), right after "Case": a copy of the
     /// case page (same paper, fonts and auto size) with a <see cref="PatientFilePage"/> that shows the patient file from
     /// the scenario meta. Jalil's DevClipboardSetup stays unchanged; called from LiamPrototype1Setup.
-    /// patient-sbar-sheet: the page also gets the SBAR layout (two blocks with a letter bar, header and body) and a
-    /// "Side 1/2" button next to the page navigation; the clipboard keeps its pages.
+    /// patient-sbar-sheet: the page also gets the SBAR layout (four blocks with a letter bar, header and body, all on one
+    /// page since sbar-one-page) and a hidden side button for longer sheets; the clipboard keeps its pages.
     /// </summary>
     public static class PatientFilePageSetup
     {
@@ -67,7 +67,7 @@ namespace ProCommVR.Hospital.AiTalk.Editor
             names.InsertArrayElementAtIndex(at);
             names.GetArrayElementAtIndex(at).stringValue = PageName;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log($"{LogPrefix}added after Case ({pages.arraySize} pages), as an SBAR sheet with two sides.");
+            Debug.Log($"{LogPrefix}added after Case ({pages.arraySize} pages), as a one-page SBAR sheet.");
             return file;
         }
 
@@ -76,44 +76,57 @@ namespace ProCommVR.Hospital.AiTalk.Editor
         private static readonly Color ButtonColor = new Color(0.86f, 0.87f, 0.9f);
 
         /// <summary>
-        /// patient-sbar-sheet: two blocks in the body area of the page (top y 113..3, bottom y -1..-111), each a letter bar
-        /// on the left, a header strip with the section name and a body with the rows; the title moves to the left of the
-        /// title row and the side button sits on its right (72, 127).
+        /// patient-sbar-sheet + sbar-one-page: four blocks (S, B, A, R) in the body area of the page (y 113..-111), each a
+        /// letter bar on the left, a header strip with the section name and a body with the rows. The parts stretch with
+        /// the block, so <see cref="PatientFilePage"/> can make each block as high as its rows need. The title spans the
+        /// title row; the side button is only shown when a sheet has more sections than blocks.
         /// </summary>
         private static void BuildSbar(GameObject page, PatientFilePage file, SerializedObject so, TMP_Text title, TMP_Text body)
         {
             var parent = (RectTransform)page.transform;
             var font = body.font;
             var blocks = so.FindProperty("_blocks");
-            blocks.arraySize = 2;
-            const float width = 206f, height = 108f, bar = 30f, header = 14f;
-            for (var i = 0; i < 2; i++)
+            const int count = 4;
+            const float top = 113f, bottom = -111f, gap = 2f;
+            const float width = 206f, bar = 26f, header = 12f;
+            blocks.arraySize = count;
+            so.FindProperty("_sheetTop").floatValue = top;
+            so.FindProperty("_sheetBottom").floatValue = bottom;
+            so.FindProperty("_blockGap").floatValue = gap;
+            so.FindProperty("_headerHeight").floatValue = header;
+            so.FindProperty("_minBlockHeight").floatValue = 30f;
+            var height = (top - bottom - gap * (count - 1)) / count;
+            string[] names = { "SBAR Block S", "SBAR Block B", "SBAR Block A", "SBAR Block R" };
+            for (var i = 0; i < count; i++)
             {
-                var centreY = i == 0 ? 58f : -56f;
-                var root = Rect(parent, i == 0 ? "SBAR Block Top" : "SBAR Block Bottom", new Vector2(0f, centreY), new Vector2(width, height));
+                var centreY = top - height / 2f - i * (height + gap);
+                var root = Rect(parent, names[i], new Vector2(0f, centreY), new Vector2(width, height));
                 var frame = root.gameObject.AddComponent<Image>();
                 frame.color = new Color(0.55f, 0.55f, 0.58f);
                 frame.raycastTarget = false;
-                var inner = Rect(root, "Paper", Vector2.zero, new Vector2(width - 1.2f, height - 1.2f));
+                var inner = Stretch(root, "Paper", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.6f, 0.6f), new Vector2(-0.6f, -0.6f));
                 var paper = inner.gameObject.AddComponent<Image>();
                 paper.color = Color.white;
                 paper.raycastTarget = false;
 
-                var barRect = Rect(root, "Letter Bar", new Vector2(-width / 2f + bar / 2f, 0f), new Vector2(bar, height));
+                var barRect = Stretch(root, "Letter Bar", new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(bar, 0f));
                 var barImage = barRect.gameObject.AddComponent<Image>();
                 barImage.raycastTarget = false;
-                var letter = Text(barRect, "Letter", "S", font, 30f, Vector2.zero, new Vector2(bar, height), TextAlignmentOptions.Center);
+                var letter = Stretch(barRect, "Letter", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<TextMeshProUGUI>();
+                Style(letter, font, "S", 24f, TextAlignmentOptions.Center);
                 letter.color = Color.white;
                 letter.fontStyle = FontStyles.Bold;
 
-                var headerRect = Rect(root, "Header", new Vector2(bar / 2f, height / 2f - header / 2f), new Vector2(width - bar, header));
+                var headerRect = Stretch(root, "Header", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(bar, -header), Vector2.zero);
                 var headerImage = headerRect.gameObject.AddComponent<Image>();
                 headerImage.color = HeaderColor;
                 headerImage.raycastTarget = false;
-                var name = Text(headerRect, "Name", "SITUATION", font, 8.5f, Vector2.zero, new Vector2(width - bar, header), TextAlignmentOptions.Center);
+                var name = Stretch(headerRect, "Name", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<TextMeshProUGUI>();
+                Style(name, font, "SITUATION", 8f, TextAlignmentOptions.Center);
 
-                var rows = Text(root, "Rows", "", font, 7.5f, new Vector2(bar / 2f + 1f, -header / 2f),
-                    new Vector2(width - bar - 6f, height - header - 4f), TextAlignmentOptions.TopLeft);
+                var rows = Stretch(root, "Rows", Vector2.zero, Vector2.one, new Vector2(bar + 4f, 2f), new Vector2(-3f, -header - 2f))
+                    .gameObject.AddComponent<TextMeshProUGUI>();
+                Style(rows, font, "", 7.5f, TextAlignmentOptions.TopLeft);
                 rows.enableAutoSizing = true;
                 rows.fontSizeMin = 5f;
                 rows.fontSizeMax = 7.5f;
@@ -128,12 +141,12 @@ namespace ProCommVR.Hospital.AiTalk.Editor
                 root.gameObject.SetActive(false);
             }
 
-            // the title on the left of the title row and the side button on the right of it (the bottom row holds
-            // Jalil's page navigation and his Take button)
+            // the title spans the title row (the bottom row holds Jalil's page navigation and his Take button); the side
+            // button on the right of it only shows for a sheet with more sections than blocks
             var titleRect = title.rectTransform;
-            titleRect.anchoredPosition = new Vector2(-30f, 127f);
-            titleRect.sizeDelta = new Vector2(144f, 22f);
-            title.alignment = TextAlignmentOptions.Left;
+            titleRect.anchoredPosition = new Vector2(0f, 127f);
+            titleRect.sizeDelta = new Vector2(200f, 22f);
+            title.alignment = TextAlignmentOptions.Center;
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.enableAutoSizing = true;
             title.fontSizeMin = 8f;
@@ -165,6 +178,30 @@ namespace ProCommVR.Hospital.AiTalk.Editor
             rect.anchoredPosition = position;
             rect.sizeDelta = size;
             return rect;
+        }
+
+        private static RectTransform Stretch(RectTransform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
+            Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = offsetMin;
+            rect.offsetMax = offsetMax;
+            return rect;
+        }
+
+        private static void Style(TextMeshProUGUI label, TMP_FontAsset font, string text, float size, TextAlignmentOptions alignment)
+        {
+            if (font != null)
+                label.font = font;
+            label.text = text;
+            label.fontSize = size;
+            label.color = Ink;
+            label.alignment = alignment;
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.raycastTarget = false;
         }
 
         private static TextMeshProUGUI Text(RectTransform parent, string name, string text, TMP_FontAsset font, float size,

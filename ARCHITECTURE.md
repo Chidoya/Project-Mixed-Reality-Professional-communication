@@ -2593,25 +2593,27 @@ een jargonzin, opnieuw Y zonder zin, de gedachte stopt bij het verlaten). Niet g
 ## 38. Patiëntendossier als SBAR-overdrachtsblad (Liam, change `patient-sbar-sheet`, roadmap 27)
 
 De Patient-pagina op het klembord (sectie over `patient-file-page`) toont het dossier nu als een SBAR nurse report
-sheet, naar het voorbeeld `docs/detail-page-patient.png`. Het blad heeft twee kanten op dezelfde klembordpagina (het
-klembord houdt 4 pagina's):
+sheet, naar het voorbeeld `docs/detail-page-patient.png`. Sinds 2026-12-11 (feedback: het blad past nu op één pagina)
+staat het hele blad op één klembordpagina (het klembord houdt 4 pagina's):
 
-- Kant 1: **S** Situation (paars) en **B** Background (bruin). Kant 2: **A** Assessment (roze) en **R** Recommendation
-  (groen). Elk blok: gekleurde letterbalk, kop met de naam, rijen `Label: value` (auto size 5 tot 7,5).
-- De knop "Side 1/2 >" rechts in de titelbalk draait het blad om (`PatientFilePage.TurnOver`). Onderaan was geen plaats:
-  daar staan Jalils paginanavigatie en "Take (X)". Een nieuwe blik op de pagina begint op kant 1.
+- **S** Situation (paars), **B** Background (bruin), **A** Assessment (roze) en **R** Recommendation (groen) onder
+  elkaar. Elk blok: gekleurde letterbalk, kop met de naam, rijen `Label: value` (auto size 5 tot 7,5).
+- `PatientFilePage.StackBlocks` maakt elk blok zo hoog als zijn rijen vragen (bij de grootste letter); wat overblijft
+  wordt gelijk verdeeld, is er te weinig plaats dan krimpen alle blokken in verhouding en verkleint de auto size de tekst.
+- Een kant toont zoveel secties als er blokken zijn. Met vier blokken is er één kant en blijft de knop "Side 1/2 >"
+  (rechts in de titelbalk, `TurnOver`) verborgen; hij verschijnt enkel als een blad meer secties dan blokken heeft.
 - Enkel ingevulde velden, aangevinkt als `[x]` (het standaardfont heeft geen vinkjesvak).
 
 | Onderdeel | Waar | Wat |
 | --- | --- | --- |
-| `sbar` | `scenarios/disappointed_patient.json` | Titel en vier secties met rijen. Dagdelen (`days.bodies/starts/persons.*.sbar`) vervangen of voegen rijen toe per label: pijn, vitale parameters, slaap, GI, valrisico, gehoor; `days.moods.*.sbar` zet de rij Mood in A. Na de feedback van de inhoudsexpert (2026-12-10): S = naam, leeftijd, geboortedatum + diagnose; B = enkel hypertensie; A = wonde + ijs, stemming; R = antibioticakuur 7u + bloedname binnen 3 dagen. De verborgen zorg staat nooit op het blad |
+| `sbar` | `scenarios/disappointed_patient.json` | Titel en vier secties met rijen. Dagdelen (`days.bodies/starts/persons.*.sbar`) vervangen of voegen rijen toe per label: pijn, vitale parameters, slaap, GI, valrisico, gehoor; `days.moods.*.sbar` zet de rij Mood in A. Na de feedback van de inhoudsexpert (2026-12-10): S = naam, leeftijd + diagnose (geen geboortedatum, 2026-12-11); B = enkel hypertensie; A = wonde + ijs, stemming; R = antibioticakuur 7u + bloedname binnen 3 dagen. De verborgen zorg staat nooit op het blad |
 | `Engine.sbar_of` | `Tools/AiServer/engine.py` | Voegt de rijen van de dag in en stuurt `meta.sbar`; `meta.chart` blijft voor oudere clients |
 | `AiSbar`, `AiSbarSection`, `AiSbarRow` | `AiTalkData.cs` | `meta.sbar` in Unity |
-| `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Tekent twee blokken per kant; zonder `sbar` de oude lopende tekst |
-| `PatientFilePageSetup.BuildSbar` | `Assets/Hospital/Editor/AiTalk/` | Blokken, letterbalken, titel links en de kantknop |
+| `PatientFilePage` | `Assets/Hospital/Scripts/AiTalk/` | Tekent een blok per sectie (vier op één pagina) en stapelt ze; zonder `sbar` de oude lopende tekst |
+| `PatientFilePageSetup.BuildSbar` | `Assets/Hospital/Editor/AiTalk/` | Vier blokken met meerekkende delen, letterbalken, titel gecentreerd en de (verborgen) kantknop |
 
-Tests: `test_engine_rules.py` (SBAR sheet, 10 checks), EditMode `PatientSbarTests` (4), Play mode `RunPrototype1` (kant 1
-S+B, omdraaien A+R, 4 pagina's; screenshots `prototype1-clipboard-patient(-side2)`). Medische inhoud door Claude
+Tests: `test_engine_rules.py` (SBAR sheet, 10 checks), EditMode `PatientSbarTests` (5: ook vier blokken op één pagina,
+binnen het blad gestapeld), Play mode `RunPrototype1` (SBAR op één kant, 4 pagina's; screenshot `prototype1-clipboard-patient`). Medische inhoud door Claude
 geschreven (fictief), na te lezen door de inhoudsexpert. Niet getest op de Quest 3 (leesbaarheid in de headset).
 
 ## 39. De LOD-verpleegkundige in zes looks (2026-12-10, Jalil)

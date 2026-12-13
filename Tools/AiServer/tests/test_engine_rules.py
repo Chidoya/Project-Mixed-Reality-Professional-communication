@@ -346,6 +346,7 @@ def sbar_checks(eng: Engine) -> None:
     meta = eng.meta_for("disappointed_patient", "sad+high_pain+dog+baker")
     check([s["letter"] for s in meta["sbar"]["sections"]] == ["S", "B", "A", "R"], "four sections S, B, A, R in order")
     check("knee replacement" in rows(meta, "S").get("Diagnosis", "") and "erysipelas" in rows(meta, "S")["Diagnosis"], "S names the diagnosis")
+    check("born" not in rows(meta, "S").get("Patient", ""), "S has no date of birth")
     check(rows(meta, "B") == {"Medical history": "hypertension."}, "B holds only the medical history")
     check(rows(meta, "A").get("Mood") == "very down." and "Antibiotics" in rows(meta, "R"), "the mood in A, the antibiotics in R")
     check(rows(meta, "A").get("Pain", "").startswith("7/10") and "Vitals (7 am)" in rows(meta, "A"),

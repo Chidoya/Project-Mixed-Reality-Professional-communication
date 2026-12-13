@@ -8,8 +8,9 @@ using UnityEngine.UI;
 namespace ProCommVR.Hospital.AiTalk.Tests
 {
     /// <summary>
-    /// patient-sbar-sheet without Play mode: the Patient page renders S+B on side 1, A+R on side 2 after turning over,
-    /// with the letter bar colour per letter, and falls back to the running text without "sbar".
+    /// patient-sbar-sheet without Play mode: with two blocks the Patient page renders S+B on side 1, A+R on side 2 after
+    /// turning over; with four blocks (sbar-one-page) S, B, A and R stacked on one page. The letter bar colour per letter,
+    /// and the running text without "sbar".
     /// Run: Unity -batchmode -runTests -testPlatform EditMode -testFilter ProCommVR.Hospital.AiTalk.Tests
     /// </summary>
     public class PatientSbarTests
@@ -28,7 +29,6 @@ namespace ProCommVR.Hospital.AiTalk.Tests
             _page = _root.AddComponent<PatientFilePage>();
             var title = Text("Title");
             _body = Text("Body");
-            _blocks = new[] { Block("Top"), Block("Bottom") };
             _button = new GameObject("Button Turn Over", typeof(RectTransform));
             _button.transform.SetParent(_root.transform, false);
             var so = new SerializedObject(_page);
@@ -36,9 +36,25 @@ namespace ProCommVR.Hospital.AiTalk.Tests
             so.FindProperty("_body").objectReferenceValue = _body;
             so.FindProperty("_turnOverButton").objectReferenceValue = _button;
             so.FindProperty("_turnOverLabel").objectReferenceValue = Text("Turn Label");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Wire(2);
+        }
+
+        /// <summary>Gives the page this many blocks (2: two sides, 4: one page) and, with 4, the sheet area 113..-111.</summary>
+        private void Wire(int count)
+        {
+            _blocks = new PatientFilePage.Block[count];
+            for (var i = 0; i < count; i++)
+                _blocks[i] = Block("Block " + i);
+            var so = new SerializedObject(_page);
+            if (count == 4)
+            {
+                so.FindProperty("_sheetTop").floatValue = 113f;
+                so.FindProperty("_sheetBottom").floatValue = -111f;
+            }
             var blocks = so.FindProperty("_blocks");
-            blocks.arraySize = 2;
-            for (var i = 0; i < 2; i++)
+            blocks.arraySize = count;
+            for (var i = 0; i < count; i++)
             {
                 var e = blocks.GetArrayElementAtIndex(i);
                 e.FindPropertyRelative("Root").objectReferenceValue = _blocks[i].Root;
@@ -78,6 +94,31 @@ namespace ProCommVR.Hospital.AiTalk.Tests
             StringAssert.Contains("RECOMMENDATION", _blocks[1].Name.text);
             _page.TurnOver();
             Assert.AreEqual("SB", _page.SideLetters, "turning again shows the front");
+        }
+
+        [Test]
+        public void FourBlocksShowTheWholeSheetOnOnePage()
+        {
+            Wire(4);
+            _page.Show(Meta());
+            Assert.AreEqual(1, _page.Sides);
+            Assert.AreEqual("SBAR", _page.SideLetters);
+            StringAssert.Contains("RECOMMENDATION", _blocks[3].Name.text);
+            StringAssert.Contains("7/10", _blocks[2].Body.text);
+            Assert.IsFalse(_button.activeSelf, "no side button on a one-page sheet");
+            _page.TurnOver();
+            Assert.AreEqual(0, _page.Side, "one page: nothing to turn");
+            var previousBottom = 113.01f;
+            foreach (var block in _blocks)
+            {
+                var rect = (RectTransform)block.Root.transform;
+                var blockTop = rect.anchoredPosition.y + rect.sizeDelta.y / 2f;
+                var blockBottom = rect.anchoredPosition.y - rect.sizeDelta.y / 2f;
+                Assert.LessOrEqual(blockTop, previousBottom, $"{block.Root.name} starts below the block above it");
+                Assert.Greater(rect.sizeDelta.y, 0f);
+                previousBottom = blockBottom;
+            }
+            Assert.GreaterOrEqual(previousBottom, -111.01f, "the last block ends inside the sheet");
         }
 
         [Test]

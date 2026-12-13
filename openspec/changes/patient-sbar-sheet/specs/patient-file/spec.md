@@ -3,18 +3,18 @@
 ## ADDED Requirements
 
 ### Requirement: The patient file is an SBAR sheet
-The Patient page SHALL show the patient file as an SBAR nurse report sheet with two sides: side 1 with Situation and
-Background, side 2 with Assessment and Recommendation. Each section SHALL have its letter in a coloured bar (S purple,
-B brown, A pink, R green) and short rows `Label: value`. A button on the page SHALL turn the sheet over; the clipboard
-SHALL keep the same number of pages.
+The Patient page SHALL show the patient file as an SBAR nurse report sheet with Situation, Background, Assessment and
+Recommendation on one page, top to bottom, each block as high as its rows need. Each section SHALL have its letter in a
+coloured bar (S purple, B brown, A pink, R green) and short rows `Label: value`. The clipboard SHALL keep the same number
+of pages. Only a sheet with more sections than blocks MAY get a second side, with a button on the page to turn it over.
 
-#### Scenario: Reading side 1
+#### Scenario: Reading the sheet
 - **WHEN** the student opens the Patient page
-- **THEN** the sheet shows S with the diagnosis (infection of the right knee replacement) and B with the medication
+- **THEN** the sheet shows S with the diagnosis, B with the history, A and R on the same page, without a side button
 
-#### Scenario: Turning the sheet over
-- **WHEN** the student presses the side button on the Patient page
-- **THEN** the sheet shows A and R, and the clipboard still has the same pages
+#### Scenario: Nothing to turn over
+- **WHEN** all four sections fit on the page
+- **THEN** the sheet has one side and the clipboard still has the same pages
 
 ### Requirement: The SBAR sheet follows the day
 The Assessment SHALL show this morning's pain and vitals of the drawn day, and day parts MAY add rows (nausea, sleep,

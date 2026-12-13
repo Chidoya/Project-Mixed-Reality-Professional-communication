@@ -100,7 +100,7 @@
     "note": "patient-file-page: the patient file on the clipboard, in nursing terms. Fictional. Written by Claude, to be reviewed by the content expert. Today's status comes from days.bodies.*.chart_lines.",
     "title": "PATIENT FILE: ROOM 1A",
     "lines": [
-      "<b>Mr. X</b>, 51 (born 14/03/1975). Admitted for a planned total knee replacement, right. The operation went well.",
+      "<b>Mr. X</b>, 51. Admitted for a planned total knee replacement, right. The operation went well.",
       "<b>Diagnosis:</b> total knee replacement right + erysipelas (skin infection around the new knee).",
       "<b>Medical history:</b> hypertension. <b>Allergies:</b> none known.",
       "<b>Treatment:</b> IV antibiotic course started at 7 am this morning, through a peripheral IV line in the left forearm. Paracetamol 1 g if needed.",
@@ -112,7 +112,7 @@
     ]
   },
   "sbar": {
-    "note": "patient-sbar-sheet: the patient file on the clipboard as an SBAR nurse report sheet (two sides: S+B, A+R). Fictional, in nursing terms. Day parts (days.bodies/starts/persons) add or replace rows by label in 'sbar'. Checked items as [x]. Written by Claude, revised 2026-12-10 after content expert feedback (S short, B only history, A + R as the expert wrote them).",
+    "note": "patient-sbar-sheet: the patient file on the clipboard as an SBAR nurse report sheet (S, B, A and R on one page). Fictional, in nursing terms. Day parts (days.bodies/starts/persons) add or replace rows by label in 'sbar'. Checked items as [x]. Written by Claude, revised 2026-12-10 after content expert feedback (S short, B only history, A + R as the expert wrote them).",
     "title": "SBAR NURSE REPORT: ROOM 1A",
     "sections": [
       {
@@ -121,7 +121,7 @@
         "rows": [
           {
             "label": "Patient",
-            "value": "Mr. X, male, 51 (born 14/03/1975). Room 1A."
+            "value": "Mr. X, male, 51. Room 1A."
           },
           {
             "label": "Diagnosis",
