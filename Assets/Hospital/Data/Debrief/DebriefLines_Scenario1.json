@@ -21,6 +21,8 @@
     "memory_intro": "Let's go back to that moment.",
     "memory_look": "Look at his face. What did he hear?",
     "memory_better": "Now listen to this. You could have said:",
+    "memory_look_good": "Look at his face. This is what he needed to hear.",
+    "memory_good": "That was a good moment. Keep doing this.",
     "memory_back": "Let's go back to the briefing room.",
     "memory_no_audio": "I don't have the recording of that moment, so read what you said.",
     "pick_moment": "Pick any moment on the table if you want to look back at it.",

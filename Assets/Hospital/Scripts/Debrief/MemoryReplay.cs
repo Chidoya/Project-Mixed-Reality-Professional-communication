@@ -89,7 +89,8 @@ namespace ProCommVR.Hospital.Debrief
         /// back afterwards (<paramref name="returnTo"/> is called while the view is black).
         /// </summary>
         public IEnumerator Play(RecordedTurn turn, string fallbackStudentText, DoctorSpeaker speaker, DebriefScript script,
-            DebriefLine betterPhrase, XROrigin origin, ScreenFade fade, PrototypeFlow flow, Action returnTo)
+            DebriefLine betterPhrase, XROrigin origin, ScreenFade fade, PrototypeFlow flow, Action returnTo,
+            bool goodMoment = false)
         {
             if (_patient == null || origin == null)
                 yield break;
@@ -142,10 +143,13 @@ namespace ProCommVR.Hospital.Debrief
             // 3. the doctor: look at his face; then the better phrase, and his face softens
             if (!Skip())
             {
-                yield return speaker.Say(script.Line("memory_look"));
+                // playtest 2026-12-13: a good moment is praised, not followed by "You could have said"
+                yield return speaker.Say(script.Line(goodMoment ? "memory_look_good" : "memory_look") ?? script.Line("memory_look"));
                 yield return Wait(_lookPause, Skip);
             }
-            if (!Skip() && betterPhrase != null)
+            if (!Skip() && goodMoment)
+                yield return speaker.Say(script.Line("memory_good"));
+            if (!Skip() && betterPhrase != null && !goodMoment && !string.IsNullOrEmpty(betterPhrase.Text))
             {
                 yield return speaker.Say(script.Line("memory_better"));
                 var ownFace = !_patient.FaceFollowsEmotions; // else the EmotionHolder drives the face (EmotionFaceDriver)

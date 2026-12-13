@@ -3070,3 +3070,17 @@ gedeeld). Teksten door Claude geschreven, na te lezen door de inhoudsexpert. Nie
 
 Getest: `RunBedsideActions` (rand 9 mm van zijn mond, glas op het nachtkastje, bril op, Try again zet alles terug;
 screenshots `docs/Screenshots/bedside_*.png`), `RunPrototype1`, EditMode. Niet op de Quest 3 getest.
+
+### 44c. Debrief zegt enkel wat er gezegd werd (playtest 2026-12-13, tweede ronde)
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Geen namen die nooit vielen | `debrief.without_unheard_names`, `debrief.name_roles` in de scenario-JSON | Een naam die in het gesprek niemand zei (Emma, Max, Anna) wordt zijn rol: "his granddaughter", in een betere zin "your granddaughter", in het Nederlands "zijn kleindochter". Citaten en zijn persona blijven zoals ze zijn |
+| Geen bewijs uit een zin die hij niet verstond | `debrief.clear_turn`, `misheard` in de log | Vroeg hij "say that again?", dan is de volgende beurt met hetzelfde label het bewijs; anders een compliment zonder citaat |
+| "You found it in turn N" | `day_review` gebruikt `worry_told` | `worry_told` telt pas als zijn antwoord de zorg noemt (`told_if_any`, nu ook birthday, granddaughter, Emma, party) |
+| Stemmingswissel zegt wat je echt deed | `debrief.day_review.shift_how` | "you named how he felt" of "you apologized", niet altijd "after your apology" |
+| Een goed moment in de terugblik | `DebriefDirector.IsGoodMoment`, `MemoryReplay.Play(goodMoment)`, lijnen `memory_look_good` en `memory_good` | Het compliment, of een beurt waarin zijn vertrouwen steeg of zijn spanning daalde (zonder zwak item of kritieke fout): de dokter prijst, zonder "You could have said" |
+
+Getest: Python-tests (`test_playtest_2026_12_13` met deze gevallen, de tweede playtest-sessie opnieuw doorgerekend), `RunDebriefFeedback`
+(goed moment geprezen). Twee gekende fouten in de debrief-smoketests staan los hiervan: de notitietekst sinds roadmap 31, en de GC-check
+(1 KB verschil per frame op 492 KB editorruis).

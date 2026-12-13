@@ -371,6 +371,28 @@ namespace ProCommVR.Editor.Testing
                     foreach (var step in WaitFor(() => !director.Memory.IsPlaying && director.ChoiceOpen, 20f))
                         yield return step;
                     Check(director.Memory.Played == played + 1 && director.ChoiceOpen, "B skips the memory, back to the choice");
+
+                    // playtest 2026-12-13: a good moment is praised, never "You could have said"
+                    Check(!director.IsGoodMoment(3, null, turns.First(t => t.Index == 3)), "the critical turn is no good moment");
+                    var goodTurn = turns.FirstOrDefault(t => t.Index != 3 && director.IsGoodMoment(t.Index, null, t));
+                    Check(goodTurn != null, "a turn where his tension went down is a good moment");
+                    if (goodTurn != null)
+                    {
+                        var keys = new HashSet<string>();
+                        director.RequestMemory(goodTurn.Index);
+                        foreach (var step in WaitFor(() => director.Memory.IsPlaying, 10f))
+                            yield return step;
+                        var until = Time.realtimeSinceStartup + 60f;
+                        while (director.Memory.IsPlaying && Time.realtimeSinceStartup < until)
+                        {
+                            keys.Add(director.Doctor.CurrentKey);
+                            yield return null;
+                        }
+                        foreach (var step in WaitFor(() => director.ChoiceOpen, 20f))
+                            yield return step;
+                        Check(director.LastMemoryWasGood && keys.Contains("memory_good") && !keys.Contains("memory_better"),
+                            $"the good moment of turn {goodTurn.Index} is praised, without 'You could have said' ({string.Join(", ", keys)})");
+                    }
                 }
 
                 // Try again (A): the panel's Retried, a new conversation clears the recorder.

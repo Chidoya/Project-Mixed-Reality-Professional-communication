@@ -50,6 +50,22 @@ class _Summary(BaseModel):
     zin_werkpunt: str = Field(min_length=10, max_length=180)
 
 
+# his reply when he did not catch the nurse's sentence: that sentence is no evidence for the debrief
+_ASKED_AGAIN = re.compile(r"\b(say that again|say it again|repeat that|only caught|didn't catch|did not catch|"
+                          r"what was that|come again|pardon)\b", re.I)
+
+
+def clear_turn(log: list[dict], turn: Optional[int]) -> Optional[int]:
+    """playtest 2026-12-13: the evidence turn, or when he did not catch that sentence ("Horse again. Do you want ...",
+    "say that again?") the next turn with one of its labels that he did catch. None when there is no such turn."""
+    rows = {r["turn"]: r for r in log}
+    row = rows.get(turn)
+    if row is None or not row.get("misheard"):
+        return turn
+    return next((r["turn"] for r in log if r["turn"] > turn and not r.get("misheard")
+                 and set(r["labels"]) & set(row["labels"])), None)
+
+
 def build_log(session) -> list[dict[str, Any]]:
     """The facts per turn that the scores, the key moments and Unity's graph come from."""
     rows = []
@@ -68,6 +84,8 @@ def build_log(session) -> list[dict[str, Any]]:
             # patient-needs-debrief: for rubric levels
             "kind": t.get("kind", "turn"),
             "too_early": t.get("too_early", []),
+            # playtest 2026-12-13: he did not catch it (hard of hearing, or a garbled sentence he asked to repeat)
+            "misheard": bool(_ASKED_AGAIN.search(t.get("reply", ""))),
         })
     return rows
 
@@ -154,6 +172,7 @@ def score_level_item(item: dict, ctx: dict) -> dict:
         if ok and cap["max"] < score:
             score, source, turn = cap["max"], cap, t
             why = f"cap {cap['max']}: " + ", ".join(parts)
+    turn = clear_turn(ctx["log"], turn)
     row = next((r for r in ctx["log"] if r["turn"] == turn), None) if turn is not None else None
     quote = "" if row is None else (row["quote"] if len(row["labels"]) == 1 and row["quote"] else row["student"])
     out = {
@@ -458,6 +477,9 @@ def feedback_points(session, sc, items: list[dict], log: list[dict], state: dict
             and i["id"] != critical_item]
     if done:
         best = min(done, key=lambda i: (order.get(i["id"], len(order)), i["id"]))
+        best = dict(best)
+        if rows.get(best["evidence_turn"], {}).get("misheard"):  # he did not catch it: praise without that sentence
+            best.update(evidence_turn=None, evidence_quote="")
         rubric = {r["id"]: r for r in sc.data.get("rubric", [])}
         template = templates["praise"] if best["evidence_quote"] else templates["praise_no_turn"]
         cand = {"kind": "praise", "item_id": best["id"], "need": rubric[best["id"]].get("need", ""),
@@ -522,16 +544,22 @@ def day_review(session, sc) -> Optional[dict[str, Any]]:
         shifts = cfg.get("shifts", {})
         line = shifts.get(shift.get("id"), shifts.get("default", ""))
         if line:
-            lines.append(line.format(turn=shift.get("turn"), **{"from": shift.get("from"), "to": shift.get("to")}))
+            # playtest 2026-12-13: "after your apology" while the nurse named his anger: say what she really did
+            did = next((t.get("labels", []) for t in turns if t.get("turn") == shift.get("turn")), [])
+            how = next((v for k, v in cfg.get("shift_how", {}).items() if k in did), cfg.get("shift_how", {}).get("default", ""))
+            lines.append(line.format(turn=shift.get("turn"), how=how, **{"from": shift.get("from"), "to": shift.get("to")}))
     worry = day.get("worry", "")
     if worry:
-        group = "worry_found" if session.worry_discovered else "worry_missed"
+        # playtest 2026-12-13: "found" = the turn he told it (worry_told); the turn it became his to tell
+        # (worry_discovered) said "turn 15" while he only spoke of it later
+        found = getattr(session, "worry_told", None)
+        group = "worry_found" if found else "worry_missed"
         texts = cfg.get(group, {})
         line = texts.get(worry, texts.get("default", ""))
         if line:
-            lines.append(line.format(turn=session.worry_discovered))
+            lines.append(line.format(turn=found))
         help_label = "helped_with_worry"
-        if session.worry_discovered and help_label and any(help_label in t.get("labels", []) for t in turns):
+        if found and help_label and any(help_label in t.get("labels", []) for t in turns):
             lines.append(cfg.get("worry_helped", ""))
     if day.get("hard_of_hearing"):
         count = sum(1 for t in turns if t.get("asked_to_repeat"))
@@ -728,7 +756,60 @@ def _result(session, sc, log, items, moments, total, summary, source, notes, t_s
     }
     if points is not None:  # patient-needs-debrief: only scenarios with debrief.templates_en send feedback points
         out["feedback_points"] = points
-    return out
+    return without_unheard_names(session, sc, out)
+
+
+# ---------------------------------------------------------------- playtest 2026-12-13: no names he never said
+
+# the texts the student reads or hears; quotes of the conversation stay as they were
+_HIS_KEYS = ("feedback_en", "text_en", "note_en", "summary_en", "what_happened_en", "lines_en", "title", "good", "mixed",
+             "critical")
+_YOUR_KEYS = ("better_phrase",)
+_NL_KEYS = ("feedback", "summary", "what_happened")
+
+
+def unheard_names(session, sc) -> dict[str, dict]:
+    """The names of debrief.name_roles that nobody said in this conversation (not the nurse, not him)."""
+    roles = sc.data.get("debrief", {}).get("name_roles", {})
+    said = " ".join(f"{t.get('student_text', '')} {t.get('reply', '')}" for t in session.turns)
+    return {name: role for name, role in roles.items() if not re.search(rf"\b{re.escape(name)}\b", said, re.I)}
+
+
+def _swap_names(text: str, names: dict[str, dict], form: str) -> str:
+    for name, role in names.items():
+        words = role.get(form) or role.get("his", "")
+        if not words:
+            continue
+        # "his dog Max" -> "his dog" (not "his dog his dog")
+        noun = words.split()[-1]
+        text = re.sub(rf"\b{re.escape(noun)}\s+{re.escape(name)}\b", noun, text)
+        # "Emma's party" -> "his granddaughter's party"; at the start of a sentence with a capital
+        text = re.sub(rf"(^|[.!?]\s+)\b{re.escape(name)}\b", lambda m: m.group(1) + words[0].upper() + words[1:], text)
+        text = re.sub(rf"\b{re.escape(name)}\b", words, text)
+    return text
+
+
+def without_unheard_names(session, sc, out: dict) -> dict:
+    """playtest 2026-12-13: the debrief spoke of "a video call with Emma" while Emma never came up. Names that were not
+    said in the conversation become his role ("his granddaughter", "your granddaughter" in a better phrase)."""
+    names = unheard_names(session, sc)
+    if not names:
+        return out
+
+    def walk(node, key=""):
+        if isinstance(node, dict):
+            return {k: walk(v, k) for k, v in node.items()}
+        if isinstance(node, list):
+            return [walk(v, key) for v in node]
+        if isinstance(node, str):
+            form = "your" if key in _YOUR_KEYS else "nl" if key in _NL_KEYS else "his" if key in _HIS_KEYS else None
+            return _swap_names(node, names, form) if form else node
+        return node
+
+    keep = {k: out[k] for k in ("day", "critical") if k in out}  # his persona and the critical quote stay as they are
+    result = walk({k: v for k, v in out.items() if k not in keep})
+    result.update(keep)
+    return {k: result[k] for k in out}
 
 
 if __name__ == "__main__":  # print the saved debrief of a session: python debrief.py sessions/<id>.json

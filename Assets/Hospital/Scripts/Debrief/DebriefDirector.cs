@@ -500,16 +500,25 @@ namespace ProCommVR.Hospital.Debrief
             yield return _doctor.Say(_script.Line("memory_intro"));
             _pointer?.Stop();
             _doctor.SubtitleAnchor = null;
-            // the better phrase of a feedback point about this turn (live voice), else the item's as before
-            var item = feedbackPoint == null ? ItemForTurn(turnIndex) : null;
-            var betterLine = feedbackPoint != null ? PointLine(feedbackPoint, true) : item != null ? BetterLine(item) : null;
+            // the better phrase of a feedback point about this turn (live voice), else the item's as before;
+            // playtest 2026-12-13: a good moment (a compliment, or he trusted her more) gets no "You could have said"
+            var good = IsGoodMoment(turnIndex, feedbackPoint, turn);
+            DebriefLine betterLine = null;
+            if (!good && feedbackPoint != null)
+                betterLine = feedbackPoint.HasBetter ? PointLine(feedbackPoint, true) : null;
+            else if (!good)
+            {
+                var item = ItemForTurn(turnIndex);
+                betterLine = item != null ? BetterLine(item) : null;
+            }
+            LastMemoryWasGood = good;
             yield return _memory.Play(turn, studentText, _doctor, _script, betterLine,
                 _origin, _fade, _flow, () =>
                 {
                     TeleportPlayer(_playerTableSpot);
                     if (_doctorTableSpot != null)
                         _doctor.transform.SetPositionAndRotation(_doctorTableSpot.position, _doctorTableSpot.rotation);
-                });
+                }, good);
             _doctor.SubtitleAnchor = _subtitleSpot;
             _pickedTurn = -1;
         }
@@ -628,6 +637,26 @@ namespace ProCommVR.Hospital.Debrief
             if (!Data.HasCritical)
                 return null;
             return Data.Items.FirstOrDefault(i => i.Score == 0 && i.EvidenceTurn == Data.Critical.Turn) ?? Data.Lowest();
+        }
+
+        /// <summary>Whether the last memory that was played was a good moment (praised, no better phrase).</summary>
+        public bool LastMemoryWasGood { get; private set; }
+
+        /// <summary>
+        /// playtest 2026-12-13: a good moment = the compliment's turn, or (without a feedback point) a turn where his trust
+        /// went up or his tension went down, with no weak rubric item and no critical error in it.
+        /// </summary>
+        public bool IsGoodMoment(int turnIndex, DebriefPoint feedbackPoint, RecordedTurn turn)
+        {
+            if (feedbackPoint != null)
+                return feedbackPoint.IsPraise;
+            if (Data.HasCritical && Data.Critical.Turn == turnIndex)
+                return false;
+            if (Data.Items.Any(i => i.EvidenceTurn == turnIndex && i.Score < i.Max))
+                return false;
+            var at = Data.Timeline.FindIndex(p => p.TurnIndex == turnIndex);
+            var trustUp = at > 0 && Data.Timeline[at].Trust > Data.Timeline[at - 1].Trust;
+            return trustUp || (turn != null && turn.AngerChange < 0f);
         }
 
         /// <summary>The item whose better phrase fits this turn: its own weak item, the critical item, else the lowest.</summary>

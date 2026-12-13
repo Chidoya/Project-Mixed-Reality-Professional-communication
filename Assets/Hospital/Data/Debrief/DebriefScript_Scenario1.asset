@@ -54,6 +54,12 @@ MonoBehaviour:
   - Key: memory_better
     Text: 'Now listen to this. You could have said:'
     Clip: {fileID: 8300000, guid: 88fb202686af24d468bb37b10a46ae29, type: 3}
+  - Key: memory_look_good
+    Text: Look at his face. This is what he needed to hear.
+    Clip: {fileID: 8300000, guid: 4e9a6687753532040b39a671172fd00d, type: 3}
+  - Key: memory_good
+    Text: That was a good moment. Keep doing this.
+    Clip: {fileID: 8300000, guid: 14efeeabb69c3d549baa47c6d7de0ba5, type: 3}
   - Key: memory_back
     Text: Let's go back to the briefing room.
     Clip: {fileID: 8300000, guid: ab8ad814153f0844ab711fffac1b769f, type: 3}

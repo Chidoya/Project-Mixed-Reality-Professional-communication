@@ -103,6 +103,36 @@ def main() -> None:
     check(Engine.agreed_action(sc, "Do you need anything else?", "Could I just sit up a bit?") == "",
           "a question back is no yes")
 
+    # second playtest: the debrief only uses what was said, and sentences he caught
+    import debrief
+    from types import SimpleNamespace
+    turns = [{"turn": 1, "student_text": "How are you?", "reply": "Not good.", "labels": []},
+             {"turn": 2, "student_text": "Horse again. Do you want me to call", "reply": "Could you say that again slower?",
+              "labels": ["offered_alternative_connection"]},
+             {"turn": 3, "student_text": "Shall I hand you the phone?", "reply": "Yes please.",
+              "labels": ["offered_alternative_connection", "motivated_small_step"]}]
+    log = [{"turn": t["turn"], "labels": t["labels"], "misheard": bool(debrief._ASKED_AGAIN.search(t["reply"]))}
+           for t in turns]
+    check(debrief.clear_turn(log, 2) == 3, "a sentence he asked to repeat is no evidence: the next one he caught is")
+    check(debrief.clear_turn(log, 1) == 1, "a sentence he caught stays the evidence")
+    sess = SimpleNamespace(turns=turns)
+    names = debrief.unheard_names(sess, sc)
+    check(set(names) == {"Emma", "Max", "Anna"}, f"names nobody said are unheard ({sorted(names)})")
+    out = debrief.without_unheard_names(sess, sc, {
+        "items": [{"feedback_en": "You suggested a video call with Emma.", "feedback": "Een videogesprek met Emma."}],
+        "feedback_points": [{"quote": "Emma", "better_phrase": "Shall we call Emma?", "text_en": "Emma's party matters."}],
+        "day_review": {"lines_en": ["What worried him was his dog Max, alone at home."]},
+        "day": {"persona_rest": ["Missing Emma's party."]}})
+    check(out["items"][0]["feedback_en"] == "You suggested a video call with his granddaughter.", out["items"][0]["feedback_en"])
+    check(out["items"][0]["feedback"] == "Een videogesprek met zijn kleindochter.", out["items"][0]["feedback"])
+    check(out["feedback_points"][0]["better_phrase"] == "Shall we call your granddaughter?", "a better phrase says 'your granddaughter'")
+    check(out["feedback_points"][0]["text_en"] == "His granddaughter's party matters.", out["feedback_points"][0]["text_en"])
+    check(out["feedback_points"][0]["quote"] == "Emma", "quotes stay as they were said")
+    check(out["day_review"]["lines_en"][0] == "What worried him was his dog, alone at home.", out["day_review"]["lines_en"][0])
+    check(out["day"]["persona_rest"][0] == "Missing Emma's party.", "his persona stays as it is")
+    turns[0]["reply"] = "Emma turns six today."
+    check("Emma" not in debrief.unheard_names(sess, sc), "a name he said himself may be used")
+
     print("ALL PASSED" if not FAILED else f"{len(FAILED)} FAILED")
     sys.exit(1 if FAILED else 0)
 

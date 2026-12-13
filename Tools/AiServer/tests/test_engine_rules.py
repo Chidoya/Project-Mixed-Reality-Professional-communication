@@ -545,8 +545,10 @@ def debrief_day_checks(eng: Engine, llm: FakeLlm) -> None:
     check("would have kept him safe" in text, "day review: getting up without keeping him safe")
     check("hard of hearing" in text, "day review: hard of hearing")
     check("walked away" in text, "day review: walking away")
-    check(("dog Max" in text), "day review: the dog worry, found or missed")
-    check(review["consequence"]["picture"] is False and "Max" in review["consequence"]["good"], "consequence card of the dog day")
+    # playtest 2026-12-13: Max was never said in this talk, so the debrief says "his dog"
+    check("his dog" in text and "Max" not in text, "day review: the dog worry, found or missed (without his name)")
+    check(review["consequence"]["picture"] is False and "Max" not in review["consequence"]["good"]
+          and review["consequence"]["good"], f"consequence card of the dog day ({review['consequence']['good']!r})")
     check(d["summary_en"] and "Je " not in d["summary_en"], f"English summary ({d['summary_en'][:80]!r})")
     check(all(m["what_happened_en"] and not m["what_happened_en"].startswith("Je") for m in d["key_moments"]),
           f"English key moments ({[m['what_happened_en'] for m in d['key_moments']]})")

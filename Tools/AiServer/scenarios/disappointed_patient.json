@@ -1404,6 +1404,12 @@
     }
   ],
   "debrief": {
+    "name_roles_note": "playtest 2026-12-13: a name nobody said in the conversation becomes his role in the debrief texts (his = feedback, your = a better phrase, nl = Dutch texts).",
+    "name_roles": {
+      "Emma": {"his": "his granddaughter", "your": "your granddaughter", "nl": "zijn kleindochter"},
+      "Max": {"his": "his dog", "your": "your dog", "nl": "zijn hond"},
+      "Anna": {"his": "his wife", "your": "your wife", "nl": "zijn vrouw"}
+    },
     "moment_off_topic": "Je praatte over iets anders",
     "moment_no_label": "Je antwoord raakte hem niet",
     "summary_mode": "template",
@@ -1433,12 +1439,17 @@
         "afraid": "Today he was afraid, mostly about his knee.",
         "angry": "Today he was angry and frustrated."
       },
+      "shift_how": {
+        "apologized_sincerely": "you apologized",
+        "named_emotion": "you named how he felt",
+        "default": "he felt heard"
+      },
       "shifts": {
         "anger_to_sadness": "In turn {turn} his anger gave way to sadness: he felt heard, and what was under the anger came out.",
         "fear_to_anger": "In turn {turn} his fear turned into anger: he felt brushed off.",
-        "anger_back_to_fear": "In turn {turn} the anger went and the fear came back after your apology.",
+        "anger_back_to_fear": "In turn {turn} the anger went and the fear came back: {how}.",
         "sadness_to_irritation": "In turn {turn} his sadness turned into irritation: he felt his feelings were waved away.",
-        "irritation_back_to_sadness": "In turn {turn} the irritation went after your apology.",
+        "irritation_back_to_sadness": "In turn {turn} the irritation went: {how}.",
         "default": "In turn {turn} his mood changed from {from} to {to}."
       },
       "worry_found": {
@@ -2424,7 +2435,11 @@
         "fact": "what hurts most is that I promised Emma I would be there, and now she'll think her grandpa doesn't care",
         "told_if_any": [
           "promised",
-          "doesn't care"
+          "doesn't care",
+          "birthday",
+          "granddaughter",
+          "Emma",
+          "party"
         ],
         "ask_words": [
           "birthday",

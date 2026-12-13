@@ -1836,9 +1836,11 @@ class Engine:
             result.update(actor.model_dump())
             result["accepts"] = self._accepts(session, actor, result["notes"])
             worry = next((f for f in sc.data["facts"] if f.get("worry")), None)
+            # playtest 2026-12-13: told = his words name it; "facts_used" alone was a hint ("something about today
+            # hurts"), and the debrief then said the nurse found it in that turn
             if worry and session.worry_told is None and worry["text"] in session.unlocked_facts and (
-                    worry["text"] in actor.facts_used
-                    or any(_has_word(actor.reply, w) for w in worry.get("told_if_any", []))):
+                    any(_has_word(actor.reply, w) for w in worry.get("told_if_any", []))
+                    or (worry["text"] in actor.facts_used and not worry.get("told_if_any"))):
                 session.worry_told = result["turn"]
         else:
             emotion = emotion or band.get("fallback_emotion", band["allowed_emotions"][0])
