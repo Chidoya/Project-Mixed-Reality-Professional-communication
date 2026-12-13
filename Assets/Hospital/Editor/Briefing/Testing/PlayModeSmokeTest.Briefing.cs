@@ -88,27 +88,45 @@ namespace ProCommVR.Editor.Testing
             Check(director.TutorBubble != null && director.SubtitleText == "", "the tutor's lines are above his head, not in front");
             Check(director.CurrentStepId == "select", "the tutorial waits until the sheet is selected");
             director.SelectSheet();
-            // the clipboard: turn a page, X away and back
+            Screenshot("briefing-sheet"); // playtest 2026-12-14: the text on the sheet fits the sheet
+            // the clipboard (playtest 2026-12-14: first X away and back, then turn a page)
             var clipboard = director.Clipboard;
             Check(clipboard != null && clipboard.IsCarried, "the clipboard is in the hand in the briefing room");
-            foreach (var step in WaitFor(() => director.CurrentStepId == "clipboard_page" && director.IsWaiting, 40f))
-                yield return step;
-            Check(right.IsLit && right.Current == ControllerButtonHighlight.Button.Trigger && !left.IsLit,
-                "clipboard page step: the right trigger lights up");
-            clipboard?.NextPage();
             foreach (var step in WaitFor(() => director.CurrentStepId == "clipboard_x" && director.IsWaiting, 40f))
                 yield return step;
             Check(left.IsLit && left.Current == ControllerButtonHighlight.Button.Primary && !right.IsLit,
-                $"clipboard X step: the X button lights up on the left controller (on the model: {left.OnModelPart})");
+                $"clipboard X step (before the pages): the X button lights up on the left controller (on the model: {left.OnModelPart})");
             yield return 0.5f;
             Check(director.CurrentStepId == "clipboard_x", "the tutorial waits until X is pressed twice");
             clipboard?.PutDown();
             yield return 0.3f;
             Check(director.CurrentStepId == "clipboard_x", "X once: the tutorial still waits for the clipboard to come back");
             clipboard?.Take();
+            foreach (var step in WaitFor(() => director.CurrentStepId == "clipboard_page" && director.IsWaiting, 40f))
+                yield return step;
+            Check(right.IsLit && right.Current == ControllerButtonHighlight.Button.Trigger && !left.IsLit,
+                "clipboard page step: the right trigger lights up");
+            // the clipboard away during the page step: the hint says to take it with X
+            clipboard?.PutDown();
+            yield return 0.3f;
+            Check(left.IsLit && left.Current == ControllerButtonHighlight.Button.Primary && director.LeftHintText.Contains("take your clipboard"),
+                $"clipboard away in the page step: X lights up, '{director.LeftHintText}'");
+            clipboard?.Take();
+            yield return 0.3f;
+            Check(right.IsLit && right.Current == ControllerButtonHighlight.Button.Trigger, "clipboard back: the arrow hint again");
+            clipboard?.NextPage();
+            // hand something over (grip), as with the patient
+            foreach (var step in WaitFor(() => director.CurrentStepId == "hand_over" && director.IsWaiting, 40f))
+                yield return step;
+            var cup = director.HandOver;
+            var cupGrab = cup != null ? cup.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>() : null;
+            Check(cup != null && cupGrab != null && cupGrab.enabled && right.IsLit && right.Current == ControllerButtonHighlight.Button.Grip,
+                "hand-over step: the cup may be taken, the right grip lights up");
+            Screenshot("briefing-hand-over");
+            Check(cup != null && cup.Complete(), "the cup goes to the colleague's hand");
             foreach (var step in WaitFor(() => director.CurrentStepId == "talk" && director.IsWaiting, 40f))
                 yield return step;
-            Check(clipboard == null || clipboard.IsCarried, "after the X step the clipboard is in the hand");
+            Check(clipboard == null || clipboard.IsCarried, "after the clipboard steps the clipboard is in the hand");
             Check(!left.IsLit && !right.IsLit, "talk step: no button lights up");
             // speaking: no conversation turn
             director.NotifySpoke();

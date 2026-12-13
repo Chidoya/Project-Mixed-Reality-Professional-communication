@@ -97,7 +97,7 @@ namespace ProCommVR.Hospital.Briefing.Editor
             // ---- The colleagues ----
             var tutor = Sit("Nurse_Male_White", "Tutor (Alex)", cast, tutorChair, toPlayer);
             var nurse = Sit("Nurse_Female_Scrubs", "Night Nurse (Sam)", cast, nurseChair, toPlayer);
-            Sit("Nurse_Female_White", "Colleague", cast, extraChair, -toPlayer);
+            var colleague = Sit("Nurse_Female_White", "Colleague", cast, extraChair, -toPlayer);
             var tutorVoice = Voice(tutor, "Voice");
             var nurseVoice = Voice(nurse, "Voice");
 
@@ -112,6 +112,9 @@ namespace ProCommVR.Hospital.Briefing.Editor
             var sheetPos = new Vector3(playerChair.position.x, top + 0.004f, playerChair.position.z)
                            - toPlayer * (Vector3.Distance(Flat(playerChair.position), Flat(center)) - 0.25f);
             var sheet = Sheet(cast, sheetPos, toPlayer);
+
+            // ---- playtest 2026-12-14: a cup to practise handing something over (grip), to the colleague next to the player ----
+            var handOver = PracticeCup(cast, colleague, sheetPos + Flat(extraChair.position - playerChair.position).normalized * 0.3f);
 
             // ---- Subtitles and hints ----
             var (panel, subtitle, hintBelow) = SubtitlePanel(root);
@@ -156,6 +159,7 @@ namespace ProCommVR.Hospital.Briefing.Editor
             Set(director, "_case", Object.FindAnyObjectByType<ScenarioBriefing>(FindObjectsInactive.Include));
             Set(director, "_npc", npc);
             Set(director, "_sheet", sheet);
+            Set(director, "_handOver", handOver);
             Set(director, "_clipboard", Object.FindAnyObjectByType<ProCommVR.Testing.DevClipboard>(FindObjectsInactive.Include));
             Set(director, "_subtitlePanel", panel);
             Set(director, "_subtitle", subtitle);
@@ -375,11 +379,46 @@ namespace ProCommVR.Hospital.Briefing.Editor
             var renderer = sheet.GetComponent<Renderer>();
             renderer.sharedMaterial = PaperMaterial();
             var interactable = sheet.AddComponent<XRSimpleInteractable>();
-            var label = WorldText(sheet.transform, "Label", "<b>HANDOVER</b>\nRoom 1A", new Vector2(190f, 120f), 22f, transparent: true);
-            label.transform.localScale = new Vector3(1f / 0.21f, 1f / 0.006f, 1f / 0.297f) * 0.001f;
-            label.transform.localPosition = new Vector3(0f, 0.6f, 0f);
+            var label = WorldText(sheet.transform, "Label", "<b>HANDOVER</b>\nRoom 1A", new Vector2(190f, 120f), 28f, transparent: true);
+            var labelText = label.GetComponentInChildren<TMP_Text>(true);
+            if (labelText != null)
+                labelText.textWrappingMode = TextWrappingModes.NoWrap; // "HANDOVER" on one line
+            // playtest 2026-12-14: the text was about 50x too big and off the sheet. The label lies flat (turned 90 degrees
+            // about x), so its y runs along the sheet's z and its z along the sheet's y: undo the sheet's scale per axis
+            // in that order (it was x, y, z).
             label.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            label.transform.localScale = new Vector3(1f / 0.21f, 1f / 0.297f, 1f / 0.006f) * 0.001f;
+            label.transform.localPosition = new Vector3(0f, 0.6f, 0f);
             return interactable;
+        }
+
+        /// <summary>
+        /// playtest 2026-12-14: the same glass and glow as the cup at the bedside; locked until the HandedOver step, then
+        /// the player grabs it (grip) and brings it to the colleague's right hand.
+        /// </summary>
+        private static ProCommVR.Hospital.BedsideActions.HandOverItem PracticeCup(Transform cast, GameObject colleague, Vector3 onTable)
+        {
+            var cup = ProCommVR.Hospital.BedsideActions.Editor.BedsideProps.Glass("Practice Cup (hand it to your colleague)", cast, out _, out _);
+            var half = ProCommVR.Hospital.BedsideActions.Editor.BedsideProps.GlassHeight / 2f;
+            cup.transform.position = onTable + Vector3.up * (half + 0.001f);
+            var body = cup.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            var grab = cup.AddComponent<XRGrabInteractable>();
+            grab.movementType = XRBaseInteractable.MovementType.Kinematic;
+            grab.throwOnDetach = false;
+            grab.enabled = false;
+            var hint = ProCommVR.Hospital.PatientPov.PatientDayCluesSetup.Cylinder("Hint (you may take it)", cast,
+                cast.InverseTransformPoint(onTable + Vector3.up * 0.002f), new Vector3(0.14f, 0.004f, 0.14f),
+                ProCommVR.Hospital.PatientPov.PatientDayCluesSetup.EmissiveOf("CupHint", new Color(0.5f, 0.85f, 1f), 1.5f)).gameObject;
+            hint.SetActive(false);
+            var animator = colleague != null ? colleague.GetComponentInChildren<Animator>() : null;
+            var hand = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            if (hand == null)
+                Debug.LogWarning(LogPrefix + "the colleague has no right hand bone: the hand-over step cannot be done.");
+            var item = cup.AddComponent<ProCommVR.Hospital.BedsideActions.HandOverItem>();
+            item.Configure(hand, hint, null, new Vector3(0f, 0.05f, 0.05f));
+            return item;
         }
 
         private static Material PaperMaterial()

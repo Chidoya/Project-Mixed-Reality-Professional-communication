@@ -35,6 +35,8 @@ namespace ProCommVR.Hospital.Briefing
             ClipboardPage,
             /// <summary>Press X twice: the clipboard is put away and taken in the hand again.</summary>
             ClipboardCarry,
+            /// <summary>playtest 2026-12-14: grab the cup (grip) and bring it to the colleague's hand, as with the patient.</summary>
+            HandedOver,
         }
 
         /// <summary>Which controller shows the hint of a step.</summary>

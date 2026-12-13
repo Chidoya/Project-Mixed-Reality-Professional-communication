@@ -35,7 +35,7 @@
     },
     {
       "id": "select",
-      "say": "See the handover sheet on the table? Point at it with your laser and pull the trigger. That's how you pick things up in a room, like a cup of water for a patient.",
+      "say": "See the handover sheet on the table? Point at it with your laser and pull the trigger. That's how you use things in a room, like a button next to a door.",
       "wait_for": "SelectedSheet",
       "hint": "Point at the sheet and pull the trigger",
       "hint_on": "Right",
@@ -44,24 +44,34 @@
       "repeat": "Point your laser at the sheet on the table, then pull the trigger."
     },
     {
-      "id": "clipboard_page",
-      "say": "Your clipboard is in your left hand. Everything about your patient is on it. Point your laser at the arrow at the bottom and pull the trigger to turn the page.",
-      "wait_for": "ClipboardPage",
-      "hint": "Point at the arrow on the clipboard and pull the trigger",
-      "hint_on": "Right",
-      "button": "Trigger",
-      "done": "Good. Read it before you go in.",
-      "repeat": "Point your laser at the little arrow at the bottom of your clipboard, then pull the trigger."
-    },
-    {
       "id": "clipboard_x",
-      "say": "When you need your hands free, press X on your left controller to put the clipboard away. Press X again to take it back. Try it: X, and X again.",
+      "say": "The sheet is on your clipboard, in your left hand. When you need your hands free, press X on your left controller to put it away. Press X again to take it back. Try it: X, and X again.",
       "wait_for": "ClipboardCarry",
       "hint": "X: put the clipboard away, X again: take it back",
       "hint_on": "Left",
       "button": "Primary",
       "done": "Perfect.",
       "repeat": "Press the X button on your left controller, and then press it once more."
+    },
+    {
+      "id": "clipboard_page",
+      "say": "Everything about your patient is on your clipboard. Point your laser at the arrow at the bottom and pull the trigger to turn the page.",
+      "wait_for": "ClipboardPage",
+      "hint": "Point at the arrow on the clipboard and pull the trigger",
+      "hint_on": "Right",
+      "button": "Trigger",
+      "done": "Good. Read it before you go in.",
+      "repeat": "Point your laser at the little arrow at the bottom of your clipboard, then pull the trigger. Is your clipboard away? Press X to take it."
+    },
+    {
+      "id": "hand_over",
+      "say": "Patients will ask you for things, like water or their glasses. Grab the cup on the table: hold the grip button on the side of your right controller. Then bring it to the hand of your colleague next to you.",
+      "wait_for": "HandedOver",
+      "hint": "Grip: grab the cup, bring it to your colleague's hand",
+      "hint_on": "Right",
+      "button": "Grip",
+      "done": "Thanks! That's how you give a patient his water or his glasses, when he says yes.",
+      "repeat": "Hold the grip button on the side of your right controller to grab the cup, then hold it near your colleague's hand."
     },
     {
       "id": "talk",

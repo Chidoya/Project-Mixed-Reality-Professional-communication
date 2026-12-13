@@ -169,3 +169,8 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   zijn eigen vraag; een mooier glas en een karaf; de debrief noemt geen namen die nooit vielen, haalt geen zin aan die hij niet
   verstond, en prijst een goed moment zonder "You could have said"; na het gesprek wandel je zelf naar de dokter en
   begint de debrief als je de deur van de briefingruimte opent. Niet op de Quest 3 getest.
+- 2026-12-14: Liam, `feature/liam/roadmap-run` (lokaal), na de Quest-playtest: hij vraagt zelf wat er met zijn been is,
+  "sad" klinkt niet meer als "sed" (Amerikaanse klanken die de stem niet kent worden Britse), de tutorial leert eerst X en dan
+  de pagina's, een nieuwe stap om iets aan te geven (glas naar de collega), en de tekst op het overdrachtsblad past op het blad.
+  Getest: Python-tests, live met Ollama, `RunShiftBriefing` geslaagd, `RunPrototype1` (gekende check van 10 beurten),
+  EditMode 64/67. Niet op de Quest 3 getest.

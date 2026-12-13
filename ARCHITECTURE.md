@@ -3105,3 +3105,12 @@ beide deuren, de debrief wacht en start bij de deur), `RunWardNavigation` (GPS n
 | "sad" klonk als "sed" | `speech.BRITISH_FOR_AMERICAN`, `fix_espeak_voice` | norman en kristin zijn getraind op Britse klanken; de Amerikaanse klanken die ze nooit leerden (`æ ɚ ɾ ʔ ᵻ o`) worden de dichtste Britse. De innerlijke stem is opnieuw gemaakt (`tools/gen_inner_voice.py` gebruikt dezelfde functie) |
 
 Getest: `tests/test_playtest_2026_12_14.py`, alle Python-tests, live met Ollama (hij vraagt het in beurt 3 of 4).
+
+### 45b. Tutorial: klembord in een logische volgorde, iets aangeven, het blad (Quest-playtest 2026-12-14)
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Eerst X, dan de pagina's | `BriefingLines.json` (volgorde `select`, `clipboard_x`, `clipboard_page`, `hand_over`) | Je leert eerst het klembord wegsteken en terugnemen, pas daarna een pagina omslaan |
+| Klembord weg bij de pagina-stap | `BriefingDirector` (`_clipboardAwayHint`) | Is het klembord weg, dan licht X op met "X: take your clipboard"; terug in de hand: weer de pijl |
+| Iets aangeven | stap `hand_over`, `Condition.HandedOver`, `BriefingSetup.PracticeCup` | Een glas op tafel (zelfde glas en gloed als aan het bed): grip, en naar de hand van de collega naast je, zoals bij de patient |
+| Het blad op tafel | `BriefingSetup.Sheet` | De tekst was ongeveer 50 keer te groot: de schaal van het blad werd niet mee gedraaid met de liggende tekst |

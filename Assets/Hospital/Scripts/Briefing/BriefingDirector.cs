@@ -61,6 +61,9 @@ namespace ProCommVR.Hospital.Briefing
         [SerializeField] private XRSimpleInteractable _sheet;
         [Tooltip("The clipboard (X takes it / puts it away, the arrows turn the page): the clipboard steps.")]
         [SerializeField] private ProCommVR.Testing.DevClipboard _clipboard;
+        [Tooltip("playtest 2026-12-14: the cup the player hands to the colleague next to him (the HandedOver step).")]
+        [SerializeField] private ProCommVR.Hospital.BedsideActions.HandOverItem _handOver;
+        [TextArea, SerializeField] private string _clipboardAwayHint = "X: take your clipboard";
 
         [Header("Text")]
         [Tooltip("The subtitle panel, placed in front of the player for every line.")]
@@ -111,6 +114,13 @@ namespace ProCommVR.Hospital.Briefing
         public ControllerButtonHighlight LeftHighlight => _leftHighlight;
         public ControllerButtonHighlight RightHighlight => _rightHighlight;
         public ProCommVR.Testing.DevClipboard Clipboard => _clipboard;
+
+        /// <summary>The hint above the left controller ("" when it is hidden). For tests.</summary>
+        public string LeftHintText => _leftHint != null && _leftHint.activeSelf
+            ? _leftHint.GetComponentInChildren<TMP_Text>(true)?.text ?? "" : "";
+
+        /// <summary>The practice cup of the HandedOver step (null without one).</summary>
+        public ProCommVR.Hospital.BedsideActions.HandOverItem HandOver => _handOver;
 
         /// <summary>True when the next shift start should go through the briefing first.</summary>
         public bool ShouldRun => !SkipForTests && !Played && isActiveAndEnabled && _script != null;
@@ -189,6 +199,8 @@ namespace ProCommVR.Hospital.Briefing
             _sheetSelected = false;
             if (_sheet != null)
                 _sheet.gameObject.SetActive(true);
+            if (_handOver != null)
+                _handOver.ResetAction(); // the practice cup back on the table, locked
             PlaceRigAt(_seat.position, _seat.forward);
             if (_clipboard != null && !_clipboard.IsCarried)
                 _clipboard.Take(); // the clipboard steps need it in the hand
@@ -232,6 +244,11 @@ namespace ProCommVR.Hospital.Briefing
             IsWaiting = false;
             if (step.WaitFor == BriefingScript.Condition.PovEntered && _pov != null)
                 _pov.Armed = true;
+            if (step.WaitFor == BriefingScript.Condition.HandedOver && _handOver != null)
+            {
+                _handOver.ResetAction();
+                _handOver.Unlock();
+            }
             ShowHint(step.HintOn, step.Hint);
             Highlight(step.HintOn, step.Button);
             yield return Say(step.Say, _tutorVoice, _script.TutorName);
@@ -255,9 +272,19 @@ namespace ProCommVR.Hospital.Briefing
             IsWaiting = true;
             ShowHint(step.HintOn, step.Hint);
             Debug.Log(LogPrefix + $"step '{step.Id}' waits for {step.WaitFor}.", this);
+            var awayHintShown = false;
             while (!Met(step.WaitFor, startHead, startYaw))
             {
                 timer += Time.deltaTime;
+                // playtest 2026-12-14: turning a page needs the clipboard in the hand; if it is away, say how to take it
+                if (step.WaitFor == BriefingScript.Condition.ClipboardPage && _clipboard != null
+                    && awayHintShown == _clipboard.IsCarried)
+                {
+                    awayHintShown = !_clipboard.IsCarried;
+                    ShowHint(awayHintShown ? BriefingScript.Hand.Left : step.HintOn, awayHintShown ? _clipboardAwayHint : step.Hint);
+                    Highlight(awayHintShown ? BriefingScript.Hand.Left : step.HintOn,
+                        awayHintShown ? ControllerButtonHighlight.Button.Primary : step.Button);
+                }
                 if (step.WaitFor == BriefingScript.Condition.Spoke && !AnyVoicePlaying() && _microphone != null
                     && _microphone.Level > _microphone.Threshold)
                     _spokeSeconds += Time.deltaTime;
@@ -317,6 +344,8 @@ namespace ProCommVR.Hospital.Briefing
                     return _clipboardWasAway && _clipboard.IsCarried;
                 case BriefingScript.Condition.SelectedSheet:
                     return _sheetSelected;
+                case BriefingScript.Condition.HandedOver:
+                    return _handOver == null || _handOver.IsDone;
                 case BriefingScript.Condition.Spoke:
                     return _spokeByTest || _spokeSeconds >= _script.SpeechSeconds;
                 case BriefingScript.Condition.PovEntered:
