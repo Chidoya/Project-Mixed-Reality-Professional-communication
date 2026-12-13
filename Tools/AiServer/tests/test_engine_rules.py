@@ -66,7 +66,8 @@ def main() -> None:
         check(isinstance(meta.get("guide"), list) and "case" in meta, f"{path.stem} sends meta.case and meta.guide")
 
     meta = Engine.scenario_meta(eng.scenario("disappointed_patient"))
-    check("GOAL" in meta["case"]["text"] and "promises" in meta["case"]["text"], "disappointed_patient has a case with a goal list")
+    check(meta["case"]["title"].startswith("GOAL") and "Name the feeling" in meta["case"]["text"]
+          and "promises" in meta["case"]["text"], "disappointed_patient has a Goal page with the steps of a good talk")
     check(len(meta["guide"]) >= 5 and all(g["title"] and g["text"] for g in meta["guide"]), "disappointed_patient has 5 guide hints")
     check(Engine.scenario_meta(eng.scenario("angry_daughter"))["case"]["text"] == "", "a scenario without a case sends an empty one")
 
@@ -215,7 +216,7 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     night = text[text.index("Night shift notes"):].lower()
     # handover-gives-context: the night notes may mention his brother (an observation), never the worry itself
     check("afraid" not in night and "lost his leg" not in text.lower() and "lose" not in night
-          and "He mentioned his brother" in text and "Find out what worries him most" in text
+          and "He mentioned his brother" in text and "Ask about what he hints at" in text
           and "Think of another way to be part of the birthday" not in text,
           "meta: no mood word, no worry, neutral goal line")
     check(meta["day"]["id"].startswith("afraid+high_pain+losing_leg+"), "meta: day id to send back")

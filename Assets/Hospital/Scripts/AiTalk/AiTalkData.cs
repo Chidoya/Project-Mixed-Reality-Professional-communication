@@ -172,8 +172,6 @@ namespace ProCommVR.Hospital.AiTalk
         /// <summary>patient-sbar-sheet: the same file as an SBAR sheet (S, B, A, R) with the rows of the drawn day.</summary>
         public AiSbar sbar;
         public AiGuideHint[] guide;
-        /// <summary>playtest 2026-12-13: the steps of a good talk (title + lines), on top of the Guide page.</summary>
-        public AiCaseMeta good_talk;
         /// <summary>De geloten dag (enkel bij /scenarios/{id}/meta met ?day=...); leeg zonder "days".</summary>
         public AiDay day;
         /// <summary>shift-handover: what the night nurse says in the briefing room about this day.</summary>

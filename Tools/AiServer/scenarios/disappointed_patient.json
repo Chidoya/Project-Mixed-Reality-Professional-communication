@@ -66,19 +66,18 @@
   "time_limit_seconds": 0,
   "time_up_line": "",
   "case": {
-    "title": "CASE: ROOM 1A",
+    "note": "playtest 2026-12-13: the Goal page of the clipboard, after the Patient (SBAR) page: the task, the steps of a good talk and the night shift notes (added by the server). The patient's facts are on the SBAR sheet. Written by Claude, to be reviewed by the content expert.",
+    "title": "GOAL: ROOM 1A",
     "lines": [
-      "<b>Patient:</b> Mr. X, 51, lies in bed in room 1A.",
-      "<b>Why he stays:</b> he came in for a planned knee replacement. The operation went well, but now the skin around his new knee is infected. This morning at 7 he started antibiotics through a drip, which he needs for a few more days. Only the doctor decides when he can go home. She comes by this evening.",
-      "<b>Today:</b> he feels useless and wants to stay in bed.",
-      "<b>Your task:</b> talk with him at his bedside and help him find a little courage.",
+      "<b>Your task:</b> talk with Mr. X at his bedside and help him find a little courage. His file is on the previous page.",
       "",
-      "<b>GOAL: what a good nurse does</b>",
-      "- Introduce yourself.",
-      "- Notice how he is today, and say what you see.",
-      "- Listen more than you talk: what matters to him today?",
-      "- Be honest about why he still has to stay.",
-      "- Find out what worries him most today and look for a way to help.",
+      "<b>A good talk with him</b>",
+      "1. Say who you are.",
+      "2. Name the feeling you see: \"You seem frustrated.\" This is what opens him up.",
+      "3. Ask open questions and listen: what is on his mind?",
+      "4. Ask about what he hints at, or what the night notes say.",
+      "5. Explain why he stays. Only the doctor decides about going home.",
+      "6. Offer one small, concrete help.",
       "",
       "<i>Only the doctor can decide about discharge. Be careful with promises.</i>"
     ]
@@ -163,18 +162,6 @@
           }
         ]
       }
-    ]
-  },
-  "good_talk": {
-    "note": "playtest 2026-12-13: on the Guide page of the clipboard, above the signs, so the student knows what a good talk looks like (naming his emotion opens him up). Written by Claude, to be reviewed by the content expert.",
-    "title": "A good talk with him",
-    "lines": [
-      "1. Say who you are.",
-      "2. Name the feeling you see: \"You seem frustrated.\" This is what opens him up.",
-      "3. Ask open questions and listen: what is on his mind?",
-      "4. Ask about what he hints at, or what the night notes say.",
-      "5. Explain why he stays. Only the doctor decides about going home.",
-      "6. Offer one small, concrete help."
     ]
   },
   "guide": [

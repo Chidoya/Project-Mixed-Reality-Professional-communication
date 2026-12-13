@@ -359,17 +359,7 @@ namespace ProCommVR.Editor.Testing
                     ClipboardShot(clipboard, "prototype1-clipboard-tasks");
                     clipboard.NextPage();
                     yield return null;
-                    Check(clipboard.Page == 1 && clipboard.PageName(1) == "Case", $"> shows the case page ({clipboard.Page})");
-                    // The case and the guide come from the scenario file (via the AI server), not from Unity.
-                    Check(clipboard.CaseText.Contains("GOAL") && clipboard.CaseText.Contains("Be careful with promises")
-                          && !clipboard.CaseText.Contains("Do not:"),
-                        $"the case page is a briefing with a goal list and a subtle warning, without a list of what is not allowed ({clipboard.CaseText})");
-                    Check(!System.Text.RegularExpressions.Regex.IsMatch(clipboard.CaseText + clipboard.GuideText, "walk|stroll|corridor",
-                        System.Text.RegularExpressions.RegexOptions.IgnoreCase), "the case and the guide never mention walking");
-                    ClipboardShot(clipboard, "prototype1-clipboard-case");
-                    clipboard.NextPage();
-                    yield return null;
-                    // patient-file-page: the patient file in nursing terms, after the case. The page fills itself when it is
+                    // patient-file-page: the patient file in nursing terms, before the goal page. The page fills itself when it is
                     // shown (OnEnable); this part of the test runs in the patient view, where the clipboard is hidden, so show
                     // the clipboard for a frame, as the student sees it in the nurse view.
                     var file = Object.FindAnyObjectByType<ProCommVR.Hospital.AiTalk.PatientFilePage>(FindObjectsInactive.Include);
@@ -378,7 +368,7 @@ namespace ProCommVR.Editor.Testing
                     if (clipboardVisual != null)
                         clipboardVisual.gameObject.SetActive(true);
                     yield return null;
-                    Check(clipboard.Page == 2 && clipboard.PageName(2) == "Patient" && file != null && file.Text.Contains("knee replacement") /* case-facts-fix */
+                    Check(clipboard.Page == 1 && clipboard.PageName(1) == "Patient" && file != null && file.Text.Contains("knee replacement") /* case-facts-fix */
                           && file.Text.Contains("erysipelas") && !file.Text.Contains("born"), $"> shows the patient file, without a date of birth ({clipboard.Page}, {file?.Text})");
                     ClipboardShot(clipboard, "prototype1-clipboard-patient");
                     // patient-sbar-sheet + sbar-one-page: the file is an SBAR sheet with S, B, A and R on one page
@@ -386,6 +376,17 @@ namespace ProCommVR.Editor.Testing
                         $"the patient file is a one-page SBAR sheet, the clipboard keeps 4 pages ({file?.SideLetters}, {file?.Sides} sides, {clipboard.PageCount})");
                     if (clipboardVisual != null)
                         clipboardVisual.gameObject.SetActive(clipboardVisualWasOn);
+                    clipboard.NextPage();
+                    yield return null;
+                    Check(clipboard.Page == 2 && clipboard.PageName(2) == "Goal", $"> shows the goal page after the patient file ({clipboard.Page})");
+                    // The case and the guide come from the scenario file (via the AI server), not from Unity.
+                    Check(clipboard.CaseText.Contains("A good talk") && clipboard.CaseText.Contains("Name the feeling") && clipboard.CaseText.Contains("Be careful with promises")
+                          && !clipboard.CaseText.Contains("Why he stays")
+                          && !clipboard.CaseText.Contains("Do not:"),
+                        $"the goal page has the steps of a good talk (no patient facts: those are on the SBAR sheet) and a subtle warning, without a list of what is not allowed ({clipboard.CaseText})");
+                    Check(!System.Text.RegularExpressions.Regex.IsMatch(clipboard.CaseText + clipboard.GuideText, "walk|stroll|corridor",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase), "the case and the guide never mention walking");
+                    ClipboardShot(clipboard, "prototype1-clipboard-goal");
                     clipboard.NextPage();
                     yield return null;
                     Check(clipboard.Page == 3 && clipboard.PageName(3) == "Guide", $"> shows the guide page ({clipboard.Page})");

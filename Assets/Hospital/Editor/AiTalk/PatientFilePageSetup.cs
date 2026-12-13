@@ -19,6 +19,7 @@ namespace ProCommVR.Hospital.AiTalk.Editor
     {
         private const string LogPrefix = "[ProCommVR] Patient file page: ";
         public const string PageName = "Patient";
+        public const string GoalPageName = "Goal";
 
         public static PatientFilePage AddToClipboard()
         {
@@ -42,7 +43,7 @@ namespace ProCommVR.Hospital.AiTalk.Editor
 
             var page = Object.Instantiate(casePage, casePage.transform.parent, false);
             page.name = "Page Patient";
-            page.transform.SetSiblingIndex(casePage.transform.GetSiblingIndex() + 1);
+            page.transform.SetSiblingIndex(casePage.transform.GetSiblingIndex());
             page.SetActive(false);
             var labels = page.GetComponentsInChildren<TMP_Text>(true);
             var title = labels.FirstOrDefault(l => l.name == "Title");
@@ -60,14 +61,18 @@ namespace ProCommVR.Hospital.AiTalk.Editor
             BuildSbar(page, file, so, title, body);
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // Tasks, Case, Patient, Guide (Dev stays last: DevClipboard adds it only in Dev mode)
-            var at = caseIndex + 1;
+            // playtest 2026-12-13: Tasks, Patient, Goal, Guide (Dev stays last: DevClipboard adds it only in Dev mode).
+            // The Case page becomes the Goal page (task, steps of a good talk, night notes; text from the scenario's
+            // "case") and comes after the SBAR sheet, which already has his facts.
+            var at = caseIndex;
             pages.InsertArrayElementAtIndex(at);
             pages.GetArrayElementAtIndex(at).objectReferenceValue = page;
             names.InsertArrayElementAtIndex(at);
             names.GetArrayElementAtIndex(at).stringValue = PageName;
+            names.GetArrayElementAtIndex(at + 1).stringValue = GoalPageName;
+            casePage.name = "Page Goal";
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log($"{LogPrefix}added after Case ({pages.arraySize} pages), as a one-page SBAR sheet.");
+            Debug.Log($"{LogPrefix}added before the Goal page (was Case) ({pages.arraySize} pages), as a one-page SBAR sheet.");
             return file;
         }
 

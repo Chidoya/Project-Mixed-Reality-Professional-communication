@@ -3049,7 +3049,7 @@ bleef op 37, Max kwam nooit ter sprake en de grafiek in de nabespreking was een 
 | Minder tweede acteur-aanroepen | `Engine._drop_repeated_sentences` | Herhaalt enkel een deel van het antwoord, dan valt die zin weg in plaats van het model opnieuw te vragen |
 | Opwarmen met een echte beurt | `Engine.warm_up` | Eén wegwerpbeurt met de echte prompts, nooit bewaard |
 | Amerikaanse uitspraak | `speech.fix_espeak_voice`, `tools/gen_inner_voice.py` | en_US-stemmen met espeak `en` (norman, kristin) krijgen `en-us`; innerlijke stem opnieuw gemaakt |
-| Goed gesprek op het klembord | `good_talk` in de scenario-JSON, `meta.good_talk`, `ScenarioBriefing.GuideText` | Zes stappen bovenaan de Guide-pagina, stap 2: de emotie benoemen |
+| Goal-pagina op het klembord | `case` in de scenario-JSON (titel `GOAL: ROOM 1A`), `PatientFilePageSetup` | De Case-pagina werd de Goal-pagina: taak, zes stappen van een goed gesprek (stap 2: de emotie benoemen), de waarschuwing over beloftes en de nachtnotities. Volgorde: Tasks, Patient (SBAR), Goal, Guide. De feiten van de patiënt staan enkel nog op het SBAR-blad |
 | Deurkaartje en infobord | `Case_1A.asset`, `Prototype1SceneBuilder.RefreshDoorCard` | Geen vaste zorg (verjaardag) meer; het kaartje van 1A volgt de case |
 | Briefinghint | `BriefingDirector.ShowHint` | Enkel boven de controller, niet meer in het paneel (dat in de tafel stond) |
 

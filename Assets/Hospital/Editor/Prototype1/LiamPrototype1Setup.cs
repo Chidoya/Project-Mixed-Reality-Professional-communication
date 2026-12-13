@@ -60,7 +60,7 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             // patient-reacts-more: how the nurse finds him, his look, nodding, and the nurse's body language as events.
             ProCommVR.Hospital.AiTalk.Editor.PatientPresenceSetup.AddToRoom(room, npc, bedside);
 
-            // patient-file-page: a "Patient" page after "Case" with the patient file in nursing terms.
+            // patient-file-page: a "Patient" page (SBAR) before the Goal page (was Case), see PatientFilePageSetup.
             ProCommVR.Hospital.AiTalk.Editor.PatientFilePageSetup.AddToClipboard();
             // nurse-name-entry: the clipboard first asks the student's name; the start computer waits for it.
             ProCommVR.Hospital.AiTalk.Editor.NurseNameEntrySetup.AddToClipboard();

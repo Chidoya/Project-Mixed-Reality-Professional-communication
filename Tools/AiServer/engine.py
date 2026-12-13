@@ -798,9 +798,6 @@ class Engine:
             "chart": {"title": chart.get("title", ""), "text": "\n".join(chart_lines)},
             "guide": [{"when": g.get("when", ""), "title": g.get("title", ""), "text": g.get("text", "")}
                       for g in sc.data.get("guide", [])],
-            # playtest 2026-12-13: the steps of a good talk, on top of the Guide page
-            "good_talk": {"title": (sc.data.get("good_talk") or {}).get("title", ""),
-                          "text": "\n".join((sc.data.get("good_talk") or {}).get("lines", []))},
         }
 
     @staticmethod
