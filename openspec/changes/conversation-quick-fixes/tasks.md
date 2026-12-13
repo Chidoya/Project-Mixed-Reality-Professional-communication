@@ -89,7 +89,7 @@
   day, reaction lines, animation from the emotion, `replaces`, quote clean-up, where the data lives, baseline and result
 - [x] 9.4 Update `Tools/AiServer/README.md` with the new scenario keys (`reactions`, `reaction_emotion`,
   `critical_reactions`, `critical_emotion`, `replaces`) and `echo_threshold`
-- [x] 9.5 Jalil runs the Play mode smoke test `RunPrototype1` himself (with the live server) and notes the result; it is
+- [ ] 9.5 Jalil runs the Play mode smoke test `RunPrototype1` himself (with the live server) and notes the result; it is
   not run in the build session (token cost)
 - [x] 9.6 Batchmode compile check with Unity 6000.3.9f1 (CLAUDE.md command) and verify `build.log` has no compile errors;
   state explicitly in the final report that this change was not tested on the Quest 3 (the AI server runs on the
