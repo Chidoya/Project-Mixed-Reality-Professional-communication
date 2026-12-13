@@ -21,6 +21,9 @@ from pathlib import Path
 
 from piper import PiperVoice, SynthesisConfig
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from speech import fix_espeak_voice  # noqa: E402
+
 HERE = Path(__file__).resolve().parent.parent
 PROJECT = HERE.parent.parent
 DATA = PROJECT / "Assets/Hospital/Data/PatientPov"
@@ -72,7 +75,7 @@ def seconds(path: Path) -> float:
 def main() -> None:
     only = sys.argv[1:]
     voice = PiperVoice.load(str(VOICE))
-    voice.config.espeak_voice = "en-us"  # the model ships with "en" (British phonemes); see speech.fix_espeak_voice
+    fix_espeak_voice(voice, VOICE.stem.removesuffix(".onnx"))  # en-us words, British sounds the voice knows
     for name, text in clips():
         if only and not any(f in name for f in only):
             continue

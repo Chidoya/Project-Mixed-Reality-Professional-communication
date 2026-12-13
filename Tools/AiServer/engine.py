@@ -408,6 +408,8 @@ class Session:
     needs: dict[str, dict[str, Any]] = field(default_factory=dict)
     pending_cue: Optional[dict[str, Any]] = None
     cue_history: list[Optional[str]] = field(default_factory=list)
+    # playtest 2026-12-14: the need whose cue the actor was asked to show this turn (his reply counts for it first)
+    asked_need: str = ""
     needs_turn: dict[str, Any] = field(default_factory=dict)
 
     def snapshot(self) -> dict[str, Any]:
@@ -1626,6 +1628,7 @@ class Engine:
             # patient-needs-debrief: how he feels and trusts in words (no numbers), what he still needs, at most one
             # instruction for this turn from Python, and example lines of his mood
             line, need_id, kind = patient_needs.this_turn(session)
+            session.asked_need = need_id if kind == "cue_note" else ""
             if line:
                 notes.append(f"needs: this turn {kind} {need_id}")
             state = (f"How you feel and speak now: {band['instruction']}.\n"

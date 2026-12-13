@@ -906,7 +906,9 @@
     {
       "id": "know_why",
       "priority": 3,
-      "you": "to understand why you have to stay in hospital",
+      "ask_first": true,
+      "ask_first_note": "playtest 2026-12-14: the core of the talk is explaining what is wrong with his leg, so this is the first need he brings up (priority still decides which hint his words are).",
+      "you": "to know what is wrong with your leg and why you have to stay in hospital",
       "met_by": {
         "labels_any": [
           "explained_why_staying"
@@ -928,7 +930,8 @@
         "still here",
         "infection",
         "drip",
-        "when can i"
+        "when can i",
+        "wrong with"
       ],
       "follow_words": [
         "why",
@@ -939,7 +942,7 @@
         "home",
         "doctor"
       ],
-      "cue_note": "Let it show once that you do not understand why you still have to stay here.",
+      "cue_note": "Ask the nurse straight out what is wrong with your leg, in your own short words, for example: \"What is actually wrong with my leg?\" Say the word leg.",
       "when_met": "Now you understand a bit better why you stay: let it show, a little calmer.",
       "missed_en": "He wanted to know why he has to stay. Explain it simply.",
       "unmet_en": "He never heard why he has to stay. Explain it in plain words: the infection still needs the antibiotics through the drip.",
@@ -2177,6 +2180,7 @@
           {
             "id": "pain",
             "priority": 2,
+            "ask_first": true,
             "you": "that someone takes the pain in your knee seriously",
             "met_by": {
               "words_any": [

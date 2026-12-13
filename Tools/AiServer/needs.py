@@ -190,7 +190,10 @@ def cue_in_reply(session, reply: str, turn: int) -> Optional[str]:
         for st in session.needs.values():
             if st["status"] == "hidden":
                 st["status"] = "open"
-    defs = sorted(definitions(session.scenario).values(), key=lambda n: n.get("priority", 9))
+    # playtest 2026-12-14: the need he was asked to show this turn first ("What is wrong with my leg?" is that question,
+    # not a pain hint), then by priority
+    asked = getattr(session, "asked_need", "")
+    defs = sorted(definitions(session.scenario).values(), key=lambda n: (n["id"] != asked, n.get("priority", 9)))
     for n in defs:
         if session.needs[n["id"]]["status"] == "met":
             continue
@@ -247,10 +250,12 @@ def this_turn(session) -> tuple[str, str, str]:
         if st["status"] not in ("open", "partly") or not n.get("cue_note") or nid in history[-2:]:
             continue
         since = next((k for k, c in enumerate(reversed(history)) if c == nid), len(history))
-        quiet.append((-since, n.get("priority", 9), i, nid))
+        # playtest 2026-12-14: "ask_first" needs (what is wrong with his leg; the pain on a high pain day) come up
+        # first, by priority among them; then the quietest need
+        quiet.append((-since, 0 if n.get("ask_first") else 1, n.get("priority", 9), i, nid))
     if not quiet:
         return "", "", ""
-    nid = min(quiet)[3]
+    nid = min(quiet)[-1]
     return defs[nid]["cue_note"], nid, "cue_note"
 
 

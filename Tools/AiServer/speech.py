@@ -140,11 +140,23 @@ class SpeechToText:
         return text, round(logprob, 3)
 
 
+# playtest 2026-12-14: American espeak sounds this voice never heard in its training (it learned British "en"
+# phonemes): "sad" with ae sounded like "sed". Each becomes the nearest British sound the voice knows.
+BRITISH_FOR_AMERICAN = {"æ": "a", "ɚ": "ə", "ɾ": "t", "ʔ": "t", "ᵻ": "ɪ", "o": "ə"}
+
+
+def british_phonemes(sentences: list[list[str]]) -> list[list[str]]:
+    return [[BRITISH_FOR_AMERICAN.get(p, p) for p in sentence] for sentence in sentences]
+
+
 def fix_espeak_voice(voice: Any, name: str) -> None:
     """Some American Piper voices (norman, kristin) ship with espeak voice "en" (British phonemes: "Max" as m-a-k-s,
-    "dog" as d-o-g with a British o). Use "en-us" for every en_US voice, so names and words sound American."""
+    "dog" as d-o-g with a British o). Use "en-us" for every en_US voice, so names and words sound American, but map the
+    American sounds the voice was never trained on to British ones (BRITISH_FOR_AMERICAN)."""
     if name.startswith("en_US") and getattr(voice.config, "espeak_voice", "") in ("en", "en-gb"):
         voice.config.espeak_voice = "en-us"
+        american = voice.phonemize
+        voice.phonemize = lambda text: british_phonemes(american(text))
 
 
 class TextToSpeech:

@@ -3096,3 +3096,12 @@ Getest: Python-tests (`test_playtest_2026_12_13` met deze gevallen, de tweede pl
 Try again brengt je nog steeds meteen terug naar de patient. Getest: `RunPrototype1` (je blijft in de kamer, het bordje,
 beide deuren, de debrief wacht en start bij de deur), `RunWardNavigation` (GPS naar de dokter tijdens het wandelen),
 `RunWardDoors`, `RunDebriefLive` (pieper zonder voetstappen, begroeting). Niet op de Quest 3 getest.
+
+### 45. Quest-playtest 2026-12-14: zijn been en "sad"
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Hij vraagt wat er met zijn been is | `needs[know_why]` met `ask_first`, `needs.this_turn`, `Session.asked_need` | Een `ask_first`-behoefte komt als eerste aan bod (op een dag met veel pijn eerst de pijn, die ook `ask_first` heeft, dan zijn been). De instructie: "Ask the nurse straight out what is wrong with your leg". Zolang de verpleegkundige het niet uitlegt (`explained_why_staying`), komt hij erop terug. Zijn antwoord telt eerst voor de behoefte die hij die beurt moest tonen |
+| "sad" klonk als "sed" | `speech.BRITISH_FOR_AMERICAN`, `fix_espeak_voice` | norman en kristin zijn getraind op Britse klanken; de Amerikaanse klanken die ze nooit leerden (`æ ɚ ɾ ʔ ᵻ o`) worden de dichtste Britse. De innerlijke stem is opnieuw gemaakt (`tools/gen_inner_voice.py` gebruikt dezelfde functie) |
+
+Getest: `tests/test_playtest_2026_12_14.py`, alle Python-tests, live met Ollama (hij vraagt het in beurt 3 of 4).
