@@ -2976,7 +2976,13 @@
         "raise the bed",
         "raise your bed",
         "prop you up",
-        "raise the head"
+        "raise the head",
+        "upright",
+        "sit straight",
+        "sit up straight",
+        "sit a bit up",
+        "sit higher",
+        "help you up"
       ],
       "offer_text": "help you sit up in your bed",
       "event": "helped_sit_up"

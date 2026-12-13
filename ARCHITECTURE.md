@@ -3057,3 +3057,16 @@ Tests: `tests/test_playtest_2026_12_13.py` speelt de zinnen en labels van de pla
 `tests/fixtures/playtest_2026-12-13_dog_angry.json`): Max vrij in beurt 8, B2 in beurt 14, opgelost in beurt 16.
 Live met Ollama zonder Quest Link 2 à 3 s per beurt (in de playtest met Quest Link en Unity 19 s: de GPU van 8 GB wordt
 gedeeld). Teksten door Claude geschreven, na te lezen door de inhoudsexpert. Niet getest op de Quest 3.
+
+### 44b. Aan het bed: drinken, bril, glas en rechtop zitten (playtest 2026-12-13, tweede ronde)
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Rechtop zitten herkennen | `actions.sit_up.offer_any` (+ "upright", "help you up", ...), `Engine.agreed_action` | Ook als hij er zelf om vroeg en de verpleegkundige ja zegt ("Of course, I shall help you") |
+| Hij drinkt | `PatientUsesItem` (Drink), `HandToMouthIK` op zijn Animator, IK Pass op de base layer van `Patient_Male_Old.controller` | Zijn hand brengt de rand van het glas naar zijn mond, het glas kantelt, het water zakt, daarna zet hij het glas op het nachtkastje |
+| Bril op | `PatientUsesItem` (Wear) | De bril gaat van zijn hand naar zijn ogen en blijft aan zijn hoofdbot hangen |
+| Ankers in zijn gezicht | `BedsideProps.FaceAnchors` | Ogen en mond als kinderen van het hoofdbot, gemeten op de prefab in bind pose (gezicht = cross(schouders, up)) |
+| Glas, karaf, bril | `BedsideProps` (lathe-meshes in `Assets/Hospital/Art/BedsideActions`) | Doorzichtig glas en water (URP Lit transparent), een leesbril uit delen |
+
+Getest: `RunBedsideActions` (rand 9 mm van zijn mond, glas op het nachtkastje, bril op, Try again zet alles terug;
+screenshots `docs/Screenshots/bedside_*.png`), `RunPrototype1`, EditMode. Niet op de Quest 3 getest.

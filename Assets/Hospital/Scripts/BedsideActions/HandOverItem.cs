@@ -92,6 +92,8 @@ namespace ProCommVR.Hospital.BedsideActions
                 _hint.SetActive(false);
             if (_onWhenDone != null)
                 _onWhenDone.SetActive(false);
+            if (TryGetComponent<PatientUsesItem>(out var use))
+                use.ResetUse();
             GoHome();
         }
 
@@ -112,6 +114,9 @@ namespace ProCommVR.Hospital.BedsideActions
                 transform.localScale = new Vector3(size.x / Mathf.Max(parent.x, 1e-4f), size.y / Mathf.Max(parent.y, 1e-4f),
                     size.z / Mathf.Max(parent.z, 1e-4f));
             }
+            // playtest 2026-12-13: he drinks from the cup, puts his glasses on
+            if (TryGetComponent<PatientUsesItem>(out var use))
+                use.Begin();
         }
 
         private void GoHome()

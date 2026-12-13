@@ -831,6 +831,9 @@ class Engine:
         session.needs_turn = {}
         text = (text or "").strip()
         session.offered_action = self.offered_action(sc, text)  # keywords only, so also known if the classifier fails
+        if not session.offered_action:  # playtest 2026-12-13: he asked for it himself and the nurse says yes
+            his_last = next((h["text"] for h in reversed(session.history) if h["speaker"] != "student"), "")
+            session.offered_action = self.agreed_action(sc, text, his_last)
         before = session.snapshot()
         result: dict[str, Any] = {
             "turn": len(session.turns) + 1,
@@ -1545,6 +1548,17 @@ class Engine:
             if any(_has_word(text, w) and not _negated(text, w) for w in action.get("offer_any", [])):
                 return name
         return ""
+
+    _AGREES = re.compile(r"^\W*(yes|yeah|yep|sure|of course|okay|ok|alright|all right|certainly|absolutely|let me|i'?ll|"
+                         r"i will|i shall|i can|we can|no problem|right away|good idea)\b", re.I)
+
+    @staticmethod
+    def agreed_action(sc: Scenario, text: str, his_last: str) -> str:
+        """playtest 2026-12-13: the bedside action he asked for in his last line ("Could I just sit up a bit?") when the
+        nurse agrees ("Of course, I shall help you"), or "". The offer keywords are matched in his line."""
+        if not his_last or not Engine._AGREES.search(text):
+            return ""
+        return Engine.offered_action(sc, his_last)
 
     @staticmethod
     def _offer_prompt(session: Session) -> str:

@@ -93,6 +93,16 @@ def main() -> None:
     check(llm3.calls["actor"] == before + 1 and out["reply"] == "My stomach turns when I look at food.",
           f"one actor call, repeated part dropped ({llm3.calls['actor'] - before}, {out['reply']!r})")
 
+    # second playtest (session 12b31164524e): "help you upright" and "Of course, I shall help you" after he asked to sit up
+    sc = eng3.scenario("disappointed_patient")
+    check(Engine.offered_action(sc, "Do you want me to help you upright?") == "sit_up", "'help you upright' offers to sit up")
+    check(Engine.agreed_action(sc, "Of course, I shall help you", "The phone is far away. Could I just sit up a bit to reach it?")
+          == "sit_up", "agreeing after he asked to sit up counts as the offer")
+    check(Engine.agreed_action(sc, "Of course, I shall help you", "Nobody tells me anything.") == "",
+          "agreeing to nothing in particular offers nothing")
+    check(Engine.agreed_action(sc, "Do you need anything else?", "Could I just sit up a bit?") == "",
+          "a question back is no yes")
+
     print("ALL PASSED" if not FAILED else f"{len(FAILED)} FAILED")
     sys.exit(1 if FAILED else 0)
 

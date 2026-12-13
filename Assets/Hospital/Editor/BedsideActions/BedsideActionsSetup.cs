@@ -48,20 +48,11 @@ namespace ProCommVR.Hospital.BedsideActions.Editor
             PatientDayCluesSetup.Part("Shelf", cart, new Vector3(0f, 0.25f, 0f), new Vector3(0.42f, 0.02f, 0.5f), metal);
             foreach (var (x, z) in new[] { (-0.19f, -0.23f), (0.19f, -0.23f), (-0.19f, 0.23f), (0.19f, 0.23f) })
                 PatientDayCluesSetup.Part("Leg", cart, new Vector3(x, top / 2f, z), new Vector3(0.025f, top, 0.025f), metal);
-            var glass = PatientDayCluesSetup.MaterialOf("Glass", new Color(0.82f, 0.9f, 0.95f), 0.9f);
-            var water = PatientDayCluesSetup.MaterialOf("Water", new Color(0.55f, 0.75f, 0.9f), 0.9f);
-            PatientDayCluesSetup.Cylinder("Jug", cart, new Vector3(-0.1f, top + 0.1f, 0.12f), new Vector3(0.11f, 0.18f, 0.11f), glass);
-
-            var cup = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            cup.name = "Water Cup (grab when he said yes)";
-            cup.transform.SetParent(cart, false);
-            cup.transform.localPosition = new Vector3(0.08f, top + 0.065f, -0.05f);
-            cup.transform.localScale = new Vector3(0.075f, 0.05f, 0.075f); // 10 cm high
-            var cupRenderer = cup.GetComponent<Renderer>();
-            cupRenderer.sharedMaterial = glass;
-            cupRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            var inside = PatientDayCluesSetup.Cylinder("Water", cup.transform, new Vector3(0f, 0.6f, 0f), new Vector3(0.9f, 0.05f, 0.9f), water);
-            inside.localScale = new Vector3(0.9f, 0.02f, 0.9f);
+            // playtest 2026-12-13: a real drinking glass and carafe (BedsideProps), and he drinks from the glass
+            var carafe = BedsideProps.Carafe("Carafe", cart);
+            carafe.transform.localPosition = new Vector3(-0.1f, top + 0.015f, 0.12f);
+            var cup = BedsideProps.Glass("Water Cup (grab when he said yes)", cart, out var cupWater, out var cupRim);
+            cup.transform.localPosition = new Vector3(0.08f, top + 0.015f + BedsideProps.GlassHeight / 2f, -0.05f);
             var body = cup.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
@@ -78,6 +69,32 @@ namespace ProCommVR.Hospital.BedsideActions.Editor
                 Debug.LogWarning($"{LogPrefix}{npc.name} has no right hand bone: the cup cannot be given.");
             var waterCup = cup.AddComponent<WaterCup>();
             waterCup.Configure(hand, hint);
+
+            // his face: anchors for the glasses and the cup, and the IK that brings the cup to his mouth
+            var head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            Transform eyes = null, mouth = null;
+            HandToMouthIK ik = null;
+            if (head != null)
+            {
+                var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(npc.gameObject);
+                (eyes, mouth) = BedsideProps.FaceAnchors(source != null ? source : npc.gameObject, head);
+                BedsideProps.EnableIkPass(animator);
+                ik = animator.GetComponent<HandToMouthIK>() ?? animator.gameObject.AddComponent<HandToMouthIK>();
+            }
+            else
+                Debug.LogWarning($"{LogPrefix}{npc.name} has no head bone: he cannot drink or wear his glasses.");
+            Transform cupRest = null;
+            var standForCup = room.Find("Furniture/Nightstand");
+            if (standForCup != null)
+            {
+                var sb = ProCommVR.Editor.Scenario01SceneBuilder.TightBounds(standForCup.gameObject);
+                cupRest = new GameObject("Cup Rest (nightstand)").transform;
+                cupRest.SetParent(root.transform, false);
+                cupRest.SetPositionAndRotation(new Vector3(sb.center.x + sb.extents.x * 0.35f, sb.max.y + BedsideProps.GlassHeight / 2f + 0.001f,
+                    sb.center.z), Quaternion.LookRotation(forward));
+            }
+            if (mouth != null)
+                cup.AddComponent<PatientUsesItem>().Configure(PatientUsesItem.Use.Drink, mouth, ik, cupRest, cupWater, cupRim);
 
             // ---- sit_up: the button above the foot of the bed and the spot on the mattress edge ----
             var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -112,18 +129,10 @@ namespace ProCommVR.Hospital.BedsideActions.Editor
             if (nightstand != null)
             {
                 var stand = ProCommVR.Editor.Scenario01SceneBuilder.TightBounds(nightstand.gameObject);
-                var frameMaterial = PatientDayCluesSetup.MaterialOf("GlassesFrame", new Color(0.12f, 0.1f, 0.09f), 0.5f);
-                var lens = PatientDayCluesSetup.MaterialOf("GlassesLens", new Color(0.75f, 0.85f, 0.9f), 0.95f);
-                var frame = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                frame.name = "Glasses (hand them over when he asks)";
-                frame.transform.SetParent(root.transform, false);
-                frame.transform.position = new Vector3(stand.center.x - stand.extents.x * 0.35f, stand.max.y + 0.012f, stand.center.z);
-                frame.transform.rotation = Quaternion.LookRotation(forward);
-                frame.transform.localScale = new Vector3(0.13f, 0.012f, 0.012f);
-                frame.GetComponent<Renderer>().sharedMaterial = frameMaterial;
-                foreach (var x in new[] { -0.27f, 0.27f })
-                    PatientDayCluesSetup.Cylinder("Lens", frame.transform, new Vector3(x, 0f, -1.2f), new Vector3(0.38f, 0.1f, 3.6f), lens)
-                        .localRotation = Quaternion.Euler(90f, 0f, 0f);
+                // playtest 2026-12-13: real reading glasses (BedsideProps), standing on their temples; he puts them on
+                var frame = BedsideProps.Glasses("Glasses (hand them over when he asks)", root.transform);
+                frame.transform.position = new Vector3(stand.center.x - stand.extents.x * 0.35f, stand.max.y + 0.024f, stand.center.z);
+                frame.transform.rotation = Quaternion.LookRotation(-forward);
                 var glassesBody = frame.AddComponent<Rigidbody>();
                 glassesBody.isKinematic = true;
                 glassesBody.useGravity = false;
@@ -138,6 +147,8 @@ namespace ProCommVR.Hospital.BedsideActions.Editor
                 glassesHint.SetActive(false);
                 glasses = frame.AddComponent<HandOverItem>();
                 glasses.Configure(hand, glassesHint, null, new Vector3(0f, 0.05f, 0.05f));
+                if (eyes != null)
+                    frame.AddComponent<PatientUsesItem>().Configure(PatientUsesItem.Use.Wear, eyes);
             }
             else
                 Debug.LogWarning($"{LogPrefix}{room.name} has no Furniture/Nightstand: no glasses.");

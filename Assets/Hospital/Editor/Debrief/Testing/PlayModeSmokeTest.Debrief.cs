@@ -761,12 +761,39 @@ namespace ProCommVR.Editor.Testing
             Check(!grab.enabled, "declined: the cup stays locked");
             onTurn.Invoke(actions, new object[] { new AiTurn { offered_action = "give_water", accepts = true } });
             Check(grab.enabled && !button.enabled, "accepted drink: only the cup is unlocked");
+            var animator = npc.GetComponentInChildren<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // batchmode: measure the real pose
             Check(cup.Complete() && cup.transform.parent == cup.PatientHand, "the cup goes into his hand");
             yield return 0.3f;
             Screenshot("bedside-water");
 
-            var animator = npc.GetComponentInChildren<Animator>();
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // batchmode: measure the real pose
+            // playtest 2026-12-13: he drinks (his hand brings the rim to his mouth), then puts the cup on the nightstand
+            var drink = cup.GetComponent<ProCommVR.Hospital.BedsideActions.PatientUsesItem>();
+            var ik = animator.GetComponent<ProCommVR.Hospital.BedsideActions.HandToMouthIK>();
+            var mouth = npc.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Mouth Anchor (cup)");
+            var rim = cup.transform.Find("Rim (to his mouth)");
+            Check(drink != null && ik != null && mouth != null && rim != null, "the cup has the drink behaviour, he has a mouth anchor and hand IK");
+            if (drink != null && mouth != null && rim != null)
+            {
+                yield return 1.8f;
+                var reach = Vector3.Distance(rim.position, mouth.position);
+                Check(drink.IsBusy && ik.Weight > 0.5f && reach < 0.1f, $"he raises the cup to his mouth (rim {reach:0.000} m from his mouth, IK {ik.Weight:0.00})");
+                FaceShot(npc, "bedside-drinking");
+                yield return 6f;
+                Check(drink.HasUsed && !drink.IsBusy && cup.transform.parent != cup.PatientHand && ik.Weight == 0f,
+                    "he drank and put the cup down on the nightstand");
+                FaceShot(npc, "bedside-cup-down");
+            }
+
+            // playtest 2026-12-13: his glasses go from his hand onto his head
+            var glasses = (ProCommVR.Hospital.BedsideActions.HandOverItem)actions.Bindings.First(b => b.Action == "hand_glasses").Target;
+            var wear = glasses.GetComponent<ProCommVR.Hospital.BedsideActions.PatientUsesItem>();
+            var eyes = npc.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Eyes Anchor (glasses)");
+            glasses.Unlock();
+            Check(wear != null && eyes != null && glasses.Complete(), "he takes his glasses");
+            yield return 2f;
+            Check(wear != null && wear.HasUsed && glasses.transform.parent == eyes, "he puts his glasses on (they sit on his head)");
+            FaceShot(npc, "bedside-glasses-on");
             var lying = npc.transform.position;
             onTurn.Invoke(actions, new object[] { new AiTurn { offered_action = "sit_up", accepts = true } });
             Check(button.enabled, "accepted sit up: the button shows");
@@ -791,6 +818,24 @@ namespace ProCommVR.Editor.Testing
             Check(!sitUp.IsSitting && string.IsNullOrEmpty(npc.PoseOverride) && Vector3.Distance(npc.transform.position, lying) < 0.01f,
                 "Try again: he lies down again where he lay");
             Check(!grab.enabled && cup.transform.parent != cup.PatientHand && !button.enabled, "Try again: the cup is back on the cart, all locked");
+            Check(eyes == null || glasses.transform.parent != eyes, "Try again: the glasses are back on the nightstand");
+        }
+
+        /// <summary>A screenshot from beside his face (the main camera moves for one frame and goes back).</summary>
+        private static void FaceShot(AiNpc npc, string name)
+        {
+            var camera = Camera.main;
+            var animator = npc.GetComponentInChildren<Animator>();
+            var head = animator != null ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            if (camera == null || head == null)
+                return;
+            var t = camera.transform;
+            var (position, rotation) = (t.position, t.rotation);
+            var side = Vector3.Cross(Vector3.up, npc.transform.forward).normalized;
+            t.position = head.position + Vector3.up * 0.45f + side * 0.55f;
+            t.LookAt(head.position);
+            Screenshot(name);
+            t.SetPositionAndRotation(position, rotation);
         }
 
         /// <summary>
