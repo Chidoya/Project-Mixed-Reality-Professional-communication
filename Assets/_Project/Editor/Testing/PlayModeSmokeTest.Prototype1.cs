@@ -6,6 +6,7 @@ using ProCommVR.Hospital.AiTalk;
 using ProCommVR.Player;
 using ProCommVR.Pov;
 using ProCommVR.Session;
+using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEngine;
@@ -464,8 +465,10 @@ namespace ProCommVR.Editor.Testing
                 RemovePovDevices();
             }
 
-            // Finish (as holding B): to the doctor, the debrief opens.
+            // Finish (as holding B): the player walks to the doctor, opening her door starts the debrief.
             flow.FinishConversation();
+            foreach (var step in WalkToDoctor(flow, doctorSpot, true))
+                yield return step;
             var doctorWait = EditorApplication.timeSinceStartup + 60f;
             while (flow.Current != PrototypeFlow.Stage.Debrief && EditorApplication.timeSinceStartup < doctorWait)
                 yield return null;
@@ -511,6 +514,9 @@ namespace ProCommVR.Editor.Testing
             {
                 if (flow.IsEndingCardShown && resolvedCard == "")
                     resolvedCard = Object.FindAnyObjectByType<EndingCard>().Title;
+                if (flow.WaitingForPlayerAtDoctor)
+                    foreach (var step in WalkToDoctor(flow, doctorSpot, false))
+                        yield return step;
                 yield return null;
             }
             Check(resolvedCard == "CONVERSATION FINISHED", $"a resolved conversation ends on a black screen with the reason ({resolvedCard})");
@@ -542,11 +548,14 @@ namespace ProCommVR.Editor.Testing
                     var card = Object.FindAnyObjectByType<EndingCard>();
                     Check(card != null && card.Title == "CRITICAL ERROR", $"a critical error shows CRITICAL ERROR on a black screen ({card?.Title})");
                 }
+                if (flow.WaitingForPlayerAtDoctor)
+                    foreach (var step in WalkToDoctor(flow, doctorSpot, false))
+                        yield return step;
                 yield return null;
             }
             Check(cardSeen, "the critical error ends on the black screen before the doctor");
             Check(!flow.IsEndingCardShown && Vector3.Distance(Flat(origin.Camera.transform.position), Flat(doctorSpot.position)) < 0.3f,
-                "after the black screen the player stands at the doctor");
+                "after the black screen the player walked to the doctor");
             debriefWait = EditorApplication.timeSinceStartup + 90f;
             while (debrief.State != AiDebriefPanel.PanelState.Ready && debrief.State != AiDebriefPanel.PanelState.Failed
                    && EditorApplication.timeSinceStartup < debriefWait)
@@ -699,6 +708,37 @@ namespace ProCommVR.Editor.Testing
             var field = typeof(PatientWorldController).GetField("_ambientBase",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             return field != null ? ((Color)field.GetValue(world)).maxColorComponent : 1f;
+        }
+    
+        /// <summary>
+        /// playtest 2026-12-13: after the ending card the player is still in the room and walks to the doctor; opening a door
+        /// of the briefing room starts the debrief. The test opens the door and then puts the player in front of her.
+        /// </summary>
+        private static IEnumerable WalkToDoctor(PrototypeFlow flow, Transform doctorSpot, bool checks)
+        {
+            var until = EditorApplication.timeSinceStartup + 40f;
+            while (!flow.WaitingForPlayerAtDoctor && flow.Current == PrototypeFlow.Stage.ToDoctor && EditorApplication.timeSinceStartup < until)
+                yield return null;
+            var origin = Object.FindAnyObjectByType<XROrigin>();
+            if (checks)
+            {
+                var far = Vector3.Distance(Flat(origin.Camera.transform.position), Flat(doctorSpot.position));
+                Check(flow.WaitingForPlayerAtDoctor && far > 5f, $"after the ending card the player is still in the room ({far:0.0} m from the doctor)");
+                var hint = GameObject.Find("Talk Hint")?.GetComponent<TMP_Text>();
+                Check(hint != null && hint.gameObject.activeInHierarchy && hint.text.Contains("briefing room"),
+                    $"a sign says where to go ({hint?.text})");
+                Check(flow.DoctorDoors.Count == 2, $"both doors of the briefing room start the debrief ({flow.DoctorDoors.Count})");
+                yield return 1f;
+                Check(flow.Current == PrototypeFlow.Stage.ToDoctor, "the debrief waits for the player");
+            }
+            if (flow.DoctorDoors.Count > 0)
+                flow.DoctorDoors[0].Open();
+            until = EditorApplication.timeSinceStartup + 10f;
+            while (flow.Current == PrototypeFlow.Stage.ToDoctor && EditorApplication.timeSinceStartup < until)
+                yield return null;
+            if (checks)
+                Check(flow.Current == PrototypeFlow.Stage.Debrief, $"opening the briefing room door starts the debrief ({flow.Current})");
+            flow.Teleport(doctorSpot); // the player walks in
         }
     }
 }

@@ -125,6 +125,7 @@ namespace ProCommVR.Hospital.Debrief.Editor
             var pager = new GameObject("Pager Cue").AddComponent<PagerCue>();
             pager.transform.SetParent(root, false);
             Set(pager, "_npc", npc);
+            Set(pager, "_flow", flow);
             Set(pager, "_leftHand", leftHand);
             Set(pager, "_pagerClip", script.PagerClip);
             Set(pager, "_footstepsClip", script.FootstepsClip);

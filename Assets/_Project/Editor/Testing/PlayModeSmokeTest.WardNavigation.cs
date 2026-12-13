@@ -188,6 +188,13 @@ namespace ProCommVR.Editor.Testing
             foreach (var step in WaitFor(() => flow.IsEndingCardShown, 10f))
                 yield return step;
             Check(flow.IsEndingCardShown && !minimap.IsVisible, $"on the black screen the minimap is hidden (card {flow.IsEndingCardShown}, GPS {minimap.IsVisible})");
+            // playtest 2026-12-13: then the player walks, and the GPS shows the way to the doctor
+            foreach (var step in WaitFor(() => flow.WaitingForPlayerAtDoctor, 15f))
+                yield return step;
+            yield return 0.5f;
+            Check(flow.WaitingForPlayerAtDoctor && minimap.IsVisible && navigation.TargetId == "doctor",
+                $"walking to the doctor: the GPS shows the way (GPS {minimap.IsVisible}, target {navigation.TargetId})");
+            Screenshot("ward-nav-walk-to-doctor");
         }
 
         /// <summary>A panel's extent in the view: degrees up (bottom, top) and to the side (left, right).</summary>

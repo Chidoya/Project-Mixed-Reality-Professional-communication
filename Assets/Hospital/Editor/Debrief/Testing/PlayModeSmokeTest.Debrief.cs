@@ -981,9 +981,18 @@ namespace ProCommVR.Editor.Testing
                 foreach (var step in WaitFor(() => pager.Pulses >= 3, 3f))
                     yield return step;
                 Check(pager.Pulses == 3, "the pager vibrates 3 times");
-                foreach (var step in WaitFor(() => pager.FootstepsPlayed, 5f))
+                // playtest 2026-12-13: the player walks, so no fake footsteps; the pager stays up until her door opens
+                foreach (var step in WaitFor(() => flow.WaitingForPlayerAtDoctor, 20f))
                     yield return step;
-                Check(pager.FootstepsPlayed, "footsteps during the fade");
+                Check(!pager.FootstepsPlayed && pager.IsShown, "walking: no fake footsteps, the pager stays up");
+                if (flow.DoctorDoors.Count > 0)
+                    flow.DoctorDoors[0].Open();
+                foreach (var step in WaitFor(() => flow.Current == PrototypeFlow.Stage.Debrief, 10f))
+                    yield return step;
+                flow.Teleport((Transform)new SerializedObject(flow).FindProperty("_doctorSpot").objectReferenceValue);
+                foreach (var step in WaitFor(() => !pager.IsShown, 3f))
+                    yield return step;
+                Check(!pager.IsShown, "the pager goes away once the debrief starts");
                 foreach (var step in WaitFor(() => director.Running && director.CurrentStep == DebriefStepKind.ReflectionQuestion && director.ReflectionProps.Count == 4, 120f))
                     yield return step;
                 Check(director.Running && panel.Result != null && !panel.Result.Failed, $"the real debrief goes to the doctor ({panel.Result?.error})");

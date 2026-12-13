@@ -3084,3 +3084,15 @@ screenshots `docs/Screenshots/bedside_*.png`), `RunPrototype1`, EditMode. Niet o
 Getest: Python-tests (`test_playtest_2026_12_13` met deze gevallen, de tweede playtest-sessie opnieuw doorgerekend), `RunDebriefFeedback`
 (goed moment geprezen). Twee gekende fouten in de debrief-smoketests staan los hiervan: de notitietekst sinds roadmap 31, en de GC-check
 (1 KB verschil per frame op 492 KB editorruis).
+
+### 44d. Zelf naar de dokter wandelen (playtest 2026-12-13, tweede ronde)
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Geen teleport meer na het gesprek | `PrototypeFlow._walkToDoctor` (Prototype1: aan), `WalkToDoctor()` | De eindkaart op zwart (met "Dr. Peeters is waiting for you in the briefing room."), daarna sta je weer in kamer 1A |
+| De weg | het bordje in de kamer (`_walkHintText`), de GPS en de kaart (doel "Doctor"), de pieper blijft zichtbaar | `PagerCue._flow`: geen nep-voetstappen, de pieper verdwijnt zodra de debrief begint |
+| Start van de debrief | `PrototypeFlow._doctorDoors` (`Door_Briefing_Hall`, `Door_Briefing_Corridor`, met de knoppen van `WardDoorSetup`) | Een van die deuren gaat open (of je staat binnen 3 m van de dokter): de debrief begint, de dokter begroet je en neemt je mee naar de tafel |
+
+Try again brengt je nog steeds meteen terug naar de patient. Getest: `RunPrototype1` (je blijft in de kamer, het bordje,
+beide deuren, de debrief wacht en start bij de deur), `RunWardNavigation` (GPS naar de dokter tijdens het wandelen),
+`RunWardDoors`, `RunDebriefLive` (pieper zonder voetstappen, begroeting). Niet op de Quest 3 getest.

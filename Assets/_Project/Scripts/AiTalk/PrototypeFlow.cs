@@ -1,12 +1,14 @@
 using System;
 using System.Collections;
 using ProCommVR.Hospital.AiTalk;
+using ProCommVR.Navigation;
 using ProCommVR.Pov;
 using ProCommVR.Scenarios;
 using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
+
 
 namespace ProCommVR.AiTalk
 {
@@ -71,6 +73,18 @@ namespace ProCommVR.AiTalk
         [SerializeField] private string _stoppedTitle = "CONVERSATION ENDED";
         [TextArea, SerializeField] private string _stoppedText = "You ended the conversation. The doctor wants to hear how it went.";
 
+        [Header("Walk to the doctor (playtest 2026-12-13)")]
+        [Tooltip("After the ending card the player stays where he is and walks to the doctor; the debrief starts when one of " +
+                 "the doctor's doors opens (or the player is near the doctor). Off: the black screen moves the player there.")]
+        [SerializeField] private bool _walkToDoctor;
+        [Tooltip("The doors of the doctor's room: opening one starts the debrief.")]
+        [SerializeField] private SwingDoor[] _doctorDoors = Array.Empty<SwingDoor>();
+        [Tooltip("Also starts the debrief when the player's head is this close (meters, horizontal) to the doctor spot.")]
+        [SerializeField, Min(0.5f)] private float _arriveDistance = 3f;
+        [TextArea, SerializeField] private string _walkCardText = "Dr. Peeters is waiting for you in the briefing room.";
+        [TextArea, SerializeField] private string _walkHintText =
+            "Walk to Dr. Peeters in the briefing room: follow the line on the floor and open the door.";
+
         [Header("Shift")]
         [Tooltip("The conversation only starts after the shift has started (AiShift sets Allow Conversation).")]
         [SerializeField] private bool _waitForShiftStart;
@@ -95,6 +109,15 @@ namespace ProCommVR.AiTalk
         private string _endReason;
 
         public Stage Current { get; private set; } = Stage.Briefing;
+
+        /// <summary>The player walks to the doctor after a conversation (no black-screen move).</summary>
+        public bool WalksToDoctor => _walkToDoctor;
+
+        /// <summary>The flow waits for the player to open the doctor's door (walking mode).</summary>
+        public bool WaitingForPlayerAtDoctor { get; private set; }
+
+        /// <summary>The doors that start the debrief (walking mode).</summary>
+        public System.Collections.Generic.IReadOnlyList<SwingDoor> DoctorDoors => _doctorDoors;
 
         /// <summary>False until the shift starts (with Wait For Shift Start): near the patient nothing happens yet.</summary>
         public bool AllowConversation { get; set; } = true;
@@ -217,7 +240,9 @@ namespace ProCommVR.AiTalk
             while (_pov != null && (_pov.Mode == PovMode.Patient || _pov.IsSwitching))
                 yield return null;
 
-            if (_endingCard != null)
+            if (_walkToDoctor)
+                yield return WalkToDoctor();
+            else if (_endingCard != null)
                 yield return BlackScreenToDoctor();
             else
                 yield return Move(_doctorSpot);
@@ -241,27 +266,74 @@ namespace ProCommVR.AiTalk
         {
             if (_fade != null)
                 yield return _fade.FadeTo(1f, _fadeSeconds * 1.5f);
+            ShowEndingCard(out var seconds, "");
+            Teleport(_doctorSpot);
+            yield return new WaitForSeconds(seconds);
+            _endingCard.Hide();
+            if (_fade != null)
+                yield return _fade.FadeTo(0f, _fadeSeconds);
+        }
+
+        /// <summary>
+        /// playtest 2026-12-13: the player walks to the doctor. The ending card on black, then the view comes back where the
+        /// player is; the hint and the ward map's line show the way; one of the doctor's doors opening (or arriving near
+        /// her) starts the debrief.
+        /// </summary>
+        private IEnumerator WalkToDoctor()
+        {
+            if (_endingCard != null)
+            {
+                if (_fade != null)
+                    yield return _fade.FadeTo(1f, _fadeSeconds * 1.5f);
+                ShowEndingCard(out var seconds, _walkCardText);
+                yield return new WaitForSeconds(seconds);
+                _endingCard.Hide();
+                if (_fade != null)
+                    yield return _fade.FadeTo(0f, _fadeSeconds);
+            }
+            WaitingForPlayerAtDoctor = true;
+            if (_talkHint != null)
+            {
+                _talkHint.gameObject.SetActive(true); // the sign in the room; SetStage(Debrief) hides it again
+                _talkHint.text = _walkHintText;
+            }
+            while (!ArrivedAtDoctor())
+                yield return null;
+            WaitingForPlayerAtDoctor = false;
+            Debug.Log("[ProCommVR] Prototype1: the player opened the doctor's door, the debrief starts.", this);
+        }
+
+        private bool ArrivedAtDoctor()
+        {
+            foreach (var door in _doctorDoors)
+                if (door != null && door.State != SwingDoor.DoorState.Closed)
+                    return true;
+            if (_doctorSpot == null || _origin == null || _origin.Camera == null)
+                return _doctorDoors.Length == 0;
+            var d = _origin.Camera.transform.position - _doctorSpot.position;
+            d.y = 0f;
+            return d.magnitude < _arriveDistance;
+        }
+
+        private void ShowEndingCard(out float seconds, string extra)
+        {
+            string With(string text) => string.IsNullOrEmpty(extra) ? text : string.IsNullOrEmpty(text) ? extra : $"{text}\n\n{extra}";
             var critical = _patient != null && _patient.LastTurn != null ? _patient.LastTurn.critical : null;
-            var seconds = _cardSeconds;
+            seconds = _cardSeconds;
             if (_endReason == "critical_error")
                 _endingCard.Show(_criticalTitle, new Color(0.95f, 0.3f, 0.25f),
                     critical != null && critical.Present ? critical.title : "",
-                    critical != null && critical.Present ? critical.feedback : "");
+                    With(critical != null && critical.Present ? critical.feedback : ""));
             else if (_endReason == "escalated")
-                _endingCard.Show(_escalatedTitle, new Color(1f, 0.55f, 0.1f), "", _escalatedText);
+                _endingCard.Show(_escalatedTitle, new Color(1f, 0.55f, 0.1f), "", With(_escalatedText));
             else
             {
                 seconds = _shortCardSeconds;
                 var resolved = _endReason == "resolved";
                 _endingCard.Show(resolved ? _resolvedTitle : _stoppedTitle,
                     resolved ? new Color(0.45f, 0.85f, 0.55f) : new Color(0.85f, 0.85f, 0.9f), "",
-                    resolved ? _resolvedText : _stoppedText);
+                    With(resolved ? _resolvedText : _stoppedText));
             }
-            Teleport(_doctorSpot);
-            yield return new WaitForSeconds(seconds);
-            _endingCard.Hide();
-            if (_fade != null)
-                yield return _fade.FadeTo(0f, _fadeSeconds);
         }
 
         /// <summary>The ending card is shown (for tests).</summary>

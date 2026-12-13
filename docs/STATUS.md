@@ -167,4 +167,5 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
 - 2026-12-13: Liam, `feature/liam/roadmap-run` (lokaal), tweede playtest-ronde: de Case-pagina is de Goal-pagina na de SBAR;
   aan het bed drinkt hij echt (hand-IK naar zijn mond), zet hij zijn bril op en herkent de server "help you upright" en een ja op
   zijn eigen vraag; een mooier glas en een karaf; de debrief noemt geen namen die nooit vielen, haalt geen zin aan die hij niet
-  verstond, en prijst een goed moment zonder "You could have said". Niet op de Quest 3 getest.
+  verstond, en prijst een goed moment zonder "You could have said"; na het gesprek wandel je zelf naar de dokter en
+  begint de debrief als je de deur van de briefingruimte opent. Niet op de Quest 3 getest.

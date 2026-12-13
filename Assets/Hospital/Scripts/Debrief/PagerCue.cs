@@ -28,6 +28,9 @@ namespace ProCommVR.Hospital.Debrief
         [SerializeField, Range(0f, 1f)] private float _footstepsVolume = 0.45f;
         [SerializeField, Min(0.5f)] private float _showSeconds = 4.5f;
         [SerializeField] private Material _material;
+        [Tooltip("playtest 2026-12-13: when this flow walks to the doctor, no footsteps and the pager stays up until the " +
+                 "player opens the doctor's door.")]
+        [SerializeField] private ProCommVR.AiTalk.PrototypeFlow _flow;
 
         private GameObject _pager;
         private TextMeshPro _label;
@@ -98,6 +101,16 @@ namespace ProCommVR.Hospital.Debrief
                 yield return new WaitForSeconds(0.22f);
             }
             var waited = 0.66f;
+            if (_flow != null && _flow.WalksToDoctor)
+            {
+                // the player walks: the pager stays up as the reminder where to go, no fake footsteps
+                yield return new WaitForSeconds(1f);
+                while (_flow.Current == ProCommVR.AiTalk.PrototypeFlow.Stage.ToDoctor)
+                    yield return null;
+                if (_pager != null)
+                    _pager.SetActive(false);
+                yield break;
+            }
             if (_footstepsDelay > waited)
                 yield return new WaitForSeconds(_footstepsDelay - waited);
             if (_footstepsClip != null)

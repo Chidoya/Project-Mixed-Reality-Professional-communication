@@ -285,6 +285,16 @@ namespace ProCommVR.Editor
             Set(endingCard, "_textMaterial", AssetDatabase.LoadAssetAtPath<Material>(EmotionHudSetup.TextMaterialPath));
             serializedFlow.FindProperty("_endingCard").objectReferenceValue = endingCard;
             serializedFlow.FindProperty("_waitForShiftStart").boolValue = true; // nothing runs before the shift starts
+            // playtest 2026-12-13: after the talk the player walks to the doctor; opening a door of her room starts the debrief
+            serializedFlow.FindProperty("_walkToDoctor").boolValue = true;
+            var doctorDoors = doors.Where(d => d.name.StartsWith("Door_Briefing")).Select(d => d.GetComponent<SwingDoor>())
+                .Where(d => d != null).ToArray();
+            if (doctorDoors.Length == 0)
+                Debug.LogWarning($"{LogPrefix}no working door of the briefing room: the debrief starts when the player is near the doctor.");
+            var doorsProperty = serializedFlow.FindProperty("_doctorDoors");
+            doorsProperty.arraySize = doctorDoors.Length;
+            for (var i = 0; i < doctorDoors.Length; i++)
+                doorsProperty.GetArrayElementAtIndex(i).objectReferenceValue = doctorDoors[i];
             serializedFlow.ApplyModifiedPropertiesWithoutUndo();
             // Whose turn it is, at the top of the view during the conversation (nurse and patient view).
             var talkStatus = TalkStatusHudSetup.AddToScene(prototype, flow, npc, voice, origin.Camera);
