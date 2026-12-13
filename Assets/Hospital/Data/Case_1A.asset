@@ -17,9 +17,9 @@ MonoBehaviour:
   _patientName: Mr. X
   _age: 51
   _room: 1A
-  _situation: Mr. X has an infection around his right knee replacement that needs
-    intravenous antibiotics for a few more days. Today is his granddaughter's birthday, and he refuses physical
-    therapy and mobilization.
+  _situation: Mr. X came in for a new right knee. The operation went well, but the
+    skin around the knee is infected, so he needs antibiotics through a drip for a few
+    more days. He wants to go home and is not himself today.
   _watchOut: Acknowledge his disappointment without making promises about his discharge.
   _patientPrefab: {fileID: 6337038501055911691, guid: e5176871290f3c54daf563c0c59a5c00, type: 3}
   _startPose: 0

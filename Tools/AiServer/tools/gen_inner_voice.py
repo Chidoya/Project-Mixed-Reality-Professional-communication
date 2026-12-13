@@ -72,6 +72,7 @@ def seconds(path: Path) -> float:
 def main() -> None:
     only = sys.argv[1:]
     voice = PiperVoice.load(str(VOICE))
+    voice.config.espeak_voice = "en-us"  # the model ships with "en" (British phonemes); see speech.fix_espeak_voice
     for name, text in clips():
         if only and not any(f in name for f in only):
             continue

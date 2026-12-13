@@ -522,12 +522,17 @@ namespace ProCommVR.Hospital.Briefing
             var has = !string.IsNullOrEmpty(text);
             SetHint(_leftHint, has && hand == BriefingScript.Hand.Left ? text : null);
             SetHint(_rightHint, has && hand == BriefingScript.Hand.Right ? text : null);
+            // playtest 2026-12-13: the hint above the controller is enough; the same text in the panel in front of the
+            // player ended up in the table. The panel only shows a hint that has no controller to show it.
+            var onController = (hand == BriefingScript.Hand.Left && _leftHint != null)
+                               || (hand == BriefingScript.Hand.Right && _rightHint != null);
+            var below = has && !onController;
             if (_hintBelow != null)
             {
-                _hintBelow.text = has ? $"<b>{text}</b>" : "";
-                _hintBelow.gameObject.SetActive(has);
+                _hintBelow.text = below ? $"<b>{text}</b>" : "";
+                _hintBelow.gameObject.SetActive(below);
             }
-            if (has && (_subtitle == null || !_subtitle.gameObject.activeSelf))
+            if (below && (_subtitle == null || !_subtitle.gameObject.activeSelf))
                 PlacePanel();
             UpdatePanel();
         }

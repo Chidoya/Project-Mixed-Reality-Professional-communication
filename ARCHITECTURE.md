@@ -3035,3 +3035,25 @@ kijken (bijvoorbeeld een duwtje pas na drie stille antwoorden). De actor deed er
 
 `RunPrototype1` en de nabespreking met de live server draait Jalil zelf. Niet getest op de Quest 3 (de AI-server draait
 op de laptop, spelen via Quest Link).
+
+## 44. Fixes na de playtest van 2026-12-13 (Liam)
+
+Playtest (sessie `e8cd933fc9a3`, boze dag met de hond Max): hij bleef 23 beurten in `B1_withdrawn`, het vertrouwen
+bleef op 37, Max kwam nooit ter sprake en de grafiek in de nabespreking was een rechte lijn.
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Tweede uitweg uit een fase | `Engine._advance_phase`, `_phase_condition`; `phases[].or_condition` | B1 opent ook na drie verschillende luisterlabels (`labels_ever_count`), niet enkel na een benoemde emotie |
+| Zorg vrij door ernaar te vragen | `Engine._unlock_worry_when_asked`; `days.worries.*.ask_words`, `days.worry_ask_trust_min` (30) | Een vraagwoord van de zorg in de zin + vertrouwen 30 opent de zorg; de acteur krijgt de opdracht ze te vertellen |
+| Hulp bij de zorg nooit te vroeg | `Engine._apply_labels` | Zodra de zorg ontdekt is, telt `helped_with_worry` ook in B1; de "te vroeg"-notitie voor de acteur heeft geen meta-woorden meer |
+| Minder tweede acteur-aanroepen | `Engine._drop_repeated_sentences` | Herhaalt enkel een deel van het antwoord, dan valt die zin weg in plaats van het model opnieuw te vragen |
+| Opwarmen met een echte beurt | `Engine.warm_up` | Eén wegwerpbeurt met de echte prompts, nooit bewaard |
+| Amerikaanse uitspraak | `speech.fix_espeak_voice`, `tools/gen_inner_voice.py` | en_US-stemmen met espeak `en` (norman, kristin) krijgen `en-us`; innerlijke stem opnieuw gemaakt |
+| Goed gesprek op het klembord | `good_talk` in de scenario-JSON, `meta.good_talk`, `ScenarioBriefing.GuideText` | Zes stappen bovenaan de Guide-pagina, stap 2: de emotie benoemen |
+| Deurkaartje en infobord | `Case_1A.asset`, `Prototype1SceneBuilder.RefreshDoorCard` | Geen vaste zorg (verjaardag) meer; het kaartje van 1A volgt de case |
+| Briefinghint | `BriefingDirector.ShowHint` | Enkel boven de controller, niet meer in het paneel (dat in de tafel stond) |
+
+Tests: `tests/test_playtest_2026_12_13.py` speelt de zinnen en labels van de playtest opnieuw af (fixture
+`tests/fixtures/playtest_2026-12-13_dog_angry.json`): Max vrij in beurt 8, B2 in beurt 14, opgelost in beurt 16.
+Live met Ollama zonder Quest Link 2 à 3 s per beurt (in de playtest met Quest Link en Unity 19 s: de GPU van 8 GB wordt
+gedeeld). Teksten door Claude geschreven, na te lezen door de inhoudsexpert. Niet getest op de Quest 3.

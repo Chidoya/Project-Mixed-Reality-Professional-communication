@@ -249,7 +249,8 @@ class Scenario:
             notes.append(worry["observation"])
         if worry.get("fact"):
             data["facts"].append({"text": worry["fact"], "tier": worry.get("tier", "worry"), "worry": True,
-                                  "told_if_any": worry.get("told_if_any", [])})
+                                  "told_if_any": worry.get("told_if_any", []),
+                                  "ask_words": worry.get("ask_words", [])})
         help_label = days.get("worry_label", "helped_with_worry")
         if help_label in labels and worry.get("help"):
             labels[help_label]["description"] = (
@@ -797,6 +798,9 @@ class Engine:
             "chart": {"title": chart.get("title", ""), "text": "\n".join(chart_lines)},
             "guide": [{"when": g.get("when", ""), "title": g.get("title", ""), "text": g.get("text", "")}
                       for g in sc.data.get("guide", [])],
+            # playtest 2026-12-13: the steps of a good talk, on top of the Guide page
+            "good_talk": {"title": (sc.data.get("good_talk") or {}).get("title", ""),
+                          "text": "\n".join((sc.data.get("good_talk") or {}).get("lines", []))},
         }
 
     @staticmethod
@@ -953,6 +957,7 @@ class Engine:
 
         # 3. state update (pure Python)
         t = time.perf_counter()
+        self._unlock_worry_when_asked(session, text, result["notes"])
         effective, early = self._apply_labels(session, cls["labels"], result["notes"])
         if early:
             result["too_early"] = early
@@ -1269,6 +1274,10 @@ class Engine:
         sc, rules = session.scenario, session.scenario.rules
         too_early_map = rules.get("too_early", {})
         early = [l for l in labels if session.phase in too_early_map.get(l, [])]
+        help_label = (sc.data.get("days") or {}).get("worry_label", "helped_with_worry")
+        if help_label in early and session.worry_discovered is not None:  # playtest 2026-12-13
+            early.remove(help_label)
+            notes.append(f"{help_label} in {session.phase}: not too early, the worry is out in the open")
         # patient-accepts-reason: the first honest explanation of why he stays lands even when it is too early,
         # with a part of its effect (rules.understood.too_early_factor)
         understood = rules.get("understood") or {}
@@ -1283,9 +1292,8 @@ class Engine:
         for name in early:
             notes.append(f"{name} too early in {session.phase}: no effect")
             session.actor_notes.append(
-                f"The nurse jumps to {sc.labels[name].get('description', name).rstrip('.').lower()} before you feel "
-                "heard. It does not help yet: say so briefly in your own words (for example that the nurse is not "
-                "listening yet), without being rude.")
+                "The nurse offers something before you feel heard, so it does not help yet. Do not comment on what the "
+                "nurse does or says; answer from how you feel right now, in your own words.")
         session.labels_ever.update(labels)
         factors = rules.get("repeat_factors") or []
         factor: dict[str, float] = {}
@@ -1344,17 +1352,13 @@ class Engine:
         if phase.get("terminal") or not cond:
             return
         vary = session.variation.get(phase["id"], {})  # less-scripted-patient: offsets drawn at the start
-        ok = True
-        if "tension_lt" in cond or "anger_lt" in cond:
-            ok &= session.anger < _tension(cond, "tension_lt", "anger_lt") + vary.get("tension", 0)
-        if "trust_gte" in cond:
-            ok &= session.trust >= cond["trust_gte"] + vary.get("trust", 0)
-        if "labels_ever_all" in cond:
-            ok &= all(l in session.labels_ever for l in cond["labels_ever_all"])
-        if "labels_ever_any" in cond:
-            ok &= any(l in session.labels_ever for l in cond["labels_ever_any"])
-        if "labels_this_turn_any" in cond:
-            ok &= any(l in labels for l in cond["labels_this_turn_any"])
+        ok = self._phase_condition(session, cond, labels, vary)
+        # playtest 2026-12-13: an optional second way out of the phase ("or_condition"), e.g. listening well for a
+        # few turns when the student never names his emotion; without it he stayed withdrawn for the whole talk.
+        alt = phase.get("or_condition")
+        if not ok and alt and self._phase_condition(session, alt, labels, vary):
+            ok = True
+            notes.append(f"phase {session.phase}: or_condition met")
         # Optional "min_turns" of the phase (default 0): the student stays at least this many turns in it.
         min_turns = int(phase.get("min_turns", 0)) + vary.get("turns", 0)
         if ok and session.phase_turns < min_turns:
@@ -1367,6 +1371,24 @@ class Engine:
             new_phase = session.scenario.phase(session.phase)
             if new_phase.get("terminal"):
                 session.ended = new_phase.get("end_reason", "resolved")
+
+    @staticmethod
+    def _phase_condition(session: Session, cond: dict, labels: list[str], vary: dict) -> bool:
+        ok = True
+        if "tension_lt" in cond or "anger_lt" in cond:
+            ok &= session.anger < _tension(cond, "tension_lt", "anger_lt") + vary.get("tension", 0)
+        if "trust_gte" in cond:
+            ok &= session.trust >= cond["trust_gte"] + vary.get("trust", 0)
+        if "labels_ever_all" in cond:
+            ok &= all(l in session.labels_ever for l in cond["labels_ever_all"])
+        if "labels_ever_any" in cond:
+            ok &= any(l in session.labels_ever for l in cond["labels_ever_any"])
+        if "labels_ever_count" in cond:  # {"labels": [...], "min": n}: at least n different ones of these, ever
+            count = cond["labels_ever_count"]
+            ok &= sum(1 for l in count["labels"] if l in session.labels_ever) >= int(count["min"])
+        if "labels_this_turn_any" in cond:
+            ok &= any(l in labels for l in cond["labels_this_turn_any"])
+        return ok
 
     @staticmethod
     def _lost_trust(session: Session) -> bool:
@@ -1471,6 +1493,29 @@ class Engine:
             notes.append(f"mood shift {shift['id']}: {old} -> {session.mood_now}")
             return record
         return None
+
+    def _unlock_worry_when_asked(self, session: Session, text: str, notes: list[str]) -> None:
+        """playtest 2026-12-13: when the student asks about what he hinted at (or what the night notes say), with one
+        of the worry's ask_words in this sentence, and he trusts the nurse a little (days.worry_ask_trust_min), he tells
+        it. Before, the worry only opened at trust 45, and he denied what the handover had said about his house."""
+        if session.worry_discovered is not None:
+            return
+        worry = next((f for f in session.scenario.data["facts"] if f.get("worry")), None)
+        if not worry or not worry.get("ask_words") or worry["text"] in session.unlocked_facts:
+            return
+        word = next((w for w in worry["ask_words"] if _has_word(text, w)), None)
+        least = int((session.scenario.data.get("days") or {}).get("worry_ask_trust_min", 30))
+        if word is None:
+            return
+        if session.trust < least:
+            notes.append(f"asked about the worry ('{word}'), but trust {session.trust} < {least}")
+            return
+        session.unlocked_facts.append(worry["text"])
+        session.worry_discovered = len(session.turns) + 1
+        notes.append(f"worry unlocked: the student asked about it ('{word}')")
+        session.actor_notes.append(
+            "The nurse asks about what is on your mind at home. Now tell it, in your own words and in one or two short "
+            f"sentences: {worry['text']}.")
 
     def _unlock_facts(self, session: Session) -> None:
         sc = session.scenario
@@ -1622,6 +1667,13 @@ class Engine:
             return None
         self._repair_x(out, notes)
         problem = self._content_problem(session, out.reply, own_lines, last_student)
+        if problem.startswith("repeats your earlier line"):
+            # playtest 2026-12-13 (8 of 21 turns asked twice, 5-10 s each): when only some sentences repeat, drop them
+            # and keep the new part instead of asking the model again
+            kept = self._drop_repeated_sentences(out.reply, own_lines)
+            if kept and not self._content_problem(session, kept, own_lines, last_student):
+                notes.append(f"dropped the repeated sentence ({problem}), kept {kept!r}")
+                out.reply, problem = kept, ""
         if problem:
             notes.append(f"actor reply rejected ({problem}), asking once more")
             retry_messages = messages + [
@@ -1674,6 +1726,18 @@ class Engine:
         if fixed != out.reply:
             notes.append(f"vocative X removed from the reply ({out.reply!r})")
             out.reply = fixed
+
+    @staticmethod
+    def _drop_repeated_sentences(reply: str, own_lines: list[str]) -> str:
+        """The reply without its sentences that repeat an earlier line of his; '' when nothing real (4+ words) is left."""
+        parts = [x.strip() for x in SENTENCE_END.split(reply.strip()) if x.strip()]
+        earlier = list(own_lines)
+        for line in own_lines:
+            earlier += [x for x in SENTENCE_END.split(line.strip()) if x.strip()]
+        kept = [x for x in parts if not any(_similarity(x, line) > REPEAT_THRESHOLD for line in earlier)]
+        if len(kept) == len(parts) or not any(len(x.split()) >= 4 for x in kept):
+            return ""
+        return " ".join(kept)
 
     def _content_problem(self, session: Session, reply: str, own_lines: list[str], last_student: str) -> str:
         """'' if the reply is fine; otherwise why not (a repeated line, or a time/number not in the facts)."""
@@ -1919,4 +1983,18 @@ class Engine:
             except LlmOutputError:
                 pass  # output does not matter here
             lines.append(f"warm-up {role} done in {int((time.perf_counter() - t) * 1000)} ms")
+        # playtest 2026-12-13: the first real turn still took 35 s (a short "Hello." does not load the model with a
+        # prompt of real size). One throwaway turn with the real classifier and actor prompts; it is never saved.
+        for path in sorted(self.scenario_folder.glob("*.json")):
+            if not self.scenario(path.stem).data.get("days"):
+                continue
+            t = time.perf_counter()
+            try:
+                session, _ = self.start_session(path.stem)
+                self.run_turn(session, "Hello, I'm one of the nurses. How are you today?")
+            except Exception as exc:  # noqa: BLE001 - a failed warm-up must never stop the server
+                lines.append(f"warm-up turn {path.stem} failed: {exc}")
+                continue
+            lines.append(f"warm-up turn {path.stem} done in {int((time.perf_counter() - t) * 1000)} ms")
+            break
         return lines

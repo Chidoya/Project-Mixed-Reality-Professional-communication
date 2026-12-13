@@ -165,6 +165,18 @@
       }
     ]
   },
+  "good_talk": {
+    "note": "playtest 2026-12-13: on the Guide page of the clipboard, above the signs, so the student knows what a good talk looks like (naming his emotion opens him up). Written by Claude, to be reviewed by the content expert.",
+    "title": "A good talk with him",
+    "lines": [
+      "1. Say who you are.",
+      "2. Name the feeling you see: \"You seem frustrated.\" This is what opens him up.",
+      "3. Ask open questions and listen: what is on his mind?",
+      "4. Ask about what he hints at, or what the night notes say.",
+      "5. Explain why he stays. Only the doctor decides about going home.",
+      "6. Offer one small, concrete help."
+    ]
+  },
   "guide": [
     {
       "when": "sad_low_trust",
@@ -240,6 +252,22 @@
           "named_emotion",
           "named_emotion_partial"
         ]
+      },
+      "or_condition_note": "playtest 2026-12-13: naming his emotion is the fastest way out; listening well (three of these, ever) also opens him up, so the talk cannot stay stuck in B1.",
+      "or_condition": {
+        "tension_lt": 66,
+        "trust_gte": 33,
+        "labels_ever_count": {
+          "labels": [
+            "asked_open_question",
+            "summarized",
+            "explained_why_staying",
+            "reassured",
+            "apologized_sincerely",
+            "deferred_to_doctor"
+          ],
+          "min": 3
+        }
       }
     },
     {
@@ -1564,6 +1592,8 @@
   "days": {
     "night_notes_title": "<b>Night shift notes:</b>",
     "worry_label": "helped_with_worry",
+    "worry_ask_note": "playtest 2026-12-13: asking about what he hinted at (one of the worry's ask_words in the sentence) opens the worry from this trust on, so he never denies what the handover said.",
+    "worry_ask_trust_min": 30,
     "moods": {
       "sad": {
         "weight": 1,
@@ -2409,6 +2439,15 @@
           "promised",
           "doesn't care"
         ],
+        "ask_words": [
+          "birthday",
+          "the date",
+          "granddaughter",
+          "Emma",
+          "party",
+          "your phone",
+          "about today"
+        ],
         "help": "a way to be part of Emma's birthday or to show her he cares (a video call, a photo, a message, a recorded wish)",
         "help_example": "Shall we set up a video call so you can see Emma blow out her candles?",
         "known_names": [
@@ -2503,6 +2542,16 @@
           "Max",
           "dog"
         ],
+        "ask_words": [
+          "Max",
+          "dog",
+          "pet",
+          "your house",
+          "by your house",
+          "your home",
+          "been by",
+          "at your house"
+        ],
         "help": "arranging someone to look after his dog Max (calling a neighbour, family or a pet service)",
         "help_example": "Shall I call your neighbour so someone feeds Max today?",
         "known_names": [
@@ -2582,6 +2631,14 @@
           "wife",
           "dementia"
         ],
+        "ask_words": [
+          "Anna",
+          "wife",
+          "call home",
+          "someone at home",
+          "who is at home",
+          "at your home"
+        ],
         "help": "arranging that someone checks on his wife Anna at home (family, a neighbour, home care or the hospital's social worker)",
         "help_example": "I can ask our social worker to arrange home care for Anna today.",
         "known_names": [
@@ -2658,6 +2715,15 @@
           "lose the leg",
           "amputate",
           "amputation"
+        ],
+        "ask_words": [
+          "brother",
+          "lose your leg",
+          "lose the leg",
+          "lose my leg",
+          "amputate",
+          "amputation",
+          "how bad"
         ],
         "help": "taking his fear of losing the leg seriously and offering honest information from the doctor (asking the doctor to explain tonight how the leg is doing)",
         "help_example": "I'll ask the doctor to explain to you tonight exactly how your leg is doing.",

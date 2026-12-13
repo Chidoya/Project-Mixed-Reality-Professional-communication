@@ -158,3 +158,9 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   - Nog niet getest: `RunPrototype1` en de nabespreking in Unity met de live server (doet Jalil), de Quest 3. Liam's check
     in `test_engine_rules.py` aangepast (rechtop helpen zitten telt nu als kleine stap). Alle nieuwe teksten door Claude
     geschreven, na te lezen door de inhoudsexpert of een docent verpleegkunde. Liam nog op de hoogte brengen.
+- 2026-12-13: Liam, `feature/liam/roadmap-run` (worktree `Project_openspec`, lokaal): `origin/jalil` (roadmap 30 en 31)
+  gemerged, SBAR op één pagina gecommit, daarna fixes na de playtest (`ARCHITECTURE.md` sectie 44): hij raakt niet meer
+  vast in B1, de zorg komt vrij als de student ernaar vraagt, `en-us`-uitspraak, "A good talk" op het klembord, neutraal
+  deurkaartje en infobord, briefinghint enkel boven de controller. Getest: Python-tests, live met Ollama, compile-check,
+  EditMode 64/67 (3 U-afdelingstests vallen zonder GPU uit), `RunShiftBriefing` geslaagd, `RunPrototype1` 116 ok en 1
+  bekende fout (minstens 10 beurten). Niet op de Quest 3 getest.

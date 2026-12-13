@@ -140,6 +140,13 @@ class SpeechToText:
         return text, round(logprob, 3)
 
 
+def fix_espeak_voice(voice: Any, name: str) -> None:
+    """Some American Piper voices (norman, kristin) ship with espeak voice "en" (British phonemes: "Max" as m-a-k-s,
+    "dog" as d-o-g with a British o). Use "en-us" for every en_US voice, so names and words sound American."""
+    if name.startswith("en_US") and getattr(voice.config, "espeak_voice", "") in ("en", "en-gb"):
+        voice.config.espeak_voice = "en-us"
+
+
 class TextToSpeech:
     """Piper voices, one per character. The default voice comes from config.json; a scenario can name its own
     ("voice": {"piper": ..., "length_scale_by_band": {...}}). Missing voices are downloaded once."""
@@ -165,6 +172,7 @@ class TextToSpeech:
             log.info("Downloading Piper voice %s ...", name)
             download_voice(name, self.voices_dir)
         voice = PiperVoice.load(model_path)
+        fix_espeak_voice(voice, name)
         self._voices[name] = voice
         log.info("Text to speech ready: Piper %s (%d Hz)", name, voice.config.sample_rate)
         return voice

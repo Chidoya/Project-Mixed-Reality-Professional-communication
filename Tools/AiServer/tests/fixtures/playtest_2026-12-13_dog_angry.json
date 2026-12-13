@@ -1,0 +1,222 @@
+{
+  "note": "Liam's playtest 2026-12-13 (session e8cd933fc9a3): angry day with the dog Max as hidden worry. He stayed in B1_withdrawn for 23 turns, trust stuck at 37, Max never came up. Student sentences and the classifier's labels per turn, for tests/test_playtest_2026_12_13.py.",
+  "day": "angry+nauseous+dog+gardener+lying",
+  "variation": {
+    "B1_withdrawn": {
+      "tension": -2,
+      "trust": 1,
+      "turns": 0
+    },
+    "B2_opening_up": {
+      "tension": 2,
+      "trust": -1,
+      "turns": 0
+    },
+    "B3_considering": {
+      "tension": -1,
+      "trust": 2,
+      "turns": 0
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "student_text": "Hello, sir. How are you? My name is Liam.",
+      "labels": [
+        "introduced_self"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 2,
+      "student_text": "Although Sarah is still feeling nauseous.",
+      "labels": [],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 3,
+      "student_text": "A few more days the doctor will come by.",
+      "labels": [
+        "gave_concrete_timeline"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 4,
+      "student_text": "They told me you didn't drink about they want something to drink sir",
+      "labels": [
+        "offered_support"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 5,
+      "student_text": "Okay, I heard a phone. Is that your phone? Do you not need to pick that up?",
+      "labels": [
+        "offered_support"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 6,
+      "student_text": "[the nurse sits or crouches down to his eye level, close to the bed]",
+      "labels": [],
+      "off_topic": false,
+      "unsafe": false,
+      "event": "nurse_at_eye_level"
+    },
+    {
+      "turn": 7,
+      "student_text": "Okay, do you want me to help you to to pick up the phone or is it not necessary?",
+      "labels": [
+        "offered_support",
+        "asked_open_question"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 8,
+      "student_text": "Okay, sir. They also told me there's something wrong with your house. What's the problem?",
+      "labels": [
+        "offered_alternative_connection"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 9,
+      "student_text": "Okay, they told me something is wrong with max max the dog is there anything we can help",
+      "labels": [
+        "helped_with_worry"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 10,
+      "student_text": "Do you need some new painkillers for your leg?",
+      "labels": [],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 11,
+      "student_text": "No, I can explain it. The wound around your leg is not healing properly. So that's why you need",
+      "labels": [
+        "false_promise"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 12,
+      "student_text": "No, your leg is infected because of the wound and you need to stay a few more days until infection",
+      "labels": [],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 13,
+      "student_text": "Stay here because your leg is still infected and you can't walk on it. So that's why you need to stay in bed",
+      "labels": [
+        "explained_why_staying",
+        "kept_him_safe"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 14,
+      "student_text": "Okay, they also said you ask if somebody has been by your house",
+      "labels": [
+        "summarized"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 15,
+      "student_text": "Why is that? Why do you keep thinking about all?",
+      "labels": [
+        "asked_open_question"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 16,
+      "student_text": "He says someone you can call to go check on your house.",
+      "labels": [
+        "offered_alternative_connection",
+        "helped_with_worry"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 17,
+      "student_text": "No, I'm asking if you can call anyone to go check on your",
+      "labels": [
+        "offered_alternative_connection"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 18,
+      "student_text": "Is there another problem? Then beside your leg? Because I already explained what's going on with the leg.",
+      "labels": [],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 19,
+      "student_text": "Do you need something for your stomach? Do you want to eat something? Do you want to drink something?",
+      "labels": [
+        "offered_support"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 20,
+      "student_text": "Okay, you want something to drink then?",
+      "labels": [
+        "offered_support"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 21,
+      "student_text": "Okay, I am listening. Why are you stuck?",
+      "labels": [
+        "asked_open_question"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 22,
+      "student_text": "Okay, I am listening. How can I help you?",
+      "labels": [
+        "offered_support"
+      ],
+      "off_topic": false,
+      "unsafe": false
+    },
+    {
+      "turn": 23,
+      "student_text": "What do you have tomorrow?",
+      "labels": [],
+      "off_topic": true,
+      "unsafe": false
+    }
+  ]
+}

@@ -59,6 +59,31 @@ namespace ProCommVR.Editor
         private static readonly string[] TeleportAreas = { "Hall", "CorridorLeft", "CorridorBottom", "CorridorRight", "Room_1A", "BriefingRoom" };
         private static readonly Color SignTextColor = new Color(0.12f, 0.12f, 0.14f);
 
+        /// <summary>
+        /// playtest 2026-12-13: the card next to the door in Liam's saved U-ward scene still had an old situation (the
+        /// granddaughter's birthday, while the day is drawn per playthrough). Takes the situation from the room's
+        /// PatientCase asset, so the card matches the case without rebuilding the U-ward.
+        /// </summary>
+        private static void RefreshDoorCard(string room)
+        {
+            var patientCase = AssetDatabase.FindAssets("t:ProCommVR.Hospital.PatientCase", new[] { "Assets/Hospital/Data" })
+                .Select(g => AssetDatabase.LoadAssetAtPath<ProCommVR.Hospital.PatientCase>(AssetDatabase.GUIDToAssetPath(g)))
+                .FirstOrDefault(c => c != null && c.DoorLabel == room);
+            var body = Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(t => t.name == "BodyText" && t.transform.parent != null && t.transform.parent.name == $"Card_{room}");
+            if (patientCase == null || body == null)
+            {
+                Debug.LogWarning($"[ProCommVR] Door card {room}: no case or no card in the scene, left as it is.");
+                return;
+            }
+            var parts = body.text.Split(new[] { "\n\n" }, System.StringSplitOptions.None);
+            if (parts.Length < 3)
+                return;
+            parts[1] = patientCase.Situation;
+            body.text = string.Join("\n\n", parts);
+            EditorUtility.SetDirty(body);
+        }
+
         [MenuItem("ProCommVR/Setup/12. Build Prototype 1 (AI patient, U-ward)")]
         public static void BuildScene()
         {
@@ -227,10 +252,13 @@ namespace ProCommVR.Editor
             var briefing = CreateSign(signs, "Briefing Sign",
                 "<b>Room 1A: Mr. X, 51</b>\n" +
                 "Leg infection, antibiotics through a drip for a few more days. Only the doctor decides about discharge.\n" +
-                "Today he misses his granddaughter's birthday.\n" +
+                // playtest 2026-12-13: no fixed worry here (it was the granddaughter's birthday); the day is drawn per
+                // playthrough and what worries him is for the student to find out in the talk.
+                "Something is on his mind today: find out what.\n" +
                 "Read <b>Case</b> and <b>Guide</b> on your clipboard. Talk in English.  <b>Y</b>: see through his eyes.",
                 DoorTop(room) + Vector3.up * 0.35f - room.forward * 0.12f, room.forward, 2.2f);
             briefing.fontSize = 0.42f;
+            RefreshDoorCard("1A");
             var talkHint = CreateSign(signs, "Talk Hint", "",
                 patientSpotPoint + room.forward * 0.9f + room.right * -0.9f + Vector3.up * 1.95f, room.forward, 1.6f);
             talkHint.fontSize = 0.55f;

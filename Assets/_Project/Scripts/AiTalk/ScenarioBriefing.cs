@@ -38,7 +38,12 @@ namespace ProCommVR.AiTalk
             {
                 if (GuideCount == 0)
                     return IsLoaded ? "" : _loadingText;
-                var text = new StringBuilder(_guideIntro).Append("\n\n");
+                var text = new StringBuilder();
+                // playtest 2026-12-13: what a good talk looks like comes first (naming his emotion opens him up)
+                var talk = Meta.good_talk;
+                if (talk != null && !string.IsNullOrEmpty(talk.text))
+                    text.Append($"<b>{talk.title}</b>\n{talk.text}\n\n");
+                text.Append(_guideIntro).Append("\n\n");
                 foreach (var hint in Meta.guide)
                     text.Append($"<b>{hint.title}</b>\n{hint.text}\n\n");
                 return text.ToString().TrimEnd();
