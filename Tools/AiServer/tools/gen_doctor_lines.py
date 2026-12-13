@@ -1,6 +1,7 @@
 """Renders every line of the head doctor in the debrief (and the pager, the footsteps and the granddaughter) to WAV.
 
-No live TTS during the debrief: all doctor lines are fixed texts, so they are rendered once, here.
+The fixed doctor lines are rendered once, here. Since patient-needs-debrief the AI server also speaks the feedback points
+live in the same voice (debrief.doctor_voice); the item lines below are the fallback for a debrief without points.
 - Fixed lines and the reveal lines: Assets/Hospital/Data/Debrief/DebriefLines_Scenario1.json
 - Feedback per rubric item and score (feedback_en), better phrases and the critical error (critical_feedback_en):
   Tools/AiServer/scenarios/<scenario_id>.json
@@ -125,7 +126,8 @@ def footsteps(rate: int = 22050, seconds: float = 4.0) -> np.ndarray:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only-missing", action="store_true", help="render only WAVs that do not exist yet")
+    parser.add_argument("--only-missing", action="store_true",
+                        help="render only WAVs that do not exist yet or whose text changed since the last manifest")
     args = parser.parse_args()
 
     cfg = json.loads(LINES.read_text(encoding="utf-8"))
@@ -151,12 +153,16 @@ def main() -> None:
         if label.get("critical") and label.get("critical_feedback_en"):
             lines[f"{prefix}_critical_{label['name']}"] = label["critical_feedback_en"]
 
+    manifest = PROJECT / f"Assets/Hospital/Data/Debrief/DoctorVoice_{prefix}.json"
+    # patient-needs-debrief: a WAV whose text was changed in the scenario is rendered again too, else Unity would pair
+    # the new text with the old voice
+    old = json.loads(manifest.read_text(encoding="utf-8")).get("lines", {}) if manifest.exists() else {}
     doctor = load_voice(cfg["doctor_voice"])
     scale = float(cfg.get("doctor_length_scale", 1.0))
     made = 0
     for key, text in lines.items():
         path = OUT / f"{key}.wav"
-        if args.only_missing and path.exists():
+        if args.only_missing and path.exists() and old.get(key) == text:
             continue
         audio, rate = speak(doctor, text, scale)
         audio = trim(audio, rate)
@@ -179,9 +185,8 @@ def main() -> None:
 
     write(SFX / "Footsteps.wav", footsteps(), 22050)
 
-    manifest = PROJECT / f"Assets/Hospital/Data/Debrief/DoctorVoice_{prefix}.json"
     manifest.write_text(json.dumps({"voice": cfg["doctor_voice"], "lines": lines}, indent=2, ensure_ascii=False) + "\n",
-                        encoding="utf-8")
+                        encoding="utf-8", newline="\n")  # LF as in git, also on Windows
     print(f"{made} doctor lines rendered ({len(lines)} keys), pager, footsteps, granddaughter. Manifest: {manifest}")
 
 

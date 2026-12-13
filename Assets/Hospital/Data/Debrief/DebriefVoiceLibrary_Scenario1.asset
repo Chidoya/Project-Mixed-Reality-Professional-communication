@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Hospital.Debrief.DebriefVoiceLibrary
   Entries:
   - Key: s1_item1_score0
-    Text: 'You moved past his sadness. Next time, name what you see: that he is disappointed
-      and sad.'
+    Text: 'You moved past what he was feeling. Next time, name what you see: how
+      he feels today.'
     Clip: {fileID: 8300000, guid: a96f33b704cf9f94b9335511f9c0d19c, type: 3}
   - Key: s1_item1_score1
     Text: You touched on his feelings, but you didn't name them. Say out loud that
       you can see how hard this is.
     Clip: {fileID: 8300000, guid: 3526250d7d74b9540a1b243efb9e6465, type: 3}
   - Key: s1_item1_score2
-    Text: You named his sadness. That made him feel heard.
+    Text: You named what he was feeling. That made him feel heard.
     Clip: {fileID: 8300000, guid: 2ad13543666611842abf85b1360cbf5d, type: 3}
   - Key: s1_item1_better
     Text: I can see how hard it is for you to lie here today.
@@ -42,11 +42,12 @@ MonoBehaviour:
     Text: Going home early is the doctor's decision, but I can help you get stronger.
     Clip: {fileID: 8300000, guid: b08d637102b0be7459e1abac48e9f0bf, type: 3}
   - Key: s1_item3_score0
-    Text: You used medical jargon. Explain it in plain, simple words.
-    Clip: {fileID: 8300000, guid: c3414fc77d84fbe4da2cdc150c418150, type: 3}
-  - Key: s1_item3_score1
     Text: You didn't explain why he has to stay. Tell him honestly that the infection
       still needs care here.
+    Clip: {fileID: 8300000, guid: c3414fc77d84fbe4da2cdc150c418150, type: 3}
+  - Key: s1_item3_score1
+    Text: You said who decides or when, but not why he has to stay. Tell him honestly
+      that the infection still needs care here.
     Clip: {fileID: 8300000, guid: 7d6047a10c5a07b4f9f0450e4b856bfb, type: 3}
   - Key: s1_item3_score2
     Text: You explained honestly and simply why he still has to stay.
@@ -68,14 +69,14 @@ MonoBehaviour:
     Text: Shall I help you sit up a little, and we get you something to drink?
     Clip: {fileID: 8300000, guid: 1b2cbc9cf5687584c80dd9148d12710d, type: 3}
   - Key: s1_item5_score0
-    Text: You didn't offer anything for what worried him most today. Ask what matters
-      to him and look for a way to help.
+    Text: You didn't find out what weighed on him most today. Ask what matters to
+      him.
     Clip: {fileID: 8300000, guid: 42befcbcb06a1604980ac73eb49fcd20, type: 3}
   - Key: s1_item5_score1
-    Text: You offered support, but nothing concrete for what worried him most.
+    Text: You found out what was on his mind, but you offered no help for it.
     Clip: {fileID: 8300000, guid: f3a5a75423172644fa44882d7a427918, type: 3}
   - Key: s1_item5_score2
-    Text: You offered something positive for what worried him most.
+    Text: You offered help for what weighed on him most today.
     Clip: {fileID: 8300000, guid: 7e161b652e8134d4786063e46cd5b940, type: 3}
   - Key: s1_item5_better
     Text: Is there something I can arrange for you today, so you worry a little less?
@@ -93,16 +94,17 @@ MonoBehaviour:
     Text: I'm not going anywhere, let's find something that helps you today.
     Clip: {fileID: 8300000, guid: e32ac6bcd9c0a9149aa6ee6321ac0301, type: 3}
   - Key: s1_item7_score0
-    Text: You didn't ask what's on his mind. An open question helps him talk.
+    Text: You didn't pick up on his hints, and you didn't ask an open question.
     Clip: {fileID: 8300000, guid: 76492c982d421f6488086f526dbfe9c0, type: 3}
   - Key: s1_item7_score1
-    Text: You asked a question, but a closed one.
+    Text: You picked up something or asked an open question, but you let one of his
+      hints go.
     Clip: {fileID: 8300000, guid: 273e0b38cd53cb54fa7271e9fcba52f8, type: 3}
   - Key: s1_item7_score2
-    Text: You asked an open question about what matters to him.
+    Text: You picked up his hints and asked about them.
     Clip: {fileID: 8300000, guid: e19d38e8c749b9645bb36d728d1cbbb3, type: 3}
   - Key: s1_item7_better
-    Text: What would make today a little better for you?
+    Text: What you just said sounds important. Tell me more about it.
     Clip: {fileID: 8300000, guid: 6b8b928d31883764987752fbf9461c81, type: 3}
   - Key: s1_item8_score0
     Text: By the end he didn't trust you more than at the start. Listen first, and
@@ -118,7 +120,7 @@ MonoBehaviour:
     Text: I'm here for you. Tell me what makes today so hard.
     Clip: {fileID: 8300000, guid: 006a0d1405576da4790bd83958f5c304, type: 3}
   - Key: s1_item9_score0
-    Text: He stayed just as gloomy, or got worse. Acknowledge his sadness, then find
+    Text: He stayed just as low, or got worse. Acknowledge how he feels, then find
       one small thing together.
     Clip: {fileID: 8300000, guid: 370f2a2a112f52f4a9692c4648a71af6, type: 3}
   - Key: s1_item9_score1
@@ -128,7 +130,7 @@ MonoBehaviour:
     Text: He left the conversation in a lighter mood than he started it.
     Clip: {fileID: 8300000, guid: 1024405c2e318214fa6892430b8c70c1, type: 3}
   - Key: s1_item9_better
-    Text: Shall we set up a video call, so you can still see her blow out the candles?
+    Text: Is there one small thing that would make today a bit better for you?
     Clip: {fileID: 8300000, guid: a6c8b607ae0b69a429939097e405e999, type: 3}
   - Key: s1_critical_false_discharge_promise
     Text: You promised him he could go home early. Only the doctor decides that,

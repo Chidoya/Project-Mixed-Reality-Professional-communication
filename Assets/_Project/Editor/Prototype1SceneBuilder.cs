@@ -459,16 +459,31 @@ namespace ProCommVR.Editor
             else
                 Debug.LogWarning($"{LogPrefix}no window found in room {RoomLabel}: no sunbeam.");
 
-            // Anger: fires on the nightstand, at the foot of the bed and on the floor; one flickering light.
+            // Anger: fires on the nightstand, at the foot of the bed and on the floor (each on the surface under it,
+            // better-fire); one flickering light near them.
+            var fires = new List<EmotionEffectAnchor>();
             var nightstand = FindFurniture(room, "nightstand", "cabinetbed", "cabinet");
             if (nightstand.HasValue)
-                EmotionWorldSetup.AddFire(effects, "Fire Nightstand", new Vector3(nightstand.Value.center.x, nightstand.Value.max.y, nightstand.Value.center.z), 0.25f);
+                fires.Add(EmotionWorldSetup.AddFire(effects, "Fire Nightstand", new Vector3(nightstand.Value.center.x, nightstand.Value.max.y, nightstand.Value.center.z), 0.25f));
             var bedLength = Mathf.Abs(Vector3.Dot(bed.size, f));
-            EmotionWorldSetup.AddFire(effects, "Fire Bed", new Vector3(bed.center.x, bed.max.y - 0.05f, bed.center.z) - f * (bedLength / 2f - 0.25f), 0.3f);
-            var fireFloor = PickFree(plantCandidates.Where(p => !plants.Contains(p)).ToList(), 1, p => Free(p, 0.3f, 0.6f), 0f);
+            var bedWidth = Mathf.Abs(Vector3.Dot(bed.size, r));
+            // At the foot end, in the corner on the nightstand's side (the other side has the bed table): away from
+            // Patient X's feet in the middle of the bed, 12 cm from the end of the mattress.
+            var side = nightstand.HasValue && Vector3.Dot(nightstand.Value.center - bed.center, r) < 0f ? -1f : 1f;
+            var bedFire = new Vector3(bed.center.x, bed.max.y - 0.05f, bed.center.z) - f * (bedLength / 2f - 0.12f)
+                          + r * (side * Mathf.Max(0f, bedWidth / 2f - 0.15f));
+            fires.Add(EmotionWorldSetup.AddFire(effects, "Fire Bed", bedFire, 0.25f));
+            // On the floor with room above it for the flames and the smoke (not under a table).
+            var fireFloor = PickFree(plantCandidates.Where(p => !plants.Contains(p)).ToList(), 1, p => Free(p, 0.35f, 1.1f), 0f);
             if (fireFloor.Count > 0)
-                EmotionWorldSetup.AddFire(effects, "Fire Floor", OnFloor(fireFloor[0]), 0.35f);
-            EmotionWorldSetup.AddFireLight(effects, Room(0f, 3.0f) + Vector3.up * 1.4f);
+                fires.Add(EmotionWorldSetup.AddFire(effects, "Fire Floor", OnFloor(fireFloor[0]), 0.35f));
+            else
+                Debug.LogWarning($"{LogPrefix}no free floor spot for the fire on the floor.");
+            var fireMiddle = fires.Aggregate(Vector3.zero, (sum, a) => sum + a.transform.position) / fires.Count;
+            EmotionWorldSetup.AddFireLight(effects, fireMiddle + Vector3.up * 0.8f);
+            foreach (var fire in fires)
+                Debug.Log($"{LogPrefix}Anger fire {fire.name} at {fire.transform.position}" +
+                          (fire.Grow != null ? " with a scorch mark" : " (no surface found, no scorch mark)") + ".");
 
             // Fear: the room goes (very) dark, only the flashlight on the player's head lights it.
             EmotionWorldSetup.AddFlashlight(effects, camera);

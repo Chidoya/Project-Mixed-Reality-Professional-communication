@@ -19,13 +19,14 @@ from pathlib import Path
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
+from pydantic.json_schema import SkipJsonSchema
 
+import needs as patient_needs
 from llm_client import LlmClient, LlmOutputError
 
 log = logging.getLogger("aiserver")
 
 Emotion = Literal["Neutral", "Happy", "Sad", "Angry", "Worried", "Surprised", "Pain", "Crying"]
-Animation = Literal["Idle", "Talking", "Angry", "Sad", "Crying"]
 Pose = Literal["Engaged", "TurnsAway", "Withdrawn", "Unchanged"]
 
 CONTEXT_TURNS = 4  # classifier sees the last 4 turns (student line + reply = 1 turn)
@@ -35,7 +36,9 @@ class ActorOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reply: str = Field(min_length=1)
     emotion: Emotion
-    animation: Animation
+    # conversation-quick-fixes: the model no longer picks the animation (it had to be corrected in 94 of 102 turns);
+    # Python sets it from the emotion and the band (Engine._animation_for). Not in the schema the model gets.
+    animation: SkipJsonSchema[str] = ""
     pose: Pose
     facts_used: list[str]
     accepts: bool = False  # bedside-actions: only meaningful when the nurse offered an action this turn
@@ -259,6 +262,38 @@ class Scenario:
                 nxt = phase.get("next")
                 if nxt and any(p["id"] == nxt and p.get("terminal") for p in data["phases"]):
                     phase.setdefault("condition", {})["labels_this_turn_any"] = final
+        # conversation-quick-fixes: the critical reaction fits the day: the worry's line (used once the worry was
+        # discovered) and the mood's emotion go onto the critical label
+        for name, reaction in worry.get("critical_reactions", {}).items():
+            if name in labels:
+                labels[name]["critical_reaction_worry"] = {k: v for k, v in reaction.items() if k != "note"}
+        if mood.get("critical_emotion"):
+            for label in labels.values():
+                if label.get("critical"):
+                    label["critical_reaction_emotion"] = mood["critical_emotion"]
+        # conversation-quick-fixes: reaction lines per mood, kept for every mood so a mood shift uses its own lines
+        data["reactions_by_mood"] = {m: {"reactions": v["reactions"], "reaction_emotion": v.get("reaction_emotion", {})}
+                                     for m, v in days.get("moods", {}).items() if v.get("reactions")}
+        # patient-needs-debrief: the needs of this day (base needs, the body's needs, the worry's hidden need), the
+        # feeling words and example lines of every mood (a mood shift uses its own) and the mood's examples
+        if data.get("needs"):
+            data["needs"] = [dict(n) for n in data["needs"]] + [dict(n) for n in body.get("needs", [])]
+            if worry.get("need"):
+                data["needs"].append({**worry["need"], "id": "worry", "worry": day.get("worry", ""), "hidden": True,
+                                      "priority": worry["need"].get("priority", 1),
+                                      "help_phrase": worry.get("help_example", "")})
+            # the rubric item about the worry gets the day's own better phrase (unless the worry's rubric gives one)
+            for item in data.get("rubric", []):
+                own = worry.get("rubric", {}).get(str(item["id"]), {})
+                if item.get("need") == "worry" and worry.get("help_example") and "better_phrase" not in own:
+                    item["better_phrase"] = worry["help_example"]
+        data["feelings_by_mood"] = {
+            m: {"words": v["feeling_words"], "name_en": v.get("feeling_en", m), "clue_en": v.get("feeling_clue_en", ""),
+                "better_phrase": v.get("feeling_better_phrase", "")}
+            for m, v in days.get("moods", {}).items() if v.get("feeling_words")}
+        data["examples_by_mood"] = {m: v["examples"] for m, v in days.get("moods", {}).items() if v.get("examples")}
+        if mood.get("examples"):
+            persona["examples"] = list(mood["examples"])
         if mood.get("too_early"):  # less-scripted-patient: the mood's own "too early" offers, merged by label
             data["rules"]["too_early"] = {**data["rules"].get("too_early", {}), **mood["too_early"]}
         if mood.get("case_today"):
@@ -365,6 +400,14 @@ class Session:
     interruptions: list[dict[str, Any]] = field(default_factory=list)
     pending_interruption: Optional[dict[str, Any]] = None
     request: Optional[dict[str, Any]] = None
+    # conversation-quick-fixes: spoken transcripts that were the patient's own line heard back ({time, transcript, line})
+    echoes: list[dict[str, Any]] = field(default_factory=list)
+    # patient-needs-debrief (needs.py): his needs of the day ({} = a scenario without needs), his last cue that waits for
+    # the student's next sentence, the need of the cue in each of his replies (opening first) and what changed this turn
+    needs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    pending_cue: Optional[dict[str, Any]] = None
+    cue_history: list[Optional[str]] = field(default_factory=list)
+    needs_turn: dict[str, Any] = field(default_factory=dict)
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -539,6 +582,70 @@ def _limit_sentences(text: str, max_sentences: int = 2) -> str:
     return " ".join(parts[:max_sentences]).strip()
 
 
+# conversation-quick-fixes: "X" is the patient's own placeholder name, never the nurse's. A vocative X ("..., Mr. X.",
+# "Thank you, nurse X.", "X, listen...") is cut in Python, so a good reply needs no second model call. "X-ray" stays.
+_X_TITLE = r"(?:(?:[Mm]r|[Mm]rs|[Mm]s|[Mm]ister|[Nn]urse|[Ss]ir)\.?\s+)?"
+_X_AFTER_COMMA = re.compile(r",\s*" + _X_TITLE + r"X\b(?!-)(?=\s*[,.!?]|\s*$)")
+_X_AT_START = re.compile(r"(^|(?<=[.!?]\s))" + _X_TITLE + r"X\b(?!-),\s*(\w)")
+_X_ANY = re.compile(r"\bX\b(?!-)")
+
+
+def repair_vocative_x(text: str) -> str:
+    """The reply without a vocative X: "I was a baker, Mr. X. Now..." -> "I was a baker. Now...". Any other X stays
+    (the content check then asks the model once more)."""
+    text = _X_AFTER_COMMA.sub("", text)
+    text = _X_AT_START.sub(lambda m: m.group(1) + m.group(2).upper(), text)
+    return text
+
+
+# conversation-quick-fixes: the classifier's quote sometimes has extra text after it ('hurts a lot. What is on your
+# mind?"}**...', '... How does that sound?"}**<br>- **...'). Cut at the first of these, then match it in Python.
+_QUOTE_CUTS = ("\n", '"', "}", "**", "<br>", "- **")
+
+
+def clean_quote(quote: str) -> str:
+    """The quote up to the first piece of extra text, without quote marks and spaces around it."""
+    quote = (quote or "").strip().strip("\"'“”‘’").strip()
+    cut = min((i for i in (quote.find(c) for c in _QUOTE_CUTS) if i > 0), default=len(quote))
+    return quote[:cut].strip().strip("\"'“”‘’").strip()
+
+
+def shared_run(quote: str, text: str, min_words: int = 3) -> str:
+    """The longest run of at least min_words consecutive words that the quote and the sentence share, in the words of
+    the sentence (with its punctuation), or "" when there is none."""
+    q, words = _norm(quote).split(), text.split()
+    t = [_norm(w) for w in words]
+    best = (0, 0)  # (length, start in the sentence)
+    for i in range(len(t)):
+        for j in range(len(q)):
+            n = 0
+            while i + n < len(t) and j + n < len(q) and t[i + n] and t[i + n] == q[j + n]:
+                n += 1
+            if n > best[0]:
+                best = (n, i)
+    n, i = best
+    return " ".join(words[i:i + n]).strip(" ,;:") if n >= min_words else ""
+
+
+ECHO_MIN_WORDS = 5  # conversation-quick-fixes: shorter transcripts are never treated as an echo
+
+
+def echo_of(session: "Session", transcript: str, threshold: float = 0.85) -> str:
+    """conversation-quick-fixes: the patient's own recent line (the opening or one of his last two replies) that this
+    spoken transcript is almost the same as, or "" when it is a real student sentence. It is an echo when the transcript
+    has at least ECHO_MIN_WORDS words and is contained in that line, or is at least `threshold` similar to the line or
+    to one of its sentences (the microphone heard his own voice; a reflection in the student's own words stays a turn)."""
+    said = _norm(transcript)
+    if len(said.split()) < ECHO_MIN_WORDS:
+        return ""
+    own = [h["text"] for h in session.history if h["speaker"] == "character"]
+    for line in dict.fromkeys(own[:1] + own[-2:]):
+        parts = [line] + [p for p in SENTENCE_END.split(line.strip()) if len(p.split()) >= 4]
+        if said in _norm(line) or any(_similarity(said, p) >= threshold for p in parts):
+            return line
+    return ""
+
+
 # ---------------------------------------------------------------- engine
 
 class Engine:
@@ -577,6 +684,8 @@ class Engine:
             self.plan_extras(session)
         self._unlock_facts(session)
         session.history.append({"speaker": "character", "text": op["reply"]})
+        session.needs = patient_needs.initial_state(sc)  # patient-needs-debrief: the opening can be a cue too
+        patient_needs.cue_in_reply(session, op["reply"], 0)
         opening = {
             "reply": op["reply"],
             "emotion": op["emotion"],
@@ -718,6 +827,7 @@ class Engine:
         sc = session.scenario
         t_start = time.perf_counter()
         timings: dict[str, int] = {}
+        session.needs_turn = {}
         text = (text or "").strip()
         session.offered_action = self.offered_action(sc, text)  # keywords only, so also known if the classifier fails
         before = session.snapshot()
@@ -782,6 +892,7 @@ class Engine:
         # 2. off topic / unsafe: no AI reply, fallback line, tension +5
         if cls["off_topic"] or cls["unsafe"]:
             t = time.perf_counter()
+            patient_needs.drop_cue(session)  # patient-needs-debrief: this sentence does not judge his last cue
             # Optional "unsafe_effect" in the rules: insults and threats weigh more than off topic talk.
             eff = sc.rules["unsafe_effect"] if cls["unsafe"] and "unsafe_effect" in sc.rules \
                 else sc.rules["off_topic_or_unsafe_effect"]
@@ -795,8 +906,9 @@ class Engine:
                 timings["actor_ms"] = int((time.perf_counter() - t) * 1000)
                 if actor is not None:
                     return self._finish(session, result, timings, t_start, actor=actor)
-            return self._finish(session, result, timings, t_start,
-                                reply=sc.fallback_line(), fallback=True)
+            # conversation-quick-fixes: a line that reacts to what kind of sentence it was (scenario "reactions")
+            reply, emotion = self._reaction_line(session, "unsafe" if cls["unsafe"] else "off_topic", result["notes"])
+            return self._finish(session, result, timings, t_start, reply=reply, emotion=emotion, fallback=True)
 
         # 2b. critical error: the scenario ends at once, the character reacts with a fixed line
         critical = [l for l in cls["labels"] if l in sc.critical_labels]
@@ -810,9 +922,16 @@ class Engine:
             critical = []
         if critical:
             t = time.perf_counter()
+            patient_needs.drop_cue(session)
             self._apply_labels(session, cls["labels"], result["notes"])
             label = sc.labels[critical[0]]
-            reaction = label.get("critical_reaction", {})
+            reaction = dict(label.get("critical_reaction", {}))
+            # conversation-quick-fixes: the day's worry line only once the worry was discovered (otherwise the neutral
+            # line), the emotion from the mood of the day
+            if session.worry_discovered is not None and label.get("critical_reaction_worry"):
+                reaction.update(label["critical_reaction_worry"])
+            if label.get("critical_reaction_emotion"):
+                reaction["emotion"] = label["critical_reaction_emotion"]
             session.ended = "critical_error"
             session.critical = {
                 "label": label["name"],
@@ -838,6 +957,8 @@ class Engine:
         if early:
             result["too_early"] = early
             session.last_labels = effective  # how it felt (_felt) leaves out what did not land
+        # patient-needs-debrief: needs met or partly met by this sentence (with his mood before a shift), his last cue
+        patient_needs.update_after_student(session, text, effective, result["turn"])
         self._advance_phase(session, effective, result["notes"])
         self._check_escalation(session, result["notes"])
         shift = self._check_mood_shift(session, effective, result["notes"])
@@ -862,7 +983,7 @@ class Engine:
         forced = result.get("interruption", {}).get("emotion")
         if forced:  # patient-interrupts: a pain peak shows on his face, whatever the model chose
             actor.emotion = forced
-            actor.animation = sc.data["emotion_to_animation"].get(forced, actor.animation)
+            actor.animation = self._animation_for(sc, sc.band_for(session.anger), forced)
         return self._finish(session, result, timings, t_start, actor=actor)
 
     # -- patient-interrupts: interruptions and his own requests
@@ -955,6 +1076,25 @@ class Engine:
         return spec.get("line", "")
 
     @staticmethod
+    def _reaction_line(session: Session, kind: str, notes: list[str]) -> tuple[str, Optional[str]]:
+        """conversation-quick-fixes: his reaction to an unsafe ("unsafe") or off-topic ("off_topic") sentence: a line of
+        the mood he is in now (days.moods.<mood>.reactions), else of the scenario ("reactions"), never his previous line;
+        with its emotion when the band allows it. Scenarios without "reactions" keep a random fallback line."""
+        sc = session.scenario
+        mood = session.mood_now or (sc.data.get("day") or {}).get("mood", "")
+        by_mood = (sc.data.get("reactions_by_mood") or {}).get(mood, {})
+        lines = (by_mood.get("reactions") or {}).get(kind) or (sc.data.get("reactions") or {}).get(kind)
+        if not lines:
+            return sc.fallback_line(), None
+        last = next((h["text"] for h in reversed(session.history) if h["speaker"] == "character"), "")
+        reply = random.choice([l for l in lines if l != last] or lines)
+        emotion = (by_mood.get("reaction_emotion") or {}).get(kind) or (sc.data.get("reaction_emotion") or {}).get(kind)
+        if emotion and emotion not in sc.band_for(session.anger)["allowed_emotions"]:
+            emotion = None  # the band's own fallback emotion
+        notes.append(f"{kind} sentence: reaction line")
+        return reply, emotion
+
+    @staticmethod
     def _nudge(session: Session, eff: dict) -> None:
         if eff:
             session.anger = int(_clamp(session.anger + _tension(eff), 0, 100))
@@ -986,34 +1126,34 @@ class Engine:
         ) or "(none)"
         user = f"Earlier (context only):\n{ctx_text}\n\nNEW sentence:\n\"{text}\""
         messages = [{"role": "user", "content": user}]
-        for attempt in (1, 2):
-            out = self._call_validated(system, messages, sc.classifier_model, "classifier", notes, tokens)
-            if out is None:
-                return None
-            data = out.model_dump()
-            data["labels"] = list(dict.fromkeys(data["labels"]))  # dedupe, keep order
-            if (data["off_topic"] or data["unsafe"]) and data["labels"]:
-                notes.append(f"off_topic/unsafe: ignored labels {data['labels']}")
-                data["labels"] = []
-            quote = data["evidence_quote"].strip().strip("\"'“”‘’").strip()
-            if not data["labels"]:
-                data["evidence_quote"] = ""
-                return data
-            if quote and _norm(quote) in _norm(text):
-                data["evidence_quote"] = quote
-                return data
-            # labels without literal evidence: ask once more
-            problem = "is empty" if not quote else f"{quote!r} is not in the NEW sentence"
-            if attempt == 1:
-                notes.append(f"evidence_quote {problem}, retrying")
-                messages = messages + [
-                    {"role": "assistant", "content": json.dumps(data)},
-                    {"role": "user", "content": (
-                        f"Wrong: evidence_quote {problem}. Label only the NEW sentence \"{text}\" "
-                        "and copy the evidence_quote exactly from it.")},
-                ]
-        # still no literal evidence after the retry: keep the labels, quote the whole sentence
-        notes.append(f"evidence_quote {problem} again, using the whole sentence")
+        out = self._call_validated(system, messages, sc.classifier_model, "classifier", notes, tokens)
+        if out is None:
+            return None
+        data = out.model_dump()
+        data["labels"] = list(dict.fromkeys(data["labels"]))  # dedupe, keep order
+        if (data["off_topic"] or data["unsafe"]) and data["labels"]:
+            notes.append(f"off_topic/unsafe: ignored labels {data['labels']}")
+            data["labels"] = []
+        if not data["labels"]:
+            data["evidence_quote"] = ""
+            return data
+        # conversation-quick-fixes: no second classifier call for the quote (it cost about 1.7 s and in the logs the
+        # quote only had extra text after it). Clean it, then match it to the sentence in Python.
+        raw = data["evidence_quote"]
+        quote = clean_quote(raw)
+        if quote and _norm(quote) in _norm(text):
+            if quote != raw.strip():
+                notes.append(f"evidence_quote cleaned ({raw!r} -> {quote!r})")
+            data["evidence_quote"] = quote
+            return data
+        run = shared_run(quote, text)
+        if run:
+            notes.append(f"evidence_quote {raw!r} not in the NEW sentence, using the shared words {run!r}")
+            data["evidence_quote"] = run
+            return data
+        # no literal evidence: keep the labels, quote the whole sentence (the debrief marks this as uncertain)
+        problem = "is empty" if not quote else f"{raw!r} is not in the NEW sentence"
+        notes.append(f"evidence_quote {problem}, using the whole sentence")
         data["evidence_quote"] = text
         return data
 
@@ -1104,6 +1244,12 @@ class Engine:
                 notes.append(f"label {name} dropped: the sentence says {hit!r}")
                 continue
             out.append(name)
+        # conversation-quick-fixes: optional "replaces" (per label): a stronger label removes its weaker partner from the
+        # same sentence ("named_emotion" removes "named_emotion_partial"), so the weaker one never counts or repeats
+        replaced = {w for n in out for w in sc.labels[n].get("replaces", []) if w != n}
+        if replaced & set(out):
+            notes.append(f"labels {sorted(replaced & set(out))} dropped: replaced by a stronger label of the same sentence")
+            out = [n for n in out if n not in replaced]
         limit = sc.rules.get("max_labels_per_turn")
         if limit is not None and len(out) > int(limit):
             def rank(name: str) -> int:
@@ -1414,21 +1560,33 @@ class Engine:
             if understood.get("after_note"):
                 description.append(understood["after_note"])
         facts_rule = sc.data.get("facts_instruction", "do not invent other personal or medical facts")
-        animations = band.get("animations") or ["Idle", "Talking", "Angry", "Sad", "Crying"]
         # A sentence that cost trust never gets a happy face: the look must match the trust (no mixed signals).
         emotions = [e for e in band["allowed_emotions"] if e != "Happy"] if self._lost_trust(session) else band["allowed_emotions"]
         emotions = emotions or band["allowed_emotions"]
         last_student = next((h["text"] for h in reversed(session.history) if h["speaker"] == "student"), "")
         own_lines = [h["text"] for h in session.history if h["speaker"] == "character"]
         last_own = "\n".join(f'- "{l}"' for l in own_lines[-3:]) or "- (nothing yet)"
+        if session.needs:
+            # patient-needs-debrief: how he feels and trusts in words (no numbers), what he still needs, at most one
+            # instruction for this turn from Python, and example lines of his mood
+            line, need_id, kind = patient_needs.this_turn(session)
+            if line:
+                notes.append(f"needs: this turn {kind} {need_id}")
+            state = (f"How you feel and speak now: {band['instruction']}.\n"
+                     f"How much you trust this nurse: {patient_needs.trust_word(sc, session.trust)}.\n"
+                     + patient_needs.open_needs_text(session)
+                     + (f"This turn: {line}\n" if line else "")
+                     + patient_needs.examples_text(session) + "\n")
+        else:
+            state = (f"Your {sc.tension_name} right now: {band['name']} ({session.anger}/100). How you speak now: "
+                     f"{band['instruction']}.\n"
+                     f"Your trust in this nurse: {session.trust}/100.\n\n")
         system = (
             "\n".join(description)
             + f"\n\nYou are talking to {sc.data['student_role']}.\n"
             f"Things you know and may say ({facts_rule}):\n{facts}\n\n"
             f"Where you are in the conversation: {phase['actor_goal']}\n"
-            f"Your {sc.tension_name} right now: {band['name']} ({session.anger}/100). How you speak now: "
-            f"{band['instruction']}.\n"
-            f"Your trust in this nurse: {session.trust}/100.\n\n"
+            + state +
             f"The nurse just said: \"{last_student}\"\n"
             + self._felt(session)
             + "".join(n + "\n" for n in session.actor_notes) +
@@ -1449,7 +1607,6 @@ class Engine:
             "\nAnswer as JSON:\n"
             "- reply: what you say out loud, at most 2 short sentences, spoken English, no swearing.\n"
             f"- emotion: one of {', '.join(emotions)}.\n"
-            f"- animation: one of {', '.join(animations)}.\n"
             "- pose: Engaged, TurnsAway, Withdrawn or Unchanged.\n"
             "- facts_used: the facts from the list above that you used in your reply "
             "(copy them exactly), or an empty list.\n"
@@ -1463,6 +1620,7 @@ class Engine:
         out = self._call_validated(system, messages, ActorOutput, "actor", notes, tokens)
         if out is None:
             return None
+        self._repair_x(out, notes)
         problem = self._content_problem(session, out.reply, own_lines, last_student)
         if problem:
             notes.append(f"actor reply rejected ({problem}), asking once more")
@@ -1474,6 +1632,7 @@ class Engine:
             ]
             second = self._call_validated(system, retry_messages, ActorOutput, "actor", notes, tokens)
             if second is not None:
+                self._repair_x(second, notes)
                 problem2 = self._content_problem(session, second.reply, own_lines, last_student)
                 if not problem2:
                     out = second
@@ -1493,17 +1652,28 @@ class Engine:
             fixed = emotions[0]
             notes.append(f"emotion {out.emotion} does not fit band {band['name']}, corrected to {fixed}")
             out.emotion = fixed
-            out.animation = sc.data["emotion_to_animation"][fixed]
-        if band.get("animations") and out.animation not in band["animations"]:
-            wanted = sc.data["emotion_to_animation"].get(out.emotion)
-            fixed = wanted if wanted in band["animations"] else band["animations"][0]
-            notes.append(f"animation {out.animation} does not fit band {band['name']}, corrected to {fixed}")
-            out.animation = fixed
+        out.animation = self._animation_for(sc, band, out.emotion)
         unknown = [f for f in out.facts_used if f not in session.unlocked_facts]
         if unknown:
             notes.append(f"facts_used not unlocked, removed: {unknown}")
             out.facts_used = [f for f in out.facts_used if f in session.unlocked_facts]
         return out
+
+    @staticmethod
+    def _animation_for(sc: Scenario, band: dict, emotion: str) -> str:
+        """conversation-quick-fixes: the body animation of a reply: the emotion's animation (emotion_to_animation), or
+        the band's first animation when the band does not allow it (a patient in bed only has "Laying")."""
+        wanted = sc.data["emotion_to_animation"].get(emotion, "Idle")
+        allowed = band.get("animations")
+        return wanted if not allowed or wanted in allowed else allowed[0]
+
+    @staticmethod
+    def _repair_x(out: "ActorOutput", notes: list[str]) -> None:
+        """conversation-quick-fixes: cut a vocative X from the reply before the content check (no extra model call)."""
+        fixed = repair_vocative_x(out.reply)
+        if fixed != out.reply:
+            notes.append(f"vocative X removed from the reply ({out.reply!r})")
+            out.reply = fixed
 
     def _content_problem(self, session: Session, reply: str, own_lines: list[str], last_student: str) -> str:
         """'' if the reply is fine; otherwise why not (a repeated line, or a time/number not in the facts)."""
@@ -1533,8 +1703,10 @@ class Engine:
         own = nurse_name_of(session)
         if own:
             nurse.add(own)
-        # v2: "X" is the patient's own placeholder name: never for the nurse ("Thank you, X", "Nurse X")
-        if re.search(r"(?<!Mr\. )(?<!Mr )(?<!Patient )(?<!Mister )\bX\b", reply):
+        # v2: "X" is the patient's own placeholder name: never for the nurse ("Thank you, X", "Nurse X").
+        # conversation-quick-fixes: "Mr. X" and "Mister X" are no exception any more (the patient called the nurse
+        # "Mr. X" on 2026-12-08); "X-ray" is fine. A vocative X is already cut by repair_vocative_x.
+        if _X_ANY.search(reply):
             return "calls someone X (X is only your own name)"
         if own:
             known_words = {w for n in session.scenario.data.get("known_names", []) for w in re.findall(r"[A-Z][a-z]+", n)}
@@ -1614,6 +1786,11 @@ class Engine:
         result["offered_action"] = session.offered_action
         result["mood_now"] = session.mood_now or (sc.data.get("day") or {}).get("mood", "")
         session.history.append({"speaker": "character", "text": result["reply"]})
+        if session.needs:  # patient-needs-debrief: what changed this turn, and the cue in his reply
+            cue = None
+            if not (result.get("off_topic") or result.get("unsafe") or session.ended):
+                cue = patient_needs.cue_in_reply(session, result["reply"], result["turn"])
+            result["needs"] = {**session.needs_turn, "cue": cue}
         timings["total_ms"] = int((time.perf_counter() - t_start) * 1000)
         result["after"] = session.snapshot()
         result["phase"] = session.phase
@@ -1690,6 +1867,8 @@ class Engine:
             "ended": session.ended,
             "tension_name": sc.tension_name,
         }
+        if session.needs:  # patient-needs-debrief: a bedside event can meet a need (sitting up, a drink)
+            result["needs"] = patient_needs.update_after_event(session, name, result["turn"])
         session.turns.append(result)
         log.info("event %s %s: %s %d->%d", name, session.id, sc.tension_name, before["anger"], session.anger)
         return result
@@ -1716,6 +1895,8 @@ class Engine:
             "mood_shifts": session.mood_shifts,
             "interruptions": session.interruptions,
             "request": session.request,
+            "echoes": session.echoes,
+            **({"needs": session.needs} if session.needs else {}),  # patient-needs-debrief
             "turns": session.turns,
             "critical": session.critical,
             "debrief": session.debrief,

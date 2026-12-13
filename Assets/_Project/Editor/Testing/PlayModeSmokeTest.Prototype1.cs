@@ -170,11 +170,16 @@ namespace ProCommVR.Editor.Testing
             Check(Mathf.Approximately(reputation.Value, npc.Trust), $"the trust follows the AI server ({reputation.Value} = {npc.Trust})");
             Check(reputation.Value < reputation.LowThreshold, $"the disappointed patient starts with low trust ({reputation.Value})");
             yield return holder.BlendSeconds + 0.3f;
-            var openingClip = npc.GetComponentsInChildren<AudioSource>().FirstOrDefault(a => a.name == "Voice")?.clip;
-            var opening = new float[openingClip != null ? openingClip.samples * openingClip.channels : 0];
-            var openingRate = openingClip != null ? openingClip.frequency : 16000;
-            if (openingClip != null)
-                openingClip.GetData(opening, 0);
+            // conversation-quick-fixes: a recorded student sentence (Piper, Tools/AiServer/tests/audio). Until 2026-12-12 this
+            // test fed the patient's own opening line, which the AI server now ignores as an echo of his voice.
+            var sentenceFile = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "Tools", "AiServer", "tests", "audio", "debrief_1.wav"));
+            var sentenceClip = System.IO.File.Exists(sentenceFile)
+                ? ProCommVR.Hospital.AiTalk.WavUtility.ToAudioClip(System.IO.File.ReadAllBytes(sentenceFile), "student") : null;
+            Check(sentenceClip != null, $"a recorded student sentence for the hands-free test ({sentenceFile})");
+            var opening = new float[sentenceClip != null ? sentenceClip.samples * sentenceClip.channels : 0];
+            var openingRate = sentenceClip != null ? sentenceClip.frequency : 16000;
+            if (sentenceClip != null)
+                sentenceClip.GetData(opening, 0);
             Check(holder.Dominant == Emotion.Sadness, $"his opening turn makes him sad ({holder.Current}, AI: {npc.LastTurn?.emotion}, tension {npc.Anger})");
             Screenshot("prototype1-patient");
 
@@ -197,7 +202,7 @@ namespace ProCommVR.Editor.Testing
                     noise[i] = (Random.value - 0.5f) * 0.004f;
                 voice.Feed(noise, openingRate);
                 Check(sent == 0f, "silence is not sent");
-                // The patient's own (recorded) sentence as if the student said it, then silence.
+                // A recorded student sentence, then silence.
                 voice.Feed(opening, openingRate);
                 voice.Feed(noise, openingRate);
                 voice.Feed(noise, openingRate);

@@ -23,12 +23,25 @@ def main() -> None:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("disappointed_patient.jsonl")
     scenario = path.stem
     cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
-    eng = Engine(LlmClient(cfg), HERE / "scenarios")
+    llm = LlmClient(cfg)
+    classifier_calls = [0]
+    chat_json = llm.chat_json
+
+    def counting_chat_json(*args, **kwargs):  # counts classifier calls per sentence (a quote retry is a second call)
+        if kwargs.get("role") == "classifier":
+            classifier_calls[0] += 1
+        return chat_json(*args, **kwargs)
+
+    llm.chat_json = counting_chat_json
+    eng = Engine(llm, HERE / "scenarios")
     cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     wrong = []
+    calls_per_case = []
     for i, case in enumerate(cases, 1):
         session, _ = eng.start_session(scenario, day=case.get("day"))  # "day": optional forced day (mood+body+worry)
+        classifier_calls[0] = 0
         r = eng.run_turn(session, case["text"])
+        calls_per_case.append(classifier_calls[0])
         got = set(r["labels"])
         expect, allow, forbid = set(case.get("expect", [])), set(case.get("allow", [])), set(case.get("forbid", []))
         problems = []
@@ -48,6 +61,9 @@ def main() -> None:
         if not ok:
             wrong.append((i, case, sorted(got), problems))
     print(f"\n{len(cases) - len(wrong)}/{len(cases)} correct")
+    extra = [(i, n) for i, n in enumerate(calls_per_case, 1) if n > 1]
+    print(f"classifier calls: {sum(calls_per_case)} for {len(cases)} sentences"
+          + (f"; more than one call: {', '.join(f'{i} ({n}x)' for i, n in extra)}" if extra else ""))
     for i, case, got, problems in wrong:
         print(f"  wrong {i}: {case['text']!r}: {'; '.join(problems)}")
     sys.exit(1 if wrong else 0)

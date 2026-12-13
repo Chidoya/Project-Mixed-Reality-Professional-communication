@@ -96,7 +96,10 @@ def main() -> None:
     check(eng._content_problem(s, "Thank you, X.", [], "hello") != "", "the patient never calls the nurse X")
     check(eng._content_problem(s, "Thank you, Jaleel.", [], "hello") != "", "nor by a wrong name")
     check(eng._content_problem(s, "Thank you, Jalil.", [], "hello") == "", "the right name is fine")
-    check(eng._content_problem(s, "Mr. X is just tired.", [], "hello") == "", "Mr. X (himself) is fine")
+    # conversation-quick-fixes: no "Mr. X" in a reply at all any more (he says "I"; on 2026-12-08 he called the nurse
+    # "Mr. X"), only "X-ray" stays fine
+    check(eng._content_problem(s, "Mr. X is just tired.", [], "hello") != "", "Mr. X in a reply asks the model again")
+    check(eng._content_problem(s, "They took an X-ray of my knee.", [], "hello") == "", "an X-ray is fine")
 
     # 3. feeling: mostly sad, the last reply worried
     s, _ = eng.start_session("disappointed_patient")

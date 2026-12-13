@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: LOD_Doctor_F_Medium
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: LOD_Doctor_F_Medium
+  _notes: Doctor, woman of about 30, medium skin, 1.74 m with the cap. Brown hair
+    in a bun under the cap. Three levels of detail (17.7k, 6.7k, 2.5k triangles),
+    face shapes on LOD0.
+  _basePrefab: {fileID: 8813196010074657912, guid: 194abb42a7225334f8e2b36e19432ba5, type: 3}
+  _category: 1
+  _ageGroup: 2
+  _gender: 0
+  _heightScale: 0.98
+  _weight: 1
+  _blendShapes: []
+  _colors:
+  - Slot: Skin
+    Color: {r: 0.95, g: 0.86, b: 0.78, a: 1}
+  _hiddenParts: []
+  _allowedPoses: 3
+  _allowedInRoom1A: 0

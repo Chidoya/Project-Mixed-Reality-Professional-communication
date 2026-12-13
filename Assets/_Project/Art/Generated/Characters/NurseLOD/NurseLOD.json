@@ -1,0 +1,1150 @@
+{
+  "source": "nurse-surgical-rigged (Sketchfab download, author and license to check)",
+  "bones": [
+    "mixamorig:Hips",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2",
+    "mixamorig:Neck",
+    "mixamorig:Head",
+    "mixamorig:HeadTop_End",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftHand",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightHand",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftFoot",
+    "mixamorig:LeftToeBase",
+    "mixamorig:LeftToe_End",
+    "mixamorig:RightUpLeg",
+    "mixamorig:RightLeg",
+    "mixamorig:RightFoot",
+    "mixamorig:RightToeBase",
+    "mixamorig:RightToe_End"
+  ],
+  "variants": {
+    "Female_Young": {
+      "skin": "NurseLOD_Female_Young_Skin.jpg",
+      "normal": "NurseLOD_Skin_Normal_Young.jpg",
+      "moved_mm": {
+        "Body": 0.0,
+        "Bottom": 0.0,
+        "Lashes": 0.0,
+        "Eyes": 0.0,
+        "Gloves": 0.0,
+        "Hair": 0.0,
+        "Hat": 0.0,
+        "Mask": 0.0,
+        "Shoes": 0.0,
+        "Top": 0.0
+      },
+      "LOD0": {
+        "triangles": 17668,
+        "vertices": 9882,
+        "materials": [
+          "Clothes",
+          "Hair",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 3852
+          },
+          "Body": {
+            "before": 8374,
+            "after": 7401
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 1470
+          },
+          "Lashes": {
+            "before": 106,
+            "after": 106
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 1520
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 1176
+          },
+          "Hair": {
+            "before": 1171,
+            "after": 1171
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 1306
+          },
+          "Mask": {
+            "before": 926,
+            "after": 926
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 980
+          },
+          "Top": {
+            "before": 1612,
+            "after": 1612
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD1": {
+        "triangles": 7239,
+        "vertices": 3978,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 1232
+          },
+          "Body": {
+            "before": 8374,
+            "after": 3527
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 686
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 234
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 588
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 588
+          },
+          "Mask": {
+            "before": 926,
+            "after": 440
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 392
+          },
+          "Top": {
+            "before": 1612,
+            "after": 784
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD2": {
+        "triangles": 2730,
+        "vertices": 1703,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 356
+          },
+          "Body": {
+            "before": 8374,
+            "after": 1225
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 294
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 58
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 234
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 245
+          },
+          "Mask": {
+            "before": 926,
+            "after": 196
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 146
+          },
+          "Top": {
+            "before": 1612,
+            "after": 332
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "fbx": "NurseLOD_Female_Young.fbx",
+      "height": 1.749,
+      "shoulders": 0.335,
+      "hips": 0.17
+    },
+    "Female_Adult": {
+      "skin": "NurseLOD_Female_Adult_Skin.jpg",
+      "normal": "NurseLOD_Skin_Normal_Adult.jpg",
+      "moved_mm": {
+        "Body": 0.0,
+        "Bottom": 5.2,
+        "Lashes": 0.0,
+        "Eyes": 0.0,
+        "Gloves": 0.0,
+        "Hair": 0.0,
+        "Hat": 0.0,
+        "Mask": 0.0,
+        "Shoes": 0.0,
+        "Top": 6.4
+      },
+      "LOD0": {
+        "triangles": 17668,
+        "vertices": 9882,
+        "materials": [
+          "Clothes",
+          "Hair",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 3852
+          },
+          "Body": {
+            "before": 8374,
+            "after": 7401
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 1470
+          },
+          "Lashes": {
+            "before": 106,
+            "after": 106
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 1520
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 1176
+          },
+          "Hair": {
+            "before": 1171,
+            "after": 1171
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 1306
+          },
+          "Mask": {
+            "before": 926,
+            "after": 926
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 980
+          },
+          "Top": {
+            "before": 1612,
+            "after": 1612
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD1": {
+        "triangles": 7239,
+        "vertices": 3978,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 1232
+          },
+          "Body": {
+            "before": 8374,
+            "after": 3527
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 686
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 234
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 588
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 588
+          },
+          "Mask": {
+            "before": 926,
+            "after": 440
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 392
+          },
+          "Top": {
+            "before": 1612,
+            "after": 784
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD2": {
+        "triangles": 2730,
+        "vertices": 1703,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 356
+          },
+          "Body": {
+            "before": 8374,
+            "after": 1225
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 294
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 58
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 234
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 245
+          },
+          "Mask": {
+            "before": 926,
+            "after": 196
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 146
+          },
+          "Top": {
+            "before": 1612,
+            "after": 332
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "fbx": "NurseLOD_Female_Adult.fbx",
+      "height": 1.749,
+      "shoulders": 0.335,
+      "hips": 0.17
+    },
+    "Female_Older": {
+      "skin": "NurseLOD_Female_Older_Skin.jpg",
+      "normal": "NurseLOD_Skin_Normal_Older.jpg",
+      "moved_mm": {
+        "Body": 0.0,
+        "Bottom": 10.4,
+        "Lashes": 0.0,
+        "Eyes": 0.0,
+        "Gloves": 0.0,
+        "Hair": 0.0,
+        "Hat": 0.0,
+        "Mask": 0.0,
+        "Shoes": 0.0,
+        "Top": 12.7
+      },
+      "LOD0": {
+        "triangles": 17668,
+        "vertices": 9882,
+        "materials": [
+          "Clothes",
+          "Hair",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 3852
+          },
+          "Body": {
+            "before": 8374,
+            "after": 7401
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 1470
+          },
+          "Lashes": {
+            "before": 106,
+            "after": 106
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 1520
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 1176
+          },
+          "Hair": {
+            "before": 1171,
+            "after": 1171
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 1306
+          },
+          "Mask": {
+            "before": 926,
+            "after": 926
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 980
+          },
+          "Top": {
+            "before": 1612,
+            "after": 1612
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD1": {
+        "triangles": 7239,
+        "vertices": 3978,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 1232
+          },
+          "Body": {
+            "before": 8374,
+            "after": 3527
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 686
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 234
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 588
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 588
+          },
+          "Mask": {
+            "before": 926,
+            "after": 440
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 392
+          },
+          "Top": {
+            "before": 1612,
+            "after": 784
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD2": {
+        "triangles": 2730,
+        "vertices": 1703,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 356
+          },
+          "Body": {
+            "before": 8374,
+            "after": 1225
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 294
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 58
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 234
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 245
+          },
+          "Mask": {
+            "before": 926,
+            "after": 196
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 146
+          },
+          "Top": {
+            "before": 1612,
+            "after": 332
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "fbx": "NurseLOD_Female_Older.fbx",
+      "height": 1.749,
+      "shoulders": 0.335,
+      "hips": 0.17
+    },
+    "Male_Young": {
+      "skin": "NurseLOD_Male_Young_Skin.jpg",
+      "normal": "NurseLOD_Skin_Normal_Young.jpg",
+      "moved_mm": {
+        "Body": 30.9,
+        "Bottom": 34.4,
+        "Lashes": 0.0,
+        "Eyes": 1.0,
+        "Gloves": 30.9,
+        "Hair": 0.0,
+        "Hat": 0.0,
+        "Mask": 5.7,
+        "Shoes": 0.0,
+        "Top": 35.8
+      },
+      "LOD0": {
+        "triangles": 17668,
+        "vertices": 9882,
+        "materials": [
+          "Clothes",
+          "Hair",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 3850
+          },
+          "Body": {
+            "before": 8374,
+            "after": 7401
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 1470
+          },
+          "Lashes": {
+            "before": 106,
+            "after": 106
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 1520
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 1176
+          },
+          "Hair": {
+            "before": 1171,
+            "after": 1171
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 1306
+          },
+          "Mask": {
+            "before": 926,
+            "after": 926
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 980
+          },
+          "Top": {
+            "before": 1612,
+            "after": 1612
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD1": {
+        "triangles": 7239,
+        "vertices": 3978,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 1229
+          },
+          "Body": {
+            "before": 8374,
+            "after": 3527
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 686
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 234
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 588
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 588
+          },
+          "Mask": {
+            "before": 926,
+            "after": 440
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 392
+          },
+          "Top": {
+            "before": 1612,
+            "after": 784
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD2": {
+        "triangles": 2730,
+        "vertices": 1703,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 356
+          },
+          "Body": {
+            "before": 8374,
+            "after": 1225
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 294
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 58
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 234
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 245
+          },
+          "Mask": {
+            "before": 926,
+            "after": 196
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 146
+          },
+          "Top": {
+            "before": 1612,
+            "after": 332
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "fbx": "NurseLOD_Male_Young.fbx",
+      "height": 1.749,
+      "shoulders": 0.395,
+      "hips": 0.162
+    },
+    "Male_Adult": {
+      "skin": "NurseLOD_Male_Adult_Skin.jpg",
+      "normal": "NurseLOD_Skin_Normal_Adult.jpg",
+      "moved_mm": {
+        "Body": 30.9,
+        "Bottom": 34.4,
+        "Lashes": 0.0,
+        "Eyes": 1.0,
+        "Gloves": 30.9,
+        "Hair": 0.0,
+        "Hat": 0.0,
+        "Mask": 5.7,
+        "Shoes": 0.0,
+        "Top": 35.8
+      },
+      "LOD0": {
+        "triangles": 17668,
+        "vertices": 9882,
+        "materials": [
+          "Clothes",
+          "Hair",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 3850
+          },
+          "Body": {
+            "before": 8374,
+            "after": 7401
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 1470
+          },
+          "Lashes": {
+            "before": 106,
+            "after": 106
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 1520
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 1176
+          },
+          "Hair": {
+            "before": 1171,
+            "after": 1171
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 1306
+          },
+          "Mask": {
+            "before": 926,
+            "after": 926
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 980
+          },
+          "Top": {
+            "before": 1612,
+            "after": 1612
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD1": {
+        "triangles": 7239,
+        "vertices": 3978,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 1229
+          },
+          "Body": {
+            "before": 8374,
+            "after": 3527
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 686
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 234
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 588
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 588
+          },
+          "Mask": {
+            "before": 926,
+            "after": 440
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 392
+          },
+          "Top": {
+            "before": 1612,
+            "after": 784
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD2": {
+        "triangles": 2730,
+        "vertices": 1703,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 356
+          },
+          "Body": {
+            "before": 8374,
+            "after": 1225
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 294
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 58
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 234
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 245
+          },
+          "Mask": {
+            "before": 926,
+            "after": 196
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 146
+          },
+          "Top": {
+            "before": 1612,
+            "after": 332
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "fbx": "NurseLOD_Male_Adult.fbx",
+      "height": 1.749,
+      "shoulders": 0.395,
+      "hips": 0.162
+    },
+    "Male_Older": {
+      "skin": "NurseLOD_Male_Older_Skin.jpg",
+      "normal": "NurseLOD_Skin_Normal_Older.jpg",
+      "moved_mm": {
+        "Body": 30.9,
+        "Bottom": 34.4,
+        "Lashes": 0.0,
+        "Eyes": 1.0,
+        "Gloves": 30.9,
+        "Hair": 0.0,
+        "Hat": 0.0,
+        "Mask": 5.7,
+        "Shoes": 0.0,
+        "Top": 35.8
+      },
+      "LOD0": {
+        "triangles": 17668,
+        "vertices": 9882,
+        "materials": [
+          "Clothes",
+          "Hair",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 3850
+          },
+          "Body": {
+            "before": 8374,
+            "after": 7401
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 1470
+          },
+          "Lashes": {
+            "before": 106,
+            "after": 106
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 1520
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 1176
+          },
+          "Hair": {
+            "before": 1171,
+            "after": 1171
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 1306
+          },
+          "Mask": {
+            "before": 926,
+            "after": 926
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 980
+          },
+          "Top": {
+            "before": 1612,
+            "after": 1612
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD1": {
+        "triangles": 7239,
+        "vertices": 3978,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 1229
+          },
+          "Body": {
+            "before": 8374,
+            "after": 3527
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 686
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 234
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 588
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 588
+          },
+          "Mask": {
+            "before": 926,
+            "after": 440
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 392
+          },
+          "Top": {
+            "before": 1612,
+            "after": 784
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD2": {
+        "triangles": 2730,
+        "vertices": 1703,
+        "materials": [
+          "Clothes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 4821,
+            "after": 356
+          },
+          "Body": {
+            "before": 8374,
+            "after": 1225
+          },
+          "Bottom": {
+            "before": 1984,
+            "after": 294
+          },
+          "Eyes": {
+            "before": 1520,
+            "after": 58
+          },
+          "Gloves": {
+            "before": 2168,
+            "after": 234
+          },
+          "Hat": {
+            "before": 1306,
+            "after": 245
+          },
+          "Mask": {
+            "before": 926,
+            "after": 196
+          },
+          "Shoes": {
+            "before": 1984,
+            "after": 146
+          },
+          "Top": {
+            "before": 1612,
+            "after": 332
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "fbx": "NurseLOD_Male_Older.fbx",
+      "height": 1.749,
+      "shoulders": 0.395,
+      "hips": 0.162
+    }
+  },
+  "clothes": {
+    "albedo": "NurseLOD_Clothes_Albedo.jpg",
+    "normal": "NurseLOD_Clothes_Normal.jpg",
+    "specgloss": "NurseLOD_Clothes_SpecGloss.png",
+    "size": [
+      4096,
+      2048
+    ],
+    "specgloss_size": [
+      2048,
+      1024
+    ],
+    "tiles": {
+      "Top": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "Bottom": [
+        1024,
+        0,
+        1024,
+        1024
+      ],
+      "Shoes": [
+        2048,
+        0,
+        1024,
+        1024
+      ],
+      "Mask": [
+        3072,
+        0,
+        1024,
+        1024
+      ],
+      "Gloves": [
+        0,
+        1024,
+        1024,
+        1024
+      ],
+      "Hat": [
+        1024,
+        1024,
+        512,
+        512
+      ]
+    },
+    "eyes": [
+      1536,
+      1024,
+      215,
+      615
+    ]
+  },
+  "hair": {
+    "texture": "NurseLOD_Hair.png",
+    "size": 1024,
+    "color": [
+      0.3263,
+      0.1854,
+      0.0989
+    ]
+  },
+  "skin": {
+    "size": 2048,
+    "specgloss": "NurseLOD_Skin_SpecGloss.png",
+    "specgloss_size": 1024,
+    "normals": {
+      "Young": "NurseLOD_Skin_Normal_Young.jpg",
+      "Adult": "NurseLOD_Skin_Normal_Adult.jpg",
+      "Older": "NurseLOD_Skin_Normal_Older.jpg"
+    },
+    "colours": {
+      "Female_Young": "NurseLOD_Female_Young_Skin.jpg",
+      "Female_Adult": "NurseLOD_Female_Adult_Skin.jpg",
+      "Female_Older": "NurseLOD_Female_Older_Skin.jpg",
+      "Male_Young": "NurseLOD_Male_Young_Skin.jpg",
+      "Male_Adult": "NurseLOD_Male_Adult_Skin.jpg",
+      "Male_Older": "NurseLOD_Male_Older_Skin.jpg"
+    },
+    "landmarks": {
+      "cx": 0.002,
+      "head_y": 0.0209,
+      "eye_x": 0.0295,
+      "eye_z": 1.6079,
+      "eye_outer": 0.0461,
+      "eye_top": 1.624,
+      "brow_z": 1.626,
+      "cap_z": 1.6606,
+      "mask_top": 1.5947,
+      "glove_x": 0.5803,
+      "forearm_x": 0.3588
+    },
+    "texel_mm": 0.384
+  }
+}

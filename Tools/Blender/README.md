@@ -49,6 +49,122 @@ Unity side: `ProCommVR > Setup > Character Variations` imports the FBX (Humanoid
 materials and the prefab `Assets/_Project/Prefabs/Characters/NurseSurgical.prefab` with Liam's face components. See
 `ARCHITECTURE.md` sections 30.2 and 30.3.
 
+## nurse_surgical_lod.py
+
+The surgical nurse again, now with three levels of detail and close to the original (2026-12-09, after Jalil's review:
+the 3,000-triangle nurse above looked broken up close). Same download, same skeleton and weights as
+`nurse_surgical.py` (it imports its helpers), but nothing is rebuilt: no hair shell, no generated face shapes. The look is
+the download as it is: cap, mask, gloves.
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/nurse_surgical_lod.py -- `
+  nurse-surgical-rigged `
+  Assets/_Project/Art/Generated/Characters/NurseSurgicalLOD `
+  docs/Screenshots/nurse_lod
+```
+
+Output: `NurseSurgical_LOD.fbx` with the rig and three meshes `NurseSurgical_LOD0` (17,668 triangles),
+`NurseSurgical_LOD1` (7,239) and `NurseSurgical_LOD2` (2,730); each LOD is one skinned mesh with at most two materials
+(`NurseSurgical_LOD_Opaque`: one atlas for skin, eyes and clothes; `NurseSurgical_LOD_Cutout`: hair and eyelashes,
+LOD0 only). Textures: `NurseSurgical_LOD_Albedo.jpg` (2048), `NurseSurgical_LOD_Normal.jpg` (1024),
+`NurseSurgical_LOD_Cutout.png` (1024, alpha). `NurseSurgical_LOD.json`: triangles per LOD and part.
+
+Of the 35,512 source triangles only 21,151 can be seen in this look: the script first removes the skin under the
+scrubs, shoes and gloves, the hair cards under the cap and the inside of the mouth. LOD0 then only reduces the trousers,
+shoes and gloves a little and keeps the face almost whole. With a screenshot folder it renders the source and every LOD
+(front, side, face) and a lineup (JPG).
+
+Unity side: `ProCommVR > Setup > Nurse Surgical LOD` (`ProCommVR.Editor.NurseSurgicalLodSetup.Run`) imports it
+(Humanoid, Liam's bone mapping), makes the two URP materials and the prefab
+`Assets/_Project/Prefabs/Characters/NurseSurgical_LOD.prefab` with a `LODGroup` (LOD0 up to about 3 m, LOD1 up to about
+8 m, LOD2 beyond). `NurseSurgicalLodSetup.RenderPreviews` (with graphics) renders it in Unity into the same screenshot
+folder (`unity_*.jpg`). Not used in any scene yet. Superseded by `nurse_lod_variants.py` (below), which keeps the
+download's texture sizes and its specular and gloss maps.
+
+## nurse_lod_variants.py
+
+The LOD nurse in six looks (2026-12-10): woman and man, each young, adult and older. It imports the helpers of
+`nurse_surgical_lod.py` (same source, same skeleton, same LOD budgets: 17,668, 7,239 and 2,730 triangles).
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/nurse_lod_variants.py -- `
+  nurse-surgical-rigged `
+  Assets/_Project/Art/Generated/Characters/NurseLOD `
+  docs/Screenshots/nurse_lod_variants `
+  [--only Female_Young,Male_Older] [--debug <folder>]
+```
+
+What it does:
+- **Textures at the size of the download** (the first LOD nurse halved the face and quartered the normal maps):
+  `NurseLOD_Clothes_Albedo.jpg` and `_Normal.jpg` (an atlas of 4096 x 2048: top, trousers, shoes, mask, gloves, cap and
+  the eyes, each tile at its original size), `NurseLOD_Clothes_SpecGloss.png` (2048 x 1024), one skin texture per look
+  `NurseLOD_<look>_Skin.jpg` (2048), `NurseLOD_Skin_Normal_<age>.jpg` (2048), `NurseLOD_Skin_SpecGloss.png` (1024) and
+  `NurseLOD_Hair.png` (1024, grey with alpha: the colour comes from the material).
+- **SpecGloss:** RGB is the download's specular map, alpha its gloss map. That is where the shine of the original comes
+  from; Unity uses them in URP Lit's specular workflow. The specular value is capped at 0.3 (sRGB): the download has
+  almost white specular on the eyes and up to 0.8 on the gloves, which in a specular workflow makes a mirror.
+- **Male:** a smooth warp of every part and the bones together (so the scrubs stay on the skin): wider shoulders
+  (joints 0.335 to 0.395 m apart), the bust pulled flat, a straighter waist, narrower hips and a flatter seat, thicker arms
+  and neck, a little more brow ridge, shorter lashes, thicker brows in the texture.
+- **Age** (Adult, Older): wrinkles painted into the skin texture and its normal map from a position map (forehead,
+  frown lines, crow's feet, under the eyes), greyer brows, a little less saturation, age spots on the forearms (older);
+  the belly a little forward and the waist wider. Height is not done here: it is the root scale in Unity.
+- **Checks:** triangles per LOD, every vertex weighted, 25 bones, the largest move per part (logged). `all checks passed`
+  at the end, otherwise it stops.
+- **Screenshots** (with a screenshot folder): per look front, side and face, the LODs of `Female_Young`, three lineups,
+  and `compare_original_vs_female_young_*.jpg`: the download as it is next to LOD0, with the same light and the same
+  material setup (each with its own specular and gloss maps). The comparison of 2026-12-09 was not fair: Blender's FBX
+  import gave the original no specular reflection at all, LOD0 had it, so LOD0 looked paler than it is.
+- `NurseLOD.json`: per look triangles per LOD and part, how far each part moved, height, shoulder and hip width; the
+  textures, the hair colour and the face landmarks found.
+
+Unity side: `ProCommVR > Setup > Nurse LOD Variants` (`ProCommVR.Editor.NurseLodVariantsSetup.Run`), then
+`13. Build Prototype 1 LOD` for the copy of Prototype1 with them (`ARCHITECTURE.md` section 31).
+
+## doctor_lod.py
+
+The LOD doctor (2026-12-11, change `lod-doctors`): a man and a woman from the download `doctorsurgeon-breathing-idle/`
+("Breathing Idle", Mixamo character Ch16: `source/Breathing Idle.fbx` and `textures/Ch16_*`). Same pattern as
+`nurse_lod_variants.py` (it imports its helpers and `nurse_face.py`), but without the mask, so the doctors can talk.
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/doctor_lod.py -- `
+  doctorsurgeon-breathing-idle `
+  Assets/_Project/Art/Generated/Characters/DoctorLOD `
+  docs/Screenshots/lod_doctors `
+  [--only Male,Female] [--debug <folder>]
+```
+
+Output (about 12 MB, the run takes about 90 s):
+- `DoctorLOD_Male.fbx`, `DoctorLOD_Female.fbx`: Liam's 25 bones and three skinned meshes `DoctorLOD_<look>_LOD0/1/2`
+  (man 17,427, 6,613 and 2,435 triangles; woman 17,652, 6,730 and 2,481), material slots `DoctorLOD_Clothes`,
+  `DoctorLOD_Skin`, `DoctorLOD_Gear` and `DoctorLOD_Lashes` (LOD0 only), the 14 face shapes on LOD0.
+- Textures at the size of the download: `DoctorLOD_Male_Albedo.jpg` (4096, skin and scrubs), `DoctorLOD_Female_Skin.jpg`
+  (4096), `DoctorLOD_Body_Normal.jpg` (4096), `DoctorLOD_Body_SpecGloss.png` (2048), `DoctorLOD_Gear_Albedo.jpg` and
+  `_Normal.jpg` (2048, cap and shoes), `DoctorLOD_Gear_SpecGloss.png` (1024), `DoctorLOD_Lashes.png` (512, alpha).
+- `DoctorLOD.json`: triangles per LOD and part, the repairs (texels, gains) and the face landmarks.
+
+What it does to the texture (all from a position map of the head and the meshes, nothing by hand):
+- **Under the mask**: the grey shadow is lifted to the skin colour around it, the strap lines and unpainted texels are
+  filled.
+- **Cloth shadow**: the dark band where the scrub top lay on the skin (the V of the neckline, the sleeve edges) is found
+  next to the top's mesh and lifted to the skin around it.
+- **Eyes and mouth**: the band along the upper lid rims is lifted toward the lid skin (Blink stretches it over the
+  closed lid); the inside of the lips becomes an even dark red with little shine (MouthOpen shows it).
+- **The woman**: no stubble or beard shadow, his brows filled and thinner arched ones painted, a little make-up (lash
+  line, lids, cheeks, lips), smoother skin, brown hair under the cap. Her shape is a smooth warp of all parts and bones
+  (shoulders, bust, waist, hips, jaw, nose, lips), longer lashes, a rounder cap and a small bun.
+
+Face shapes: `nurse_face.add_face_shapes`, then `keep_upper_lip`: `nurse_face` moves every vertex up to 2 mm above the
+mouth line with the jaw, which on this face was the lower edge of the upper lip; the texture tells the lips apart (the
+dark band of the inner lips lies between them), and the upper lip stays still in MouthOpen and Grimace.
+
+Checks: triangles per LOD, 25 bones, every vertex weighted, the lips and the upper lip found. `all checks passed` at the
+end, otherwise it stops with `FAILED ...`. With `--debug` it writes images of every repair (before and after).
+
+Unity side: `ProCommVR > Setup > Doctor LOD` (`ProCommVR.Editor.DoctorLodSetup.Run`), then `13. Build Prototype 1 LOD`
+(`ARCHITECTURE.md` section 41).
+
 ## nurse_face.py
 
 A module, not run on its own: `nurse_surgical.py` imports it (the scripts folder is on `sys.path`, no `__pycache__` is

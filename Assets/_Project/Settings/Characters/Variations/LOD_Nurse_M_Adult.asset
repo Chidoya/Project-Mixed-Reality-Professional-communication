@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c99aedc0f9c2fba4eb792cbcc582601e, type: 3}
+  m_Name: LOD_Nurse_M_Adult
+  m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
+  _id: LOD_Nurse_M_Adult
+  _notes: Man of about 45, light skin, dark brown hair, 1.85 m. Three levels of detail
+    (17.7k, 7.2k, 2.7k triangles).
+  _basePrefab: {fileID: 6915753130957851613, guid: 66b7fdd49e1ece94782ffb7139dcfbde, type: 3}
+  _category: 1
+  _ageGroup: 2
+  _gender: 1
+  _heightScale: 1.06
+  _weight: 1
+  _blendShapes: []
+  _colors:
+  - Slot: Hair
+    Color: {r: 0.32, g: 0.21, b: 0.14, a: 1}
+  _hiddenParts: []
+  _allowedPoses: 3
+  _allowedInRoom1A: 0

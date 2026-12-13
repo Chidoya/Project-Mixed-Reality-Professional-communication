@@ -1,0 +1,603 @@
+{
+  "source": "doctorsurgeon-breathing-idle (Mixamo character Ch16, Sketchfab download; author and license to check)",
+  "bones": [
+    "mixamorig:Hips",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2",
+    "mixamorig:Neck",
+    "mixamorig:Head",
+    "mixamorig:HeadTop_End",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftHand",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightHand",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftFoot",
+    "mixamorig:LeftToeBase",
+    "mixamorig:LeftToe_End",
+    "mixamorig:RightUpLeg",
+    "mixamorig:RightLeg",
+    "mixamorig:RightFoot",
+    "mixamorig:RightToeBase",
+    "mixamorig:RightToe_End"
+  ],
+  "looks": {
+    "Male": {
+      "skin": "DoctorLOD_Male_Albedo.jpg",
+      "LOD0": {
+        "triangles": 17427,
+        "vertices": 9116,
+        "materials": [
+          "Clothes",
+          "Gear",
+          "Lashes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 7632,
+            "after": 3961
+          },
+          "Body": {
+            "before": 15990,
+            "after": 8819
+          },
+          "Top": {
+            "before": 14012,
+            "after": 2940
+          },
+          "Bottom": {
+            "before": 16392,
+            "after": 1960
+          },
+          "Shoes": {
+            "before": 4892,
+            "after": 980
+          },
+          "Hat": {
+            "before": 1180,
+            "after": 1180
+          },
+          "Lashes": {
+            "before": 960,
+            "after": 960
+          },
+          "Eyes": {
+            "before": 1728,
+            "after": 588
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD1": {
+        "triangles": 6613,
+        "vertices": 3422,
+        "materials": [
+          "Clothes",
+          "Gear",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 7632,
+            "after": 1239
+          },
+          "Body": {
+            "before": 15990,
+            "after": 3527
+          },
+          "Top": {
+            "before": 14012,
+            "after": 1176
+          },
+          "Bottom": {
+            "before": 16392,
+            "after": 832
+          },
+          "Shoes": {
+            "before": 4892,
+            "after": 392
+          },
+          "Hat": {
+            "before": 1180,
+            "after": 490
+          },
+          "Eyes": {
+            "before": 1728,
+            "after": 196
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD2": {
+        "triangles": 2435,
+        "vertices": 1310,
+        "materials": [
+          "Clothes",
+          "Gear",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 7632,
+            "after": 269
+          },
+          "Body": {
+            "before": 15990,
+            "after": 1225
+          },
+          "Top": {
+            "before": 14012,
+            "after": 440
+          },
+          "Bottom": {
+            "before": 16392,
+            "after": 342
+          },
+          "Shoes": {
+            "before": 4892,
+            "after": 156
+          },
+          "Hat": {
+            "before": 1180,
+            "after": 214
+          },
+          "Eyes": {
+            "before": 1728,
+            "after": 58
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "face": {
+        "eye_distance_mm": 59.9,
+        "eye_radius_mm": 15.4,
+        "mouth_z": 1.5862,
+        "mouth_half_width_mm": 22.7,
+        "lip_vertices": 66,
+        "nose": [
+          0.0007,
+          -0.146,
+          1.6186
+        ],
+        "shapes": {
+          "Blink": {
+            "max_mm": 19.3,
+            "vertices": 1466
+          },
+          "EyesWide": {
+            "max_mm": 3.9,
+            "vertices": 1465
+          },
+          "EyesNarrow": {
+            "max_mm": 9.5,
+            "vertices": 1466
+          },
+          "LookDown": {
+            "max_mm": 5.8,
+            "vertices": 989
+          },
+          "BrowsAngry": {
+            "max_mm": 7.5,
+            "vertices": 189
+          },
+          "BrowsSad": {
+            "max_mm": 5.9,
+            "vertices": 184
+          },
+          "BrowsRaise": {
+            "max_mm": 7.0,
+            "vertices": 193
+          },
+          "Smile": {
+            "max_mm": 14.4,
+            "vertices": 819
+          },
+          "Frown": {
+            "max_mm": 8.0,
+            "vertices": 298
+          },
+          "MouthOpen": {
+            "max_mm": 10.2,
+            "vertices": 239
+          },
+          "MouthTight": {
+            "max_mm": 4.5,
+            "vertices": 198
+          },
+          "Tears": {
+            "max_mm": 1.5,
+            "vertices": 304
+          },
+          "EyesSqueeze": {
+            "max_mm": 20.0,
+            "vertices": 1466
+          },
+          "Grimace": {
+            "max_mm": 8.5,
+            "vertices": 374
+          }
+        },
+        "upper_lip_kept": 42
+      },
+      "fbx": "DoctorLOD_Male.fbx",
+      "height": 1.778,
+      "shoulders": 0.388,
+      "hips": 0.191
+    },
+    "Female": {
+      "skin": "DoctorLOD_Female_Skin.jpg",
+      "moved_mm": {
+        "Body": 43.7,
+        "Top": 37.5,
+        "Bottom": 16.3,
+        "Shoes": 0.0,
+        "Hat": 20.0,
+        "Lashes": 0.0,
+        "Eyes": 0.0
+      },
+      "LOD0": {
+        "triangles": 17652,
+        "vertices": 9232,
+        "materials": [
+          "Clothes",
+          "Gear",
+          "Lashes",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 7632,
+            "after": 3959
+          },
+          "Body": {
+            "before": 15990,
+            "after": 8820
+          },
+          "Top": {
+            "before": 14012,
+            "after": 2940
+          },
+          "Bottom": {
+            "before": 16392,
+            "after": 1960
+          },
+          "Shoes": {
+            "before": 4892,
+            "after": 980
+          },
+          "Hat": {
+            "before": 1180,
+            "after": 1180
+          },
+          "Lashes": {
+            "before": 960,
+            "after": 960
+          },
+          "Eyes": {
+            "before": 1728,
+            "after": 588
+          },
+          "Bun": {
+            "before": 224,
+            "after": 224
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD1": {
+        "triangles": 6730,
+        "vertices": 3484,
+        "materials": [
+          "Clothes",
+          "Gear",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 7632,
+            "after": 1238
+          },
+          "Body": {
+            "before": 15990,
+            "after": 3528
+          },
+          "Top": {
+            "before": 14012,
+            "after": 1176
+          },
+          "Bottom": {
+            "before": 16392,
+            "after": 832
+          },
+          "Shoes": {
+            "before": 4892,
+            "after": 392
+          },
+          "Hat": {
+            "before": 1180,
+            "after": 490
+          },
+          "Eyes": {
+            "before": 1728,
+            "after": 196
+          },
+          "Bun": {
+            "before": 224,
+            "after": 116
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "LOD2": {
+        "triangles": 2481,
+        "vertices": 1338,
+        "materials": [
+          "Clothes",
+          "Gear",
+          "Skin"
+        ],
+        "parts": {
+          "Face": {
+            "before": 7632,
+            "after": 271
+          },
+          "Body": {
+            "before": 15990,
+            "after": 1225
+          },
+          "Top": {
+            "before": 14012,
+            "after": 440
+          },
+          "Bottom": {
+            "before": 16392,
+            "after": 342
+          },
+          "Shoes": {
+            "before": 4892,
+            "after": 156
+          },
+          "Hat": {
+            "before": 1180,
+            "after": 214
+          },
+          "Eyes": {
+            "before": 1728,
+            "after": 58
+          },
+          "Bun": {
+            "before": 224,
+            "after": 46
+          }
+        },
+        "weights_not_normalized": 0
+      },
+      "face": {
+        "eye_distance_mm": 59.9,
+        "eye_radius_mm": 15.4,
+        "mouth_z": 1.589,
+        "mouth_half_width_mm": 20.0,
+        "lip_vertices": 91,
+        "nose": [
+          0.0006,
+          -0.145,
+          1.6182
+        ],
+        "shapes": {
+          "Blink": {
+            "max_mm": 19.3,
+            "vertices": 1462
+          },
+          "EyesWide": {
+            "max_mm": 3.9,
+            "vertices": 1461
+          },
+          "EyesNarrow": {
+            "max_mm": 9.5,
+            "vertices": 1461
+          },
+          "LookDown": {
+            "max_mm": 5.8,
+            "vertices": 982
+          },
+          "BrowsAngry": {
+            "max_mm": 7.5,
+            "vertices": 191
+          },
+          "BrowsSad": {
+            "max_mm": 5.9,
+            "vertices": 187
+          },
+          "BrowsRaise": {
+            "max_mm": 7.0,
+            "vertices": 199
+          },
+          "Smile": {
+            "max_mm": 12.6,
+            "vertices": 780
+          },
+          "Frown": {
+            "max_mm": 7.0,
+            "vertices": 275
+          },
+          "MouthOpen": {
+            "max_mm": 9.0,
+            "vertices": 247
+          },
+          "MouthTight": {
+            "max_mm": 3.9,
+            "vertices": 193
+          },
+          "Tears": {
+            "max_mm": 1.5,
+            "vertices": 297
+          },
+          "EyesSqueeze": {
+            "max_mm": 20.0,
+            "vertices": 1463
+          },
+          "Grimace": {
+            "max_mm": 7.4,
+            "vertices": 352
+          }
+        },
+        "upper_lip_kept": 42
+      },
+      "fbx": "DoctorLOD_Female.fbx",
+      "height": 1.777,
+      "shoulders": 0.332,
+      "hips": 0.202
+    }
+  },
+  "skin_repair": {
+    "window": [
+      2166,
+      2998,
+      4092,
+      4096
+    ],
+    "under_mask": 163049,
+    "under_loops": 70175,
+    "shadow": 151811,
+    "filled": 41546,
+    "mean_gain": [
+      1.538,
+      1.568,
+      1.546
+    ]
+  },
+  "cloth_shadow": {
+    "neckline": {
+      "window": [
+        1893,
+        2865,
+        4096,
+        3405
+      ],
+      "band": 130286,
+      "mean_gain": [
+        1.474,
+        1.485,
+        1.495
+      ]
+    },
+    "sleeve_a": {
+      "window": [
+        3353,
+        1689,
+        4094,
+        1919
+      ],
+      "band": 20750,
+      "mean_gain": [
+        1.595,
+        1.619,
+        1.633
+      ]
+    },
+    "sleeve_b": {
+      "window": [
+        2186,
+        2653,
+        2910,
+        2980
+      ],
+      "band": 19674,
+      "mean_gain": [
+        1.597,
+        1.62,
+        1.636
+      ]
+    }
+  },
+  "lid_rims": {
+    "texels": 7551
+  },
+  "mouth_inside": {
+    "texels": 13688
+  },
+  "textures": {
+    "body": "DoctorLOD_Male_Albedo.jpg",
+    "female_skin": "DoctorLOD_Female_Skin.jpg",
+    "body_normal": "DoctorLOD_Body_Normal.jpg",
+    "body_specgloss": "DoctorLOD_Body_SpecGloss.png",
+    "gear": "DoctorLOD_Gear_Albedo.jpg",
+    "gear_normal": "DoctorLOD_Gear_Normal.jpg",
+    "gear_specgloss": "DoctorLOD_Gear_SpecGloss.png",
+    "lashes": "DoctorLOD_Lashes.png",
+    "body_size": 4096,
+    "gear_size": 2048,
+    "specgloss": [
+      2048,
+      1024
+    ],
+    "lashes_size": 512,
+    "lashes_crop_px": [
+      327,
+      270
+    ],
+    "smoothness": {
+      "skin": 0.4,
+      "lips": 0.55,
+      "eyes": 0.85,
+      "scrubs": 0.22,
+      "cap": 0.18,
+      "shoes": 0.55,
+      "mouth_inside": 0.25
+    },
+    "specular": 0.22,
+    "bun_rect_px": [
+      3356,
+      3920,
+      320,
+      176
+    ]
+  },
+  "landmarks": {
+    "cx": 0.0,
+    "nose": [
+      0.0006873572710901499,
+      -0.14603731036186218,
+      1.6185576915740967
+    ],
+    "mouth_z": 1.5876450538635254,
+    "chin": [
+      0.0005096973036415875,
+      -0.1279129832983017,
+      1.5755081176757812
+    ],
+    "eyes": [
+      [
+        -0.029724542051553726,
+        -0.10422328859567642,
+        1.6488149166107178
+      ],
+      [
+        0.03104284405708313,
+        -0.10422328859567642,
+        1.6488149166107178
+      ]
+    ],
+    "eye_top": [
+      1.6633652448654175,
+      1.6633652448654175
+    ],
+    "head": [
+      0.0,
+      -0.0017989841289818287,
+      1.5582319498062134
+    ],
+    "ear_top": 1.653833794593811,
+    "ear_bottom": 1.5994592666625977,
+    "ear_front": -0.03460496097803116,
+    "ear_back": 0.0044443227164447305,
+    "ear_x": 0.07308687269687653
+  }
+}

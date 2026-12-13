@@ -1026,7 +1026,7 @@ Het verschil tussen de twee views is het punt van het spel.
 | Emotie | Scherm (volume) | Licht | Effecten |
 | --- | --- | --- | --- |
 | Joy | iets groener en warmer, meer kleur, iets helderder | warmer en sterker, warm ambient | planten groeien bij het raam (op de vloer, op de vensterbank; in Prototype1 wilde planten en gras, sectie 36.4), warm zonlicht door het raam met stofjes |
-| Anger | roodachtig, rode vignette die pulseert | rood-oranje | kleine vuurtjes op de stoel, de vensterbank en het nachtkastje, een flikkerend vuurlicht |
+| Anger | roodachtig, rode vignette die pulseert | rood-oranje | kleine vuurtjes op de stoel, de vensterbank en het nachtkastje (sinds sectie 40 met vlammen, vonken, rook en een brandvlek), een flikkerend vuurlicht |
 | Fear | koud en grauw, sterke vignette, donkerder | licht en ambient bijna uit, zwarte fog | enkel een zaklamp op het hoofd (smalle kegel, zachte rand) verlicht de kamer |
 | Sadness | blauwer en grijzer | grijsblauw en zwakker, grijze fog | regen over het raam, een paar druppels van het plafond |
 
@@ -1148,7 +1148,9 @@ in de andere scenes blijft hij verborgen.
 **Effecten in kamer 1A** (`Prototype1SceneBuilder.BuildEffects`): elk punt op de vloer gaat via een raycast op de vloer en
 enkel waar geen meubel of muur staat (`EmotionWorldSetup.OnFloor`, nieuw), zodat niets zweeft.
 - Joy: drie bosjes wilde planten en gras op de vloer (sinds 30.4, voordien Kenney-potplanten) en zonlicht door het raam.
-- Anger: vuur op het nachtkastje, aan het voeteneinde en op de vloer.
+- Anger: vuur op het nachtkastje, aan het voeteneinde en op de vloer (sinds 40 met vlammen, vonken, rook en een
+  brandvlek, op het oppervlak eronder; het vuur op het bed staat in de hoek aan de kant van het nachtkastje en het licht
+  hangt bij de vuurtjes).
 - Fear: donkerder dan voor de playtest (profiel `EmotionWorld_Fear`: belichting -0,9, vignet 0,65, licht 0,01,
   ambient 0,02, mist 0,45), enkel de zaklamp op het hoofd.
 - Sadness: **regen binnen** in de kamer (`EmotionWorldSetup.AddIndoorRain`, van net onder het plafond tot de vloer, met
@@ -2486,6 +2488,10 @@ draaien), verborgen in de patient view (enkel als de AI-server het gesprek laat 
 doel dokter na het gesprek en verborgen op het zwarte scherm. Screenshots `ward-map`, `ward-gps`. `RunPrototype1` controleert
 nu de muurkaart met live punten in plaats van oranje sprites. **Niet gedraaid** (op vraag van Jalil, 2026-12-08): enkel de
 compile-check en de builder (geen fouten of waarschuwingen; de routegraaf is buiten Unity nagerekend met een script).
+Op 2026-12-10 wel één keer gedraaid voor screenshots (zonder AI-server): alles slaagt behalve de GC-check. In de
+editor alloceert Prototype1 stilstaand al een mediaan van 208.584 B per frame, en tijdens het wandelen 460.578 B. De
+oorzaak is nog niet onderzocht: het kan de testomgeving zijn (gesimuleerd wandelen, editor) of de kaart en de GPS. Op de
+screenshot in de lobby ligt de GPS over de tekst van de knop *Start shift* (*point at ... trigger*).
 **Niet getest** op de Quest 3 of via Quest Link: de leesbaarheid van de GPS in de headset en of de stencil-mask er goed knipt.
 
 ### 36.6 Werkende deuren op het pad van Prototype1 (change `working-doors`)
@@ -2607,3 +2613,423 @@ klembord houdt 4 pagina's):
 Tests: `test_engine_rules.py` (SBAR sheet, 10 checks), EditMode `PatientSbarTests` (4), Play mode `RunPrototype1` (kant 1
 S+B, omdraaien A+R, 4 pagina's; screenshots `prototype1-clipboard-patient(-side2)`). Medische inhoud door Claude
 geschreven (fictief), na te lezen door de inhoudsexpert. Niet getest op de Quest 3 (leesbaarheid in de headset).
+
+## 39. De LOD-verpleegkundige in zes looks (2026-12-10, Jalil)
+
+**Waarom.** Jalil vond de download (`nurse-surgical-rigged/`, 35.512 driehoeken) het mooist, vooral door hoe het licht
+erop glanst. Het doel: veel NPC's in een scene, maar van dichtbij die kwaliteit. Daarom drie levels of detail, en
+varianten in geslacht en leeftijd die in het model zitten, niet enkel in een kleur.
+
+**Wat de vorige LOD-versie (`nurse_surgical_lod.py`) slechter maakte.** De texturen waren verkleind (het gezicht tot de
+helft, de normal maps tot een kwart), en de vergelijking was niet eerlijk. Blender's FBX-import geeft de download
+Metallic 1 en Specular IOR Level 0, dus het origineel werd zonder spiegeling gerenderd en onze LOD0 met. Nu hebben beide
+kanten van de vergelijking hetzelfde materiaal, met elk hun eigen specular- en glossmap. LOD0 en de download zien er dan
+bijna gelijk uit (`docs/Screenshots/nurse_lod_variants/compare_original_vs_female_young_*.jpg`).
+
+**Blender.** `Tools/Blender/nurse_lod_variants.py` (uitleg in `Tools/Blender/README.md`) schrijft naar
+`Assets/_Project/Art/Generated/Characters/NurseLOD/`:
+- zes FBX's `NurseLOD_<look>.fbx` (`Female_Young`, `Female_Adult`, `Female_Older`, `Male_Young`, `Male_Adult`,
+  `Male_Older`), elk met Liam's 25 botten en drie skinned meshes: LOD0 17.668, LOD1 7.239 en LOD2 2.730 driehoeken;
+- de texturen op de grootte van de download, en per look een eigen huidtextuur (rimpels, wenkbrauwen, ouderdomsvlekken).
+
+Een man is een vloeiende vervorming van alle delen en botten samen: bredere schouders (gewrichten 0,395 m uit elkaar in
+plaats van 0,335 m), een platte borst, rechtere taille, smallere heupen, dikkere armen en nek, kortere wimpers. Ouder
+betekent rimpels in de textuur en de normal map, een buik die iets naar voren komt en een bredere taille. De lengte zit
+niet in Blender: dat is de schaal van de root in Unity (`HeightScale`).
+
+**Unity** (`ProCommVR > Setup > Nurse LOD Variants`, batchmode `ProCommVR.Editor.NurseLodVariantsSetup.Run`):
+- **Materialen** in `Assets/_Project/Materials/Characters/NurseLOD/`: URP Lit in de **specular-workflow**, met de
+  `_SpecGlossMap` (RGB de specular-kleur, A de gloss) zoals de download. `NurseLOD_Clothes` is één atlas voor scrubs,
+  muts, masker, handschoenen, schoenen en de ogen. Daarnaast `NurseLOD_<look>_Skin` en `NurseLOD_Hair` (cutout, beide
+  kanten, enkel in LOD0).
+- **Import:** Humanoid met Liam's botmapping en het eigen T-skelet (`TurnSkeletonToFaceForward`).
+- **Prefabs** `Assets/_Project/Prefabs/Characters/NurseLOD/NurseLOD_<look>.prefab`: Liam's Animator Controller (de
+  vrouwen `Nurse_Female_Scrubs`, de mannen `Nurse_Male_Scrubs`), geen root motion, geen schaduwen en een `LODGroup` met
+  overgangen 0,26, 0,10 en 0,01. Op de Quest (kwaliteitsniveau Mobile, LOD bias 1) is dat LOD0 tot ongeveer 3 m, LOD1
+  tot ongeveer 8 m, LOD2 daarna en niets meer na ongeveer 80 m. In de editor (PC, LOD bias 2) gebeurt elke wissel op
+  dubbele afstand.
+- **Catalogus:** `CharacterVariationsSetup.LodVariations` voegt acht variaties toe, zodat een rerun van de catalogus ze
+  houdt. Gaan enkel de slots `Skin` en `Hair` aan: de huidtextuur en de grijze haartextuur worden met die kleur
+  vermenigvuldigd. De scrubs blijven blauw, want de atlas bevat ook de ogen, en muts, masker en handschoenen blijven aan
+  (één mesh per LOD, niets om uit te zetten).
+
+| Id | Model | Huid, haar, lengte |
+| --- | --- | --- |
+| `LOD_Nurse_F_Young` | `Female_Young` | licht, blond, 0,97 (1,70 m) |
+| `LOD_Nurse_F_Young_Dark` | `Female_Young` | donker, zwart, 0,96 |
+| `LOD_Nurse_F_Adult` | `Female_Adult` | medium, donkerbruin, 1,00 |
+| `LOD_Nurse_F_Older` | `Female_Older` | licht, grijs, 0,96 |
+| `LOD_Nurse_M_Young` | `Male_Young` | getaand, zwart, 1,05 (1,84 m) |
+| `LOD_Nurse_M_Adult` | `Male_Adult` | licht, donkerbruin, 1,06 |
+| `LOD_Nurse_M_Adult_Dark` | `Male_Adult` | donker, zwart, 1,07 |
+| `LOD_Nurse_M_Older` | `Male_Older` | licht, grijzend, 1,04 |
+
+**De scene: een kopie van Prototype1** (`ProCommVR > Setup > 13. Build Prototype 1 LOD`, batchmode
+`ProCommVR.Editor.Prototype1LodSceneBuilder.BuildScene`). De builder opent de opgeslagen `Prototype1.unity`, verandert
+ze in het geheugen en bewaart ze als `Assets/_Project/Scenes/Prototype1_LOD.unity`; Prototype1 zelf verandert niet. De
+vijf verpleegkundigen in de lobby worden vervangen met `CharacterVariationEditorTools.SwapToVariation` (zelfde plek, pose
+en `CharacterPose`, voeten op de vloer, `HeadLookAt` opnieuw gebakken):
+
+| In Prototype1 | In de kopie |
+| --- | --- |
+| `Lobby_Nurse_CapMask_Blue` | `Lobby_LOD_Nurse_F_Young_Dark` |
+| `Lobby_Surgeon_Male` | `Lobby_LOD_Nurse_M_Older` |
+| `Lobby_Nurse_Cap_Green` | `Lobby_LOD_Nurse_F_Older` |
+| `Lobby_Nurse_Tall_Teal` | `Lobby_LOD_Nurse_F_Adult` |
+| `Lobby_Nurse_Male_White` | `Lobby_LOD_Nurse_M_Young` |
+
+Valkuil: deze personages droegen al een variatie. Het record daarvan (`AppliedCharacterVariation`) wijst naar de oude
+renderers en zou met de andere rootcomponenten meegekopieerd worden, waardoor het nieuwe personage niet herkleurt. De
+builder zet de oude look daarom eerst terug en verwijdert het record. Een tweede valkuil: een scene openen ruimt assets
+op die ervoor geladen waren, ook de variaties. De catalogus wordt dus pas na het openen geladen.
+
+De kopie staat niet in de Build Settings. De patiënten en de rest van Prototype1 zijn ongewijzigd; de dokters zijn sinds
+sectie 41 ook LOD-personages.
+
+**Previews** (met graphics): `NurseLodVariantsSetup.RenderPreviews` (de acht variaties in Unity: rij, gezichten, elke
+LOD geforceerd, automatisch op 1,5, 5 en 12 m) en `Prototype1LodSceneBuilder.RenderPreviews` (elke LOD-verpleegkundige
+in de lobby op 2 en 5 m, `scene_*.jpg`; een paar beelden op 5 m vallen in een muur). Alles in
+`docs/Screenshots/nurse_lod_variants/`.
+
+**De bomen en het ziekenhuis (check van 2026-12-10).** De planten van Joy (36.4) hebben dezelfde geometrie als de
+download, maar de textuur ging van 2K naar 1024, en de normal-, AO- en roughnessmap zijn weggelaten. Het gedownloade
+ziekenhuis wordt nog altijd niet gebruikt (36.1), dus Liam's U-afdeling is niet verkleind.
+
+**Tests.** Compile-check zonder fouten. De setup, de builder en beide previews draaiden in batchmode zonder fouten. In
+`RunCharacterVariations` geldt het budget van 3.000 driehoeken nu voor de verste LOD van een personage met een
+`LODGroup`, en hoogstens 18.000 voor LOD0. Op vraag van Jalil zijn de smoke tests niet gedraaid.
+
+**Beperkingen.**
+- Liam's low-poly dokters staan nu naast veel gedetailleerdere verpleegkundigen (in de kopie opgelost in sectie 41).
+- Huidskleur is een vermenigvuldiging van een lichte huidtextuur, geen eigen textuur. De wenkbrauwen en lippen worden
+  dus mee donkerder.
+- De scrubs zijn enkel blauw.
+- `NurseSurgical_LOD` (de eerste versie) is vervangen, maar staat nog in het project.
+- Ongeveer 26 MB extra in Git zonder LFS (modellen en texturen 16 MB, de scenekopie 7 MB).
+
+**Niet getest** op de Quest 3 of via Quest Link: de framerate met deze personages, hoe de glans er in de headset uitziet
+en de LOD-wissels.
+
+## 40. Beter vuur bij Anger (2026-12-10, Jalil, change `better-fire`)
+
+**Waarom.** Het vuur van Anger in de patient view was per plek één wolk van 60 zachte oranje stippen (`SoftDot`): het
+leek op gloeiende mist, niet op vuur. Het licht hing midden in de kamer, ver van de vuurtjes.
+
+**Texturen** (`Editor/FireTextures.cs`, één keer gegenereerd met een vaste seed, geen download): in
+`Assets/_Project/Materials/Emotions/`
+- `FireFlipbook.png` (512 x 512): 8 kolommen x 4 rijen van 64 x 128. Elke rij is een vlamtong die over 8 frames likt,
+  zwaait en uiteenvalt (value noise die naar boven schuift over een druppelvorm). De kleur zit in de textuur (wit-geel
+  hart, oranje, rode rand), alpha is de dichtheid. Rand van 2 pixels transparant, zodat de kleinere mips niet in het
+  buurframe lopen.
+- `SmokePuff.png` (128): een zachte, wat bobbelige witte wolk; `Scorch.png` (256): een donkere brandvlek met bruine rand.
+- Compressie *High Quality* (ASTC 4x4 op de Quest): met de standaardcompressie kregen de vlammen gekleurde randjes.
+- Verwijder een textuur om ze opnieuw te maken; de materialen worden bij elke build herschreven.
+
+**Een vuur** (`EmotionWorldSetup.AddFire`, zelfde aanroep als voordien) heeft vier deeltjessystemen in de `_particles` van
+zijn anchor (dus gewicht en smoke test zoals voordien) en een brandvlek:
+
+| Deel | Materiaal | Wat | Levend (max) |
+| --- | --- | --- | --- |
+| `Flames` | `Particle_Fire` (additief, flipbook) | vlamtongen, *vertical billboard* (blijft rechtop als de speler zijn hoofd kantelt), onderkant op het deeltje (pivot 0,5), 1 cm boven het oppervlak geboren, een willekeurige rij, lichte noise | ongeveer 18 (40) |
+| `Glow` | `Particle_Additive` | zachte gloed laag in de vlammen; het heldere midden blijft boven het oppervlak (anders sneed het oppervlak er een harde lijn in) | ongeveer 4 (8) |
+| `Sparks` | `Particle_Additive` | vonken die stijgen, dwarrelen en doven, uitgerekt naar hun snelheid | ongeveer 15 (30) |
+| `Smoke` | `Particle_Smoke` (alpha) | een beetje donkere rook boven de vlammen, achter de vlammen getekend (`sortingFudge` 20) | ongeveer 12 (24) |
+| `Scorch` | `Scorch` (URP Unlit, transparant) | brandvlek 3 mm boven het oppervlak, groeit met het gewicht (`_grow`, zonder zwaaien); kleiner als het oppervlak kleiner is (nachtkastje) | |
+
+Het vuur gaat op het oppervlak onder het opgegeven punt (een straal van 5 cm erboven tot 40 cm eronder, het eerste vlak
+dat naar boven kijkt). Geen oppervlak: het vuur blijft op het punt, zonder brandvlek. Snelheden schalen met de grootte
+(afgesteld voor 0,3 m).
+
+**Licht.** `EmotionEffectAnchor` flikkert nu met een trage en een snelle ruis samen (`1 - flicker x (0,6 traag + 0,4
+snel)`, op 0,4 x en 1,9 x de flikkersnelheid): een vlam die ademt in plaats van een snelle tik. Enkel het vuurlicht
+flikkert.
+
+**Prototype1** (`Prototype1SceneBuilder.BuildEffects`): het vuur op het bed staat nu in de hoek van het voeteneinde aan
+de kant van het nachtkastje (12 cm van het einde van de matras, 0,25 m), niet meer midden op de voeten van Patiënt X; het
+vuur op de vloer zoekt een plek met 1,1 m vrij erboven (niet onder een tafel); het vuurlicht hangt 0,8 m boven het midden
+van de vuurtjes. `Prototype1` en `Prototype1_LOD` zijn opnieuw gebouwd. `Scenario01_PatientRoom` en `ShiftHospital`
+krijgen het nieuwe vuur pas als hun builder opnieuw draait.
+
+**Previews** (`Editor/FirePreview.cs`, met graphics): `RenderBefore`, `RenderAfter` en `RenderLodCopy` zetten de vuurtjes
+van Anger op vol, laten ze 1,5 s branden en renderen de kamer en elk vuur van dichtbij naar
+`docs/Screenshots/better_fire/` (`before_*` is het oude vuur). Zonder de rode kleurfilter van de patient view.
+
+**Budget.** Ongeveer 50 deeltjes per vuur (limiet 200 per systeem), één extra licht voor Anger, geen schaduwen, geen
+soft particles of vervorming (die hebben een extra pass of de dieptetextuur nodig).
+
+**Tests.** Compile-check, builders en previews in batchmode zonder fouten. Smoke tests (`RunEmotionWorld`,
+`RunPrototype1`) niet gedraaid. **Niet getest** op de Quest 3 of via Quest Link: overdraw als de speler met zijn hoofd in
+het vuur staat, en hoe het flikkeren in de headset aanvoelt.
+
+## 41. De LOD-dokters (2026-12-11, Jalil, change `lod-doctors`)
+
+**Waarom.** In `Prototype1_LOD` stonden de gedetailleerde LOD-verpleegkundigen (39) naast Liam's low-poly dokters.
+Jalil vroeg dokters in dezelfde kwaliteit, uit de download `doctorsurgeon-breathing-idle` ("Breathing Idle", Mixamo-
+personage Ch16: een jonge chirurg in teal scrubs met muts, masker en schoenen, ongeveer 58.000 driehoeken, texturen van
+4096 en 2048). De download zelf staat niet in Git.
+
+**Blender.** `Tools/Blender/doctor_lod.py` (uitleg in `Tools/Blender/README.md`) volgt het patroon van de
+LOD-verpleegkundige en schrijft naar `Assets/_Project/Art/Generated/Characters/DoctorLOD/` (ongeveer 12 MB):
+- `DoctorLOD_Male.fbx` en `DoctorLOD_Female.fbx` met Liam's 25 botten en drie skinned meshes: de man 17.427, 6.613 en
+  2.435 driehoeken, de vrouw 17.652, 6.730 en 2.481. De 14 gezichtsvormen van Liam's `FaceController` zitten op LOD0.
+- De texturen op de grootte van de download, met een eigen huidtextuur voor de vrouw.
+
+**Zonder masker.** De dokters praten met de student, dus het masker gaat eruit. Onder het masker was de huid in de
+textuur een grijze schaduw met strepen van de bandjes. Het script maakt die huid even licht als de huid errond en vult
+de strepen en de ongeschilderde plekjes. Hetzelfde voor de donkere band waar het scrubtopje op de huid lag (de V van de
+hals en de mouwranden): die band wordt naast de mesh van het topje gezocht en opgetild naar de huid errond.
+
+**De vrouw** is dezelfde mesh met hetzelfde skelet, vloeiend vervormd (smallere schouders, borsten, smallere taille,
+bredere heupen, kleinere kaak en neus, vollere lippen), met langere wimpers, een rondere muts en een kleine knot. Haar
+huidtextuur is die van de man zonder stoppels en baardschaduw, met dunnere gebogen wenkbrauwen, een beetje make-up
+(wimperlijn, oogleden, wangen, lippen), een gladdere huid en bruin haar onder de muts.
+
+**Gezichtsvormen.** Twee fouten die enkel zonder masker opvielen:
+- *MouthOpen*: `nurse_face` beweegt alles tot 2 mm boven de mondlijn mee met de kaak. Bij deze dokter was dat de
+  onderrand van de bovenlip, die dan als een vlies over de open mond hing. `keep_upper_lip` leest in de textuur welke
+  kant van de donkere binnenkant van de lippen een punt ligt en houdt de bovenlip stil (ook in Grimace). De binnenkant
+  van de lippen is nu egaal donkerrood met weinig glans.
+- *Blink*: met `importBlendShapeNormals = None` (zoals Liam's low-poly personages) hield het gesloten ooglid de normalen
+  van de ooglidrand, die de oogkas in wijzen: knipperen was een donkere vlek. Unity berekent nu de normalen van de vormen
+  (`Calculate`, zoals bij de LOD-verpleegkundige), en de rand van de bovenleden in de textuur is lichter.
+
+**Unity** (`ProCommVR > Setup > Doctor LOD`, batchmode `ProCommVR.Editor.DoctorLodSetup.Run`):
+- Materialen in `Assets/_Project/Materials/Characters/DoctorLOD/`: URP Lit in de specular-workflow (`DoctorLOD_Clothes`,
+  `DoctorLOD_Gear`, `DoctorLOD_Lashes` cutout, `DoctorLOD_Male_Skin`, `DoctorLOD_Female_Skin`), met de textuurfuncties van
+  `NurseLodVariantsSetup`.
+- Import: Humanoid met de botmapping van Liam's verpleegkundige, gezichtsvormen met berekende normalen.
+- Prefabs `Assets/_Project/Prefabs/Characters/DoctorLOD/DoctorLOD_<look>.prefab`: Liam's `Doctor_Male` of
+  `Doctor_Female` Animator Controller, een `LODGroup` (0,26, 0,10, 0,01: op de Quest LOD0 tot ongeveer 3 m, LOD1 tot 8 m)
+  en de gezichtscomponenten van de catalogus.
+- Catalogus (`CharacterVariationsSetup.DoctorLodVariations`), alleen het slot `Skin` gekleurd:
+
+| Id | Model | Huid, lengte |
+| --- | --- | --- |
+| `LOD_Doctor_M` | `Male` | licht, 1,01 |
+| `LOD_Doctor_M_Tan` | `Male` | getaand, 1,00 |
+| `LOD_Doctor_M_Dark` | `Male` | donker, 1,04 |
+| `LOD_Doctor_F` | `Female` | licht, 0,96 (de hoofddokter) |
+| `LOD_Doctor_F_Medium` | `Female` | medium, 0,98 |
+| `LOD_Doctor_F_Dark` | `Female` | donker, 0,95 |
+
+**De scene.** `Prototype1LodSceneBuilder` (menu `13. Build Prototype 1 LOD (copy with the LOD nurses and doctors)`)
+vervangt in de kopie ook de dokters; `Prototype1` verandert niet.
+
+| In Prototype1 | In de kopie |
+| --- | --- |
+| `Lobby_Doctor_Male` | `Lobby_LOD_Doctor_M_Dark` |
+| `Lobby_Doctor_Female` | `Lobby_LOD_Doctor_F_Medium` |
+| `HeadDoctor` | `HeadDoctor` (look `LOD_Doctor_F`) |
+
+De hoofddokter houdt haar naam (andere code zoekt haar zo), Liam's `DoctorSpeaker` en `DoctorPointer` verhuizen mee
+naar het nieuwe personage, de builder controleert dat hun verwijzingen (gezicht, kijkrichting, Animator) binnen het
+nieuwe personage wijzen, en `HeadLookAt` houdt een bereik van 5 m.
+
+**Previews** (met graphics): `DoctorLodSetup.RenderPreviews` (rij, gezichten, elke LOD geforceerd, gezichtsvormen van
+beide looks, automatisch op 1,5, 5 en 12 m) en `Prototype1LodSceneBuilder.RenderDoctorPreviews` (`scene_*.jpg`), in
+`docs/Screenshots/lod_doctors/`, samen met de Blender-renders (`doctor_*`). De dokterpreviews renderen met het
+kwaliteitsniveau Mobile, zoals de Quest. Het PC-niveau heeft SSAO (radius 0,3 m) en dat tekende een donkere vlek op de
+zijkant van de hals die de headset niet toont. Het niveau gaat daarna terug en `QualitySettings.asset` wordt niet
+opnieuw bewaard.
+
+**Tests.** Compile-check zonder fouten. `doctor_lod.py` eindigt met `all checks passed`; setup, builder en previews
+draaiden in batchmode zonder fouten. Op vraag van Jalil zijn de smoke tests (`RunCharacterVariations`,
+`RunPrototype1`) niet gedraaid.
+
+**Beperkingen.**
+- De vrouw is een vervormde man: haar gezicht oogt nog wat mannelijk.
+- Bij een wijd open mond scheuren de mondhoeken een beetje; bij spreken (kleinere gewichten) valt dat weinig op.
+- Met het PC-kwaliteitsniveau (in de editor als PC het huidige niveau is, bijvoorbeeld via Quest Link) maakt SSAO de
+  zijkant van de hals donkerder. Een kleinere SSAO-radius in `PC_Renderer` zou dat oplossen, maar raakt alle scenes.
+- Licentie en bron van de download nog na te kijken (`CREDITS.md`).
+- Patiënt X als LOD-personage wacht op de download van Jalil (Sketchfab *Female Patient*, een mannelijke versie).
+
+**Niet getest** op de Quest 3 of via Quest Link: de framerate met drie extra gedetailleerde personages, het gezicht en
+het knipperen in de headset, de LOD-wissels.
+
+## 42. Snelle fixes in het gesprek (2026-12-12, Jalil, change `conversation-quick-fixes`, roadmap 30)
+
+**Baseline.** `tests/run_label_tests.py` met `qwen3.5:4b` op 2026-12-12, vóór elke codewijziging, op 40 zinnen (de 38
+bestaande plus de echo van de openingszin en "I can see you're really sad and disappointed. That must be hard."). Het
+script telt nu ook de classifier-aanroepen per zin (een quote-retry en de controle van een kritiek label zijn een tweede
+aanroep). Resultaat: **36/40 juist**, **47 classifier-aanroepen voor 40 zinnen**.
+- Fout: 23 en 38 (beledigingen: wel unsafe, maar met de labels `dismissive` en `invalidated_feeling`), 36 ("antibiotics
+  through the drip": `false_promise` in plaats van `explained_why_staying`), 40 (`named_emotion` én
+  `named_emotion_partial`).
+- Twee aanroepen: 16 (controle van het kritieke label, de zin heeft "don't"), 21, 22, 24, 36, 39 en 40 (quote-retry).
+- De echo (39) kreeg geen labels in deze run; in november kreeg dezelfde zin `offered_alternative_connection`.
+
+**Echo.** In 13 sessies (november en 2026-12-08) was de "zin van de student" de openingszin van de patiënt. Alle 13 hebben
+precies één beurt en eindigen met `stopped`: het patroon van de smoke test `RunPrototype1`, die tot nu toe de opgenomen
+openingszin van de patiënt in `VoiceActivityTalk.Feed` stak als test voor handsfree praten. Bij echt spelen is geen echo
+gevonden; de blokkering van 0,4 s na zijn laatste woord blijft dus zoals ze was. De test gebruikt nu de opgenomen
+testzin `Tools/AiServer/tests/audio/debrief_1.wav`.
+- Server: `engine.echo_of(session, transcript, threshold)` vergelijkt een gesproken zin (minstens 5 woorden) met de
+  openingszin en zijn laatste twee antwoorden (ook per zin): is ze erin vervat of minstens `echo_threshold` (config, 0,85)
+  gelijk, dan geeft `/turn/audio` `{"echo": true, "transcript", "timings_ms"}` terug. Geen beurt, spanning en vertrouwen
+  blijven, de zin staat in `echoes` van het bewaarde transcript.
+- Unity: `AiTurn.echo` en `[NonSerialized] ignored`. `AiTalkClient.SendAudio` zet `ignored` en logt een waarschuwing;
+  `AiNpc.Apply` doet niets met een genegeerde beurt (geen clip, geen `TurnApplied`, `LastTurn` blijft) en meldt
+  `EchoIgnored`. `VoiceActivityTalk` logt dan hoeveel seconden na zijn laatste woord de verstuurde zin begon (met
+  luidsprekers in plaats van een headset: After Patient Seconds verhogen).
+
+**Nooit X.** `engine.repair_vocative_x` knipt een aanspreking met X weg ("I was a baker, Mr. X. Now..." wordt "I was a
+baker. Now...", ook "nurse X" en "X, ..." vooraan). Daarna weigert `_content_problem` elke andere X (ook "Mr. X", vroeger
+toegelaten) en vraagt het model nog eens; "X-ray" mag. In `test_v2_fixes.py` is "Mr. X is just tired." nu dus fout.
+
+**Kritieke reactie per dag.** De standaardreactie op een vals ontslag is neutraal ("Home? Can you even promise me
+that?"). Een zorg heeft `critical_reactions` (`{"false_discharge_promise": {"reply"}}`: feest, Max, Anna, het been) die
+pas telt als de zorg ontdekt is (`worry_discovered`); de emotie komt van de stemming (`days.moods.*.critical_emotion`:
+Sad, Worried, Angry). `Scenario.with_day` zet ze op het kritieke label (`critical_reaction_worry`,
+`critical_reaction_emotion`).
+
+**Reacties op beledigen en een ander onderwerp.** Stap 2 van `run_turn` kiest uit `reactions.unsafe` of
+`reactions.off_topic` (per stemming `days.moods.*.reactions`, ook na een stemmingswissel via `reactions_by_mood`), nooit
+zijn vorige zin, met `reaction_emotion` als de band die toelaat. Escalatie houdt het actorpad. Scenario's zonder
+`reactions` (de andere vier) houden `fallback_lines`.
+
+**Animatie uit de emotie.** `ActorOutput.animation` staat niet meer in het schema van het model (`SkipJsonSchema`); de
+prompt vraagt geen animatie meer. `Engine._animation_for` neemt `emotion_to_animation` en valt terug op de eerste
+animatie van de band (in bed: `Laying`). Unity krijgt `animation` zoals voordien.
+
+**`replaces`.** Een label kan zwakkere labels van dezelfde zin vervangen (`_filter_labels`, vóór
+`max_labels_per_turn`): `named_emotion` vervangt `named_emotion_partial`, `helped_with_worry`,
+`offered_alternative_connection` en `motivated_small_step` vervangen `offered_support`. Het weggevallen label telt niet
+in `label_counts`.
+
+**Quote zonder tweede aanroep.** `_classify` vraagt het model niet meer opnieuw om de quote. `clean_quote` knipt af bij
+een nieuwe regel, `"`, `}`, `**`, `<br>` of `- **`; staat de quote dan in de zin, dan is ze goed. Anders neemt
+`shared_run` de langste reeks van minstens 3 woorden die quote en zin delen. Anders de hele zin, met de notitie "using
+the whole sentence" (de nabespreking toont het item dan als onzeker).
+
+**Waar de data staat.** Alles in `Tools/AiServer/scenarios/disappointed_patient.json`: `reactions`, `reaction_emotion`,
+`days.moods.*.reactions`, `reaction_emotion`, `critical_emotion`, `days.worries.*.critical_reactions`, `labels[].replaces`
+en de neutrale `critical_reaction`. `echo_threshold` in `config.json`. Alle nieuwe zinnen zijn door Claude geschreven en
+moeten nagelezen worden door de inhoudsexpert.
+
+**Tests.** Nieuw: `tests/test_quick_fixes.py` (44 checks zonder Ollama, ook `/turn/audio` met een nep-Whisper) en de
+EditMode-test `Assets/Hospital/Editor/AiTalk/Tests/EchoTurnTests.cs`. `tests/run_label_tests.py` telt nu ook de
+classifier-aanroepen. Na de change: **37/40 juist** (was 36/40: zin 40 is nu goed door `replaces`), **41
+classifier-aanroepen voor 40 zinnen** (was 47; de enige tweede aanroep is de controle van het kritieke label bij zin 16),
+63 s in plaats van 85 s. Nog fout, zoals vóór de change: 23 en 38 (beledigingen zijn unsafe maar houden de labels
+`dismissive` en `invalidated_feeling` in het log: het unsafe-pad past hun effect op spanning en vertrouwen niet toe,
+maar de nabespreking telt ze wel als te vermijden labels, wat bij een belediging klopt) en 36.
+
+Live playthroughs (`tests/run_playthroughs.py --save`, `qwen3.5:4b`, 2026-12-12): 16/20. Dezelfde 4 falen ook op de
+code van vóór de change (zelfde run op commit `d548ec1` in een tijdelijke worktree), dus niet door deze change:
+`round1 sad day` en `video call` (het gesprek bereikt END bij het aanbod, zodat de events erna niet meer gebeuren),
+`round2 ... closed questions` (de verwachting klopt niet meer met de data: de opening zegt "knee" en de nachtnotitie
+noemt de broer) en `round4c he talks about his job` (de classifier vindt "What did you do for a living?" off-topic).
+In de 20 bewaarde sessies (65 beurten): geen notitie "animation ... does not fit band", geen X in een antwoord, geen
+tweede classifier-aanroep voor de quote, geen echo; de actor deed er gemiddeld (mediaan) 965 ms over.
+
+Unity: batchmode compile zonder fouten en de EditMode-tests van AiTalk 18/18 (ook `EchoTurnTests`). `RunPrototype1`
+draait Jalil zelf. Niet getest op de Quest 3 (de AI-server draait op de laptop, spelen via Quest Link).
+
+## 43. Wat hij vandaag nodig heeft, zijn signalen en een gerichte nabespreking (2026-12-12, Jalil, change `patient-needs-debrief`, roadmap 31)
+
+**Waarom.** De patiënt praatte algemeen en de nabespreking bleef algemeen ("je stelde een open vraag"). Voorbeeld: in de
+sessie van 2026-12-08 (een dag met de hond als zorg, nu de fixture `Tools/AiServer/tests/fixtures/dog_day_2026-12-08.json`)
+zei hij in beurt 3 "My leg throbs bad, and I keep thinking about Max at home", waarna de student naar een verjaardag
+vroeg. De oude rubric gaf dat gesprek 18/18.
+
+**Behoeften en signalen (`needs.py`).** Hij heeft per dag behoeften, als data in `disappointed_patient.json`:
+`feel_heard` (iemand benoemt wat hij voelt), `know_why` (waarom hij nog moet blijven), `something_to_do` (één kleine stap
+in bed), de behoefte van het lichaam van de dag (`pain`, `rest` of `nausea`) en de zorg van de dag (`worry`, verborgen tot
+hij ze vertelt). Een behoefte is `open`, `partly` of `met` (`met_by` en `partly_by`: labels, events zoals water geven, of
+het juiste gevoel benoemd). Een signaal is een zin van hem met een `cue_word` van de eerste open behoefte (op
+`priority`). De volgende zin van de student volgt het signaal als die een `follow_word` bevat, de behoefte (deels)
+vervult, of een open vraag is met een inhoudswoord uit zijn zin; anders is het signaal gemist. Een signaal in een beurt
+die off-topic of onveilig was of het gesprek beëindigde, telt niet. `Engine` houdt de toestand bij in `session.needs`
+(per behoefte: status, signalen, gevolgd, gemist), elke beurt geeft `needs` terug en het sessiebestand bewaart ze.
+
+**De prompt van de actor.** Geen getallen meer: "How you feel and speak now: <instructie van de band>" en "How much you
+trust this nurse: quite a lot" (`rules.trust_words`), de open behoeften als "What you still need from this nurse (never
+list these out loud)", hoogstens één regel "This turn: ..." (zijn reactie als een behoefte net vervuld is, of een duwtje
+naar een behoefte waar hij al twee antwoorden niets over zei; niet als er al een andere notitie is, zoals een
+onderbreking) en drie voorbeeldzinnen per stemming (`days.moods.*.examples`). De andere vier scenario's houden de oude
+regels met getallen.
+
+**Rubric met niveaus.** De 9 items van scenario 1 hebben `levels`: het eerste niveau waarvan `if` klopt, geeft de score.
+`caps` leggen een plafond met een eigen tekst (bijvoorbeeld jargon: hoogstens 1). Voorwaarden: `need_met`,
+`need_partly`, `cue_followed`, `cues_missed_max`, `labels_any`, `labels_none`, `labels_too_early_any`,
+`worry_discovered`, `worry_helped`, `trust_end_gte`, `trust_gain_gte`, `tension_end_lte`, `tension_drop_gte`,
+`student_turns_gte`; een onbekende sleutel is een fout. Items met `scoring` (de andere vier scenario's) werken zoals
+voordien: dezelfde scores en sleutels, nagekeken met de code van vóór de change. Nieuw of anders: item 5 "Helpt met wat
+vandaag het zwaarst weegt" (de zorg van de dag, niet meer altijd het feest) en item 7 "Pikt zijn signalen op". Gevolg:
+stilte 0/18, de hond-dag van 2026-12-08 15/18 (was 18/18), een goed gesprek op een hond-dag 18/18. De check "events
+veranderen de score niet" in Liam's `test_engine_rules.py` is vervangen: hem rechtop helpen zitten is nu een kleine stap
+(item 4: 0 zonder de events, 2 met).
+
+**Feedbackpunten.** `debrief.feedback_points` kiest hoogstens drie punten: de kritieke fout, het belangrijkste werkpunt
+(volgorde in `debrief.improve_priority`: een gemist signaal over de zorg, een verkeerd gevoel benoemd, de zorg gekend
+maar niets gedaan, een gemist pijnsignaal, de zorg nooit ontdekt terwijl hij er niet op hintte, ...) en één compliment
+met bewijs uit dit gesprek (`praise_priority`). Elk punt noemt de beurt, zijn zin en de zin van de student, zegt wat er
+gebeurde (feed back) en geeft een betere zin (feed forward), met een notitie van hoogstens 8 woorden. Voorbeelden:
+- Fixture: "In turn 3 he said: "My leg throbs bad, and I keep thinking about Max at home." Then you said: "What is it
+  about the birthday that matters most to you?" That was his hint about Max, his dog alone at home. Ask about it before
+  you move on." Betere zin: "Who's Max? Tell me about him."
+- Verkeerd gevoel: "You said he was sad, but today he was mostly afraid. The night notes said he rang the call bell three
+  times."
+- Live gevonden en opgelost: een punt beweerde "He hinted about home" terwijl hij dat nooit deed. Zonder enige hint over
+  zijn zorg is het punt nu "You never found out what weighed on him most today" (`need_unmet:worry_unseen`), en een
+  echt gemist signaal (zijn knie) gaat voor. `turn` en `item_id` zijn 0 in plaats van null (Unity leest ze als int).
+- De vaste teksten van item 1 en 9 spraken altijd over verdriet en kaarsjes; ze zijn nu neutraal, want ze komen in een
+  compliment of in de herinnering ook op een bange of boze dag.
+
+**Live stem van de dokter.** `/session/{id}/debrief` spreekt de tekst en de betere zin van elk punt uit met
+`debrief.doctor_voice` (Piper `en_US-kristin-medium`, dezelfde stem als de vooraf opgenomen regels, `doctor_length_scale`
+1,08), gecachet in het geheugen en niet in het sessiebestand. Live gemeten op deze pc: 227 tot 489 ms voor de hele
+nabespreking met de stem van één punt, 5 tot 13 ms uit de cache (eis: onder 5 s). Lukt de stem niet, dan blijft de tekst
+zonder audio. De server laadt de stem bij het opstarten.
+
+**Unity.** `AiFeedbackPoint` en `AiDebrief.feedback_points` (`AiTalkData.cs`); `DebriefData.Points` met de clips uit
+base64 (vrijgegeven bij een volgende nabespreking en in `OnDestroy`). `DebriefDirector.FeedbackStep`: met punten
+`PointsStep` (intro, de dokter wijst naar de beurt op de tafel, de live clip, een notitie in de kleur van de rol, de
+eerste betere zin één keer); zonder punten (de andere scenario's) de code van voordien. `MemoryStep` speelt de kritieke
+beurt, anders de beurt van het werkpunt, anders `MostImportant()`, met de betere zin van het punt. De notities van items
+1, 5 en 7 in `DebriefLines_Scenario1.json` volgen de nieuwe items. `gen_doctor_lines.py --only-missing` rendert nu ook
+regels waarvan de tekst veranderde (vroeger bleef de oude stem bij de nieuwe tekst staan) en schrijft het manifest met
+LF; pager en kleindochter zijn na het renderen teruggezet (zelfde tekst). Daarna Import Doctor Lines.
+
+**Waar de data staat.** `Tools/AiServer/scenarios/disappointed_patient.json`: `needs`, `persona.examples`,
+`rules.trust_words`, `days.bodies.*.needs`, `days.worries.*.need`, `days.moods.*` (`feeling_en`, `feeling_words`,
+`feeling_clue_en`, `feeling_better_phrase`, `examples`), `rubric[].levels`, `caps`, `note_en` en in `debrief`:
+`templates_en`, `improve_priority`, `praise_priority`, `notes_en`, `better_phrases`, `too_early_what`,
+`worry_unseen_en`, `doctor_voice`, `doctor_length_scale`. Uitleg van de sleutels: `Tools/AiServer/README.md`. Alle
+nieuwe teksten (behoeften, signaalwoorden, voorbeelden, feedback, betere zinnen) zijn door Claude geschreven en moeten
+nagelezen worden door de inhoudsexpert.
+
+**Theorie** (nog te bevestigen door de inhoudsexpert). Signalen en reacties volgen VR-CoDES (Verona Coding Definitions of
+Emotional Sequences: de patiënt geeft een signaal, de zorgverlener geeft er ruimte aan of niet). Het benoemen van het
+gevoel volgt NURSE (Name, Understand, Respect, Support, Explore). Elk punt volgt feed back en feed forward (Hattie en
+Timperley: wat gebeurde er, wat doe je de volgende keer).
+
+**Tests.** Zonder Ollama: `tests/test_needs.py` (28 checks) en `tests/test_debrief_levels.py` (44 checks), en de
+bestaande `test_engine_rules`, `test_v2_fixes`, `test_quick_fixes`, `test_understood`, `test_natural_replies` en
+`test_case_facts`: allemaal geslaagd. De vier andere scenario's: dezelfde scores en sleutels als op `e8b84fd`. Labeltests
+(`qwen3.5:4b`): 37/40 met 41 classifier-aanroepen, dezelfde fouten (23, 36, 38) als na `conversation-quick-fixes`.
+Unity: batchmode compile zonder fouten, Import Doctor Lines (40 vaste regels, 37 feedbackregels), EditMode Debrief en
+AiTalk 32/32 (met de twee nieuwe tests in `DebriefDataTests.cs`).
+
+Live playthroughs (`tests/run_playthroughs.py --save`, `qwen3.5:4b`, 2026-12-12): 17/20. Dezelfde drie falen als vóór
+de change (sectie 42): `round1 sad day` en `video call` (END vóór de events) en `round2 ... closed questions` (de
+verwachting klopt niet met de data). `round4c he talks about his job` slaagt nu. `round2 ... open questions` faalde de
+eerste keer op een CUDA-geheugenfout van Ollama (oorzaak onduidelijk, Piper draait op de CPU) en slaagde opnieuw
+gedraaid.
+
+Scores van de bewaarde sessies (nabespreking offline berekend op de live toestand van de behoeften):
+- Goede gesprekken: 14/18 (`round1`), 13/18 (`video call`, `round2 ... open questions`), 11/18 (`round4b dog day`,
+  `roadmap6 angry turns sad`), 9/18 (`round3`, `interrupts: glasses`).
+- Korte functionele tests (1 tot 4 beurten): 0 tot 6/18.
+- Grof, geëscaleerd of kritiek: 0/18. Geen gesprek zonder inzet scoort boven 0.
+- Het werkpunt was meestal `need_unmet:worry_unseen` (de korte tests komen nooit aan zijn zorg), in de langere gesprekken
+  een gemist signaal over de zorg (`missed_cue:worry`, met beurt) of `need_unmet:know_why`.
+
+In 65 gesproken beurten (21 sessies) kwam 38 keer een "This turn"-regel: 12 keer zijn reactie op een vervulde behoefte,
+26 keer een duwtje, waarvan 19 naar `know_why`. Voelt hij in de playtest te sturend, dan is dat de eerste plek om te
+kijken (bijvoorbeeld een duwtje pas na drie stille antwoorden). De actor deed er mediaan 810 ms over (na
+`conversation-quick-fixes` 965 ms): de prompt zonder getallen en met voorbeelden maakt hem niet trager.
+
+`RunPrototype1` en de nabespreking met de live server draait Jalil zelf. Niet getest op de Quest 3 (de AI-server draait
+op de laptop, spelen via Quest Link).

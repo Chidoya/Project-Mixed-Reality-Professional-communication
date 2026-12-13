@@ -292,6 +292,33 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
   Python-tests, 20 live playthroughs met `qwen3.5:9b`, EditMode 44/44, Play mode smoke tests (ook live met de server);
   `RunPrototype1` faalt op de naamcheck van het klembord (zie het rapport). Niet op de Quest 3 getest. Alle teksten door
   Claude geschreven, na te lezen door de inhoudsexpert. Verslag en speltest-checklist: `docs/rapport_2026-12-10.pdf`.
+- 2026-12-10 (Jalil): de LOD-verpleegkundige in zes looks (vrouw en man; jong, volwassen, ouder), commit 2698c75 op
+  `jalil`, niet gepusht (`ARCHITECTURE.md` sectie 39). `Tools/Blender/nurse_lod_variants.py` maakt uit de download
+  (`nurse-surgical-rigged/`) per look een FBX met LOD0 17.668, LOD1 7.239 en LOD2 2.730 driehoeken, met texturen op de
+  grootte van de download. `NurseLodVariantsSetup` maakt URP Lit-materialen in de specular-workflow (met de specular- en
+  glossmaps van de download) en prefabs met een `LODGroup`: wissels op ongeveer 3 m, 8 m en 80 m op de Quest (LOD bias 1;
+  in de editor op dubbele afstand). In de catalogus staan acht variaties `LOD_Nurse_*` (huid, haar, lengte: vrouwen
+  0,96 tot 1,00, mannen 1,04 tot 1,07). `Prototype1_LOD.unity` is een kopie van Prototype1 (builder
+  `Prototype1LodSceneBuilder`, menu 13) waarin de vijf verpleegkundigen in de lobby de LOD-looks dragen; Prototype1 is
+  ongewijzigd. Gecontroleerd: de planten van Joy hebben dezelfde vorm als de download, maar hun textuur is 1K in plaats
+  van 2K, zonder normal-, AO- of roughnessmap; het gedownloade ziekenhuis wordt niet gebruikt. Getest: compile-check,
+  setup, builder en previews in batchmode. Geen smoke tests, niet op de Quest 3 getest. Ongeveer 26 MB extra in Git
+  zonder LFS.
+- 2026-12-12/13 (Jalil): roadmap 30 (`conversation-quick-fixes`, commit `e8b84fd`) en 31 (`patient-needs-debrief`,
+  commit `f6e22b7`) samen gebouwd, rechtstreeks op `jalil`, niet gepusht (`ARCHITECTURE.md` secties 42 en 43).
+  - 30: een echo van zijn eigen zin telt niet als beurt, nooit "X" tegen de verpleegkundige, de reactie op vals ontslag
+    past bij de dag, eigen reactiezinnen op een belediging of ander onderwerp, de animatie volgt uit de emotie, een sterker
+    label vervangt een zwakker, geen tweede classifier-aanroep voor de quote.
+  - 31: de patiënt heeft per dag behoeften (gehoord worden, weten waarom, iets kleins doen, de klacht van zijn lichaam,
+    de verborgen zorg) en laat hints vallen; de server houdt bij of de student erop ingaat. De rubric scoort per niveau
+    met voorwaarden als data (basis voor roadmap 4). De dokter geeft hoogstens drie punten (kritiek, werkpunt, compliment)
+    met de beurt, zijn zin, een betere zin, live in zijn stem; de herinnering speelt de beurt van het werkpunt.
+  - Getest: Python-tests geslaagd, labeltest 37/40 (was 36/40), live playthroughs 17/20 (de drie die falen, faalden ook
+    vóór de changes), goede gesprekken 9 tot 14 op 18 en niets zeggen 0, de andere vier scenario's scoren zoals voordien,
+    nabespreking met stem 0,2 tot 0,5 s, compile-check en EditMode 32/32.
+  - Nog niet getest: `RunPrototype1` en de nabespreking in Unity met de live server (doet Jalil), de Quest 3. Liam's check
+    in `test_engine_rules.py` aangepast (rechtop helpen zitten telt nu als kleine stap). Alle nieuwe teksten door Claude
+    geschreven, na te lezen door de inhoudsexpert of een docent verpleegkunde. Liam nog op de hoogte brengen.
 
 ## Beslissingen
 
@@ -338,6 +365,15 @@ compile-check, niet enkel vertrouwen op wat de editor toont:
 | 2026-11-30 | `instructie.md` verwijderd, zonder vervanging (vervangt 2026-10-12) | Jalil vond het geen goede werkwijze |
 | 2026-11-30 | OpenSpec 2.2.0 voor specs en changes, skills per project in de repo | Eén plek die zegt hoe de ervaring werkt, voor beide developers en elke agent |
 | 2026-12-10 | Taalmodel terug naar `qwen3.5:4b` (was `qwen3.5:9b`) | 9b paste niet in 8 GB VRAM naast Unity en antwoordde traag; 4b is ongeveer 3x sneller, iets minder betrouwbaar bij labels (Liam koos snelheid) |
+| 2026-12-10 | Personages met drie LOD's op basis van de download: 17.668 driehoeken tot ongeveer 3 m, 7.239 tot 8 m, 2.730 daarna | Veel NPC's in een scene, van dichtbij de kwaliteit van het origineel (keuze van Jalil) |
+| 2026-12-10 | LOD-verpleegkundigen in URP Lit specular-workflow met de specular- en glossmaps van de download (specular hoogstens 0,3) | De glans van het licht maakt het origineel beter; de eerdere vergelijking rendeerde het origineel zonder spiegeling |
+| 2026-12-10 | Geslacht en leeftijd in het model (Blender); huid, haar en lengte als variatiedata in Unity | Een man en ouderdom vragen een andere vorm en huid; kleur en lengte kunnen zonder nieuw model |
+| 2026-12-10 | De LOD-verpleegkundigen eerst in een kopie (`Prototype1_LOD`), Prototype1 blijft ongewijzigd | Stijlverschil met Liam's low-poly dokters en de framerate op de Quest nog niet beoordeeld |
+| 2026-12-12 | Roadmap 30 en 31 samen door Jalil (met Claude), rechtstreeks op `jalil`, geen feature branch | Beslissing van Jalil: 31 bouwt op 30, zo staan ze samen klaar voor de playtest; raakt Liam's code, Liam wordt op de hoogte gebracht |
+| 2026-12-12 | De patiënt krijgt geen cijfers voor spanning en vertrouwen meer, maar zijn open behoeften van de dag, voorbeeldzinnen per stemming en hoogstens één duwtje per beurt | Hij sprak te algemeen; een gesprek dat zijn zorg (de hond), de pijn en de juiste emotie miste, scoorde 18/18 |
+| 2026-12-12 | Rubric per niveau met voorwaarden als data; items met `scoring` houden de oude berekening | De echte rubric (roadmap 4) wordt dan enkel JSON; de andere vier scenario's scoren ongewijzigd |
+| 2026-12-12 | Nabespreking: hoogstens drie punten (kritiek, werkpunt, compliment) die de beurt en zijn zin noemen, met een betere zin, live in de stem van de dokter | De feedback was te algemeen; feed back en feed forward (Hattie en Timperley) op het echte moment |
+| 2026-12-12 | De animatie volgt uit de emotie, het taalmodel kiest ze niet meer | Het model koos in 94 van 102 beurten een animatie die gecorrigeerd moest worden |
 
 
 ## Open vragen

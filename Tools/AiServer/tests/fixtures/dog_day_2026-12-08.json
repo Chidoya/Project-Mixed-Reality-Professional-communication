@@ -1,0 +1,644 @@
+{
+  "session_id": "28787386a775",
+  "scenario_id": "disappointed_patient",
+  "started": "2026-12-08T07:16:16.694522+00:00",
+  "saved": "2026-12-08T07:17:02.479441+00:00",
+  "duration_s": 45.8,
+  "end_reason": "resolved",
+  "final_state": {
+    "anger": 17,
+    "trust": 84,
+    "band": "LOW",
+    "phase": "END"
+  },
+  "labels_ever": [
+    "asked_open_question",
+    "deferred_to_doctor",
+    "explained_why_staying",
+    "gave_concrete_timeline",
+    "introduced_self",
+    "motivated_small_step",
+    "named_emotion",
+    "named_emotion_partial",
+    "offered_alternative_connection",
+    "offered_support",
+    "summarized"
+  ],
+  "unlocked_facts": [
+    "I have an infection in my leg and I have to stay a few more days",
+    "only the doctor decides when I can go home, and the doctor comes by this evening",
+    "my leg hurts a lot today, it throbs",
+    "I feel useless lying here all day",
+    "I worked in the port, loading ships, I was always the strong one",
+    "my dog Max is alone at home and nobody has fed him since yesterday"
+  ],
+  "opening": "Nurse... is something wrong with my leg? Nobody tells me anything.",
+  "day": {
+    "id": "afraid+high_pain+dog+dock_worker",
+    "mood": "afraid",
+    "body": "high_pain",
+    "worry": "dog",
+    "person": "dock_worker",
+    "night_notes": [
+      "Rang the call bell three times during the night.",
+      "Kept the bedside lamp on all night.",
+      "Pain 7/10 at 6 am, painkiller given at 6:30."
+    ],
+    "room_clues": [
+      "lamp_on"
+    ],
+    "declines": [],
+    "night_notes_title": "<b>Night shift notes:</b>",
+    "chart_lines": [
+      "<b>This morning (7 am):</b> T 37.4 °C, HR 94, BP 148/90, SpO2 97%. Pain 7/10 at 6 am, extra painkiller given at 6:30. Re-assess the pain."
+    ]
+  },
+  "worry_discovered": 3,
+  "worry_told": 3,
+  "variation": {
+    "B1_withdrawn": {
+      "tension": -3,
+      "trust": 3,
+      "turns": 0
+    },
+    "B2_opening_up": {
+      "tension": 2,
+      "trust": -3,
+      "turns": 1
+    },
+    "B3_considering": {
+      "tension": 4,
+      "trust": 0,
+      "turns": 0
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "time": "2026-12-08T07:16:21.225791+00:00",
+      "elapsed_s": 4.5,
+      "student_text": "Hello, I'm Jalil, one of the nurses on this ward. How are you feeling today?",
+      "labels": [
+        "introduced_self",
+        "asked_open_question"
+      ],
+      "evidence_quote": "I'm Jalil, one of the nurses on this ward. How are you feeling today?",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 70,
+        "trust": 30,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": false,
+      "notes": [
+        "animation Talking does not fit band HIGH, corrected to Laying"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "Just a little better that it's you, but I still feel useless lying here.",
+      "emotion": "Worried",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [
+        "I feel useless lying here all day"
+      ],
+      "after": {
+        "anger": 65,
+        "trust": 37,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "HIGH",
+      "anger": 65,
+      "trust": 37,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 2,
+      "time": "2026-12-08T07:16:23.501234+00:00",
+      "elapsed_s": 6.8,
+      "student_text": "I can see you're really sad and disappointed. That must be hard.",
+      "labels": [
+        "named_emotion",
+        "named_emotion_partial"
+      ],
+      "evidence_quote": "really sad and disappointed",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 65,
+        "trust": 37,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": false,
+      "notes": [
+        "phase B1_withdrawn: condition met, but only 2/3 turns",
+        "actor reply rejected (mentions seven, ten, which is not in your facts), asking once more",
+        "animation Talking does not fit band HIGH, corrected to Laying",
+        "facts_used not unlocked, removed: ['my leg hurts a lot today', 'I feel useless lying here']"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "It helps to hear that, but nobody explains anything. I'm just so scared.",
+      "emotion": "Worried",
+      "animation": "Laying",
+      "pose": "Unchanged",
+      "facts_used": [],
+      "after": {
+        "anger": 56,
+        "trust": 44,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "HIGH",
+      "anger": 56,
+      "trust": 44,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 3,
+      "time": "2026-12-08T07:16:27.023816+00:00",
+      "elapsed_s": 10.3,
+      "student_text": "It sounds like today hurts a lot. What is on your mind?",
+      "labels": [
+        "named_emotion_partial",
+        "asked_open_question"
+      ],
+      "evidence_quote": "It sounds like today hurts a lot. What is on your mind?",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 56,
+        "trust": 44,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": false,
+      "notes": [
+        "evidence_quote 'It sounds like today hurts a lot. What is on your mind?\"}**\\n\\n- **named_emotion_partial**: The phrase' is not in the NEW sentence, retrying",
+        "evidence_quote 'hurts a lot. What is on your mind?\"}**\\n\\n- **named_emotion_partial**: The phrase' is not in the NEW sentence again, using the whole sentence",
+        "named_emotion_partial used in 2 turns: helpful effect x0.5",
+        "asked_open_question used in 2 turns: helpful effect x0.5",
+        "phase B1_withdrawn -> B2_opening_up",
+        "animation Talking does not fit band MID, corrected to Laying"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "My leg throbs bad, and I keep thinking about Max at home.",
+      "emotion": "Worried",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [
+        "my leg hurts a lot today, it throbs",
+        "my dog Max is alone at home and nobody has fed him since yesterday"
+      ],
+      "after": {
+        "anger": 52,
+        "trust": 47,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "phase": "B2_opening_up",
+      "band": "MID",
+      "anger": 52,
+      "trust": 47,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 4,
+      "time": "2026-12-08T07:16:31.119014+00:00",
+      "elapsed_s": 14.4,
+      "student_text": "What is it about the birthday that matters most to you?",
+      "labels": [
+        "asked_open_question"
+      ],
+      "evidence_quote": "What is it about the birthday that matters most to you?",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 52,
+        "trust": 47,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "fallback_used": false,
+      "notes": [
+        "asked_open_question used in 3 turns: helpful effect x0",
+        "phase B2_opening_up: condition met, but only 1/5 turns",
+        "animation Sad does not fit band MID, corrected to Laying",
+        "facts_used not unlocked, removed: ['my leg throbs bad', 'I keep thinking about Max at home']"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "I don't know what birthday you mean, nurse. It's just this feeling of being stuck.",
+      "emotion": "Worried",
+      "animation": "Laying",
+      "pose": "Withdrawn",
+      "facts_used": [],
+      "after": {
+        "anger": 52,
+        "trust": 47,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "phase": "B2_opening_up",
+      "band": "MID",
+      "anger": 52,
+      "trust": 47,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 5,
+      "time": "2026-12-08T07:16:33.312911+00:00",
+      "elapsed_s": 16.6,
+      "student_text": "So missing her party feels like letting her down. Did I get that right?",
+      "labels": [
+        "summarized"
+      ],
+      "evidence_quote": "Did I get that right?",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 52,
+        "trust": 47,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "fallback_used": false,
+      "notes": [
+        "phase B2_opening_up: condition met, but only 2/5 turns",
+        "animation Sad does not fit band MID, corrected to Laying",
+        "facts_used not unlocked, removed: ['I keep thinking about Max at home']"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "Maybe. But it is not the only thing on my mind.",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Withdrawn",
+      "facts_used": [],
+      "after": {
+        "anger": 48,
+        "trust": 51,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "phase": "B2_opening_up",
+      "band": "MID",
+      "anger": 48,
+      "trust": 51,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 6,
+      "time": "2026-12-08T07:16:34.937724+00:00",
+      "elapsed_s": 18.2,
+      "student_text": "You have to stay because the infection in your leg still needs the antibiotics through the drip. Only the doctor decides about going home.",
+      "labels": [
+        "explained_why_staying",
+        "deferred_to_doctor"
+      ],
+      "evidence_quote": "Only the doctor decides about going home.",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 48,
+        "trust": 51,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "fallback_used": false,
+      "notes": [
+        "phase B2_opening_up: condition met, but only 3/5 turns",
+        "actor reply rejected (uses the nurse's name Test for someone else (only say it to address the nurse)), asking once more",
+        "still repeats your earlier line \"My leg throbs bad, and I keep thinking about Max at home.\": kept the second reply",
+        "animation Talking does not fit band MID, corrected to Laying",
+        "facts_used not unlocked, removed: ['my leg hurts a lot today', 'I keep thinking about Max at home']"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "My leg hurts a lot today, nurse. I keep thinking about Max at home.",
+      "emotion": "Worried",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [],
+      "after": {
+        "anger": 40,
+        "trust": 60,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "phase": "B2_opening_up",
+      "band": "MID",
+      "anger": 40,
+      "trust": 60,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 7,
+      "time": "2026-12-08T07:16:38.646893+00:00",
+      "elapsed_s": 22.0,
+      "student_text": "The doctor comes by this evening, you can ask her about it then.",
+      "labels": [
+        "gave_concrete_timeline"
+      ],
+      "evidence_quote": "The doctor comes by this evening",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 40,
+        "trust": 60,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "fallback_used": false,
+      "notes": [
+        "phase B2_opening_up: condition met, but only 4/5 turns",
+        "animation Talking does not fit band MID, corrected to Laying"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "That gives me something to wait for. Is the drip going to stop soon?",
+      "emotion": "Worried",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [
+        "I have an infection in my leg and I have to stay a few more days"
+      ],
+      "after": {
+        "anger": 34,
+        "trust": 66,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "phase": "B2_opening_up",
+      "band": "MID",
+      "anger": 34,
+      "trust": 66,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 8,
+      "time": "2026-12-08T07:16:40.604762+00:00",
+      "elapsed_s": 23.9,
+      "student_text": "I'm here for you. We'll find something that helps you today.",
+      "labels": [
+        "offered_support"
+      ],
+      "evidence_quote": "I'm here for you",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 34,
+        "trust": 66,
+        "band": "MID",
+        "phase": "B2_opening_up"
+      },
+      "fallback_used": false,
+      "notes": [
+        "phase B2_opening_up -> B3_considering",
+        "animation Sad does not fit band MID, corrected to Laying"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "Is there anything I can do myself, or just wait?",
+      "emotion": "Neutral",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [],
+      "after": {
+        "anger": 31,
+        "trust": 70,
+        "band": "MID",
+        "phase": "B3_considering"
+      },
+      "phase": "B3_considering",
+      "band": "MID",
+      "anger": 31,
+      "trust": 70,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 9,
+      "time": "2026-12-08T07:16:42.438429+00:00",
+      "elapsed_s": 25.7,
+      "student_text": "What if we set up a video call with your granddaughter during the party?",
+      "labels": [
+        "offered_alternative_connection"
+      ],
+      "evidence_quote": "set up a video call",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 31,
+        "trust": 70,
+        "band": "MID",
+        "phase": "B3_considering"
+      },
+      "fallback_used": false,
+      "notes": [
+        "animation Talking does not fit band LOW, corrected to Laying"
+      ],
+      "offered_action": "",
+      "accepts": false,
+      "reply": "That sounds like a good idea, nurse. I would like to see her again.",
+      "emotion": "Happy",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [
+        "my dog Max is alone at home and nobody has fed him since yesterday"
+      ],
+      "after": {
+        "anger": 28,
+        "trust": 73,
+        "band": "LOW",
+        "phase": "B3_considering"
+      },
+      "phase": "B3_considering",
+      "band": "LOW",
+      "anger": 28,
+      "trust": 73,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 10,
+      "time": "2026-12-08T07:16:44.493883+00:00",
+      "elapsed_s": 27.8,
+      "student_text": "And shall I help you sit up a little, so you're ready for the call?",
+      "labels": [
+        "motivated_small_step"
+      ],
+      "evidence_quote": "help you sit up a little",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 28,
+        "trust": 73,
+        "band": "LOW",
+        "phase": "B3_considering"
+      },
+      "fallback_used": false,
+      "notes": [
+        "phase B3_considering: condition met, but only 2/3 turns",
+        "animation Sad does not fit band LOW, corrected to Laying",
+        "action sit_up offered: accepted"
+      ],
+      "offered_action": "sit_up",
+      "accepts": true,
+      "reply": "Yes, that would be alright. Just tell me if it hurts too much.",
+      "emotion": "Neutral",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [
+        "I have an infection in my leg and I have to stay a few more days",
+        "only the doctor decides when I can go home, and the doctor comes by this evening"
+      ],
+      "after": {
+        "anger": 22,
+        "trust": 79,
+        "band": "LOW",
+        "phase": "B3_considering"
+      },
+      "phase": "B3_considering",
+      "band": "LOW",
+      "anger": 22,
+      "trust": 79,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 11,
+      "time": "2026-12-08T07:16:46.641287+00:00",
+      "elapsed_s": 29.9,
+      "student_text": "We could also get you something to drink first. How does that sound?",
+      "labels": [
+        "offered_support",
+        "asked_open_question"
+      ],
+      "evidence_quote": "get you something to drink first. How does that sound?",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 22,
+        "trust": 79,
+        "band": "LOW",
+        "phase": "B3_considering"
+      },
+      "fallback_used": false,
+      "notes": [
+        "evidence_quote 'get you something to drink first. How does that sound?\"}**<br><br>Labels:<br>- offered_support: Offers comfort: a seat, water, someone to call, a visit, help.<br>- asked_open_question: Open question (what/how/why) about the other person, their worry or their situation. e.g.' is not in the NEW sentence, retrying",
+        "offered_support used in 2 turns: helpful effect x0.5",
+        "asked_open_question used in 4 turns: helpful effect x0",
+        "animation Sad does not fit band LOW, corrected to Laying",
+        "action give_water offered: accepted"
+      ],
+      "offered_action": "give_water",
+      "accepts": true,
+      "reply": "Okay, I guess I could take a drink. But is there anything else I can do myself?",
+      "emotion": "Worried",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [],
+      "after": {
+        "anger": 20,
+        "trust": 81,
+        "band": "LOW",
+        "phase": "B3_considering"
+      },
+      "phase": "B3_considering",
+      "band": "LOW",
+      "anger": 20,
+      "trust": 81,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    },
+    {
+      "turn": 12,
+      "time": "2026-12-08T07:16:50.332335+00:00",
+      "elapsed_s": 33.6,
+      "student_text": "Then let's do it: I help you sit up and we call her this afternoon.",
+      "labels": [
+        "motivated_small_step"
+      ],
+      "evidence_quote": "I help you sit up",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 20,
+        "trust": 81,
+        "band": "LOW",
+        "phase": "B3_considering"
+      },
+      "fallback_used": false,
+      "notes": [
+        "motivated_small_step used in 2 turns: helpful effect x0.5",
+        "phase B3_considering -> END",
+        "animation Sad does not fit band LOW, corrected to Laying",
+        "action sit_up offered: accepted"
+      ],
+      "offered_action": "sit_up",
+      "accepts": true,
+      "reply": "Yes, help me sit up then.",
+      "emotion": "Neutral",
+      "animation": "Laying",
+      "pose": "Engaged",
+      "facts_used": [
+        "I have an infection in my leg and I have to stay a few more days",
+        "only the doctor decides when I can go home, and the doctor comes by this evening",
+        "my leg hurts a lot today, it throbs"
+      ],
+      "after": {
+        "anger": 17,
+        "trust": 84,
+        "band": "LOW",
+        "phase": "END"
+      },
+      "phase": "END",
+      "band": "LOW",
+      "anger": 17,
+      "trust": 84,
+      "ended": "resolved",
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "input": "text"
+    }
+  ],
+  "critical": null,
+  "fixture_note": "Session 28787386a775 of 2026-12-08 (scripted playthrough, afraid + high_pain + dog + dock_worker): the student named 'sad' for a scared man, missed the Max cue (asked about a birthday) and offered a video call for a party on a dog day; scored 18/18 with the old rubric. Used by tests/test_needs.py and tests/test_debrief_levels.py (change patient-needs-debrief). sessions/ is not in Git, so it is copied here."
+}

@@ -1,0 +1,190 @@
+{
+  "source": "nurse-surgical-rigged (Sketchfab download, author and license to check)",
+  "source_triangles": 35512,
+  "after_removal": {
+    "Body": 8374,
+    "Bottom": 1984,
+    "Lashes": 106,
+    "Eyes": 1520,
+    "Gloves": 2168,
+    "Hair": 1171,
+    "Hat": 1306,
+    "Mask": 926,
+    "Shoes": 1984,
+    "Top": 1612
+  },
+  "textures": {
+    "opaque": "NurseSurgical_LOD_Albedo.jpg",
+    "normal": "NurseSurgical_LOD_Normal.jpg",
+    "cutout": "NurseSurgical_LOD_Cutout.png"
+  },
+  "bones": [
+    "mixamorig:Hips",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2",
+    "mixamorig:Neck",
+    "mixamorig:Head",
+    "mixamorig:HeadTop_End",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftHand",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightHand",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftFoot",
+    "mixamorig:LeftToeBase",
+    "mixamorig:LeftToe_End",
+    "mixamorig:RightUpLeg",
+    "mixamorig:RightLeg",
+    "mixamorig:RightFoot",
+    "mixamorig:RightToeBase",
+    "mixamorig:RightToe_End"
+  ],
+  "LOD0": {
+    "triangles": 17668,
+    "vertices": 9882,
+    "materials": 2,
+    "parts": {
+      "Face": {
+        "before": 4821,
+        "after": 3852
+      },
+      "Body": {
+        "before": 8374,
+        "after": 7401
+      },
+      "Bottom": {
+        "before": 1984,
+        "after": 1470
+      },
+      "Lashes": {
+        "before": 106,
+        "after": 106
+      },
+      "Eyes": {
+        "before": 1520,
+        "after": 1520
+      },
+      "Gloves": {
+        "before": 2168,
+        "after": 1176
+      },
+      "Hair": {
+        "before": 1171,
+        "after": 1171
+      },
+      "Hat": {
+        "before": 1306,
+        "after": 1306
+      },
+      "Mask": {
+        "before": 926,
+        "after": 926
+      },
+      "Shoes": {
+        "before": 1984,
+        "after": 980
+      },
+      "Top": {
+        "before": 1612,
+        "after": 1612
+      }
+    },
+    "weights_not_normalized": 0
+  },
+  "LOD1": {
+    "triangles": 7239,
+    "vertices": 3978,
+    "materials": 1,
+    "parts": {
+      "Face": {
+        "before": 4821,
+        "after": 1232
+      },
+      "Body": {
+        "before": 8374,
+        "after": 3527
+      },
+      "Bottom": {
+        "before": 1984,
+        "after": 686
+      },
+      "Eyes": {
+        "before": 1520,
+        "after": 234
+      },
+      "Gloves": {
+        "before": 2168,
+        "after": 588
+      },
+      "Hat": {
+        "before": 1306,
+        "after": 588
+      },
+      "Mask": {
+        "before": 926,
+        "after": 440
+      },
+      "Shoes": {
+        "before": 1984,
+        "after": 392
+      },
+      "Top": {
+        "before": 1612,
+        "after": 784
+      }
+    },
+    "weights_not_normalized": 0
+  },
+  "LOD2": {
+    "triangles": 2730,
+    "vertices": 1703,
+    "materials": 1,
+    "parts": {
+      "Face": {
+        "before": 4821,
+        "after": 356
+      },
+      "Body": {
+        "before": 8374,
+        "after": 1225
+      },
+      "Bottom": {
+        "before": 1984,
+        "after": 294
+      },
+      "Eyes": {
+        "before": 1520,
+        "after": 58
+      },
+      "Gloves": {
+        "before": 2168,
+        "after": 234
+      },
+      "Hat": {
+        "before": 1306,
+        "after": 245
+      },
+      "Mask": {
+        "before": 926,
+        "after": 196
+      },
+      "Shoes": {
+        "before": 1984,
+        "after": 146
+      },
+      "Top": {
+        "before": 1612,
+        "after": 332
+      }
+    },
+    "weights_not_normalized": 0
+  },
+  "fbx": "NurseSurgical_LOD.fbx",
+  "height": 1.749
+}

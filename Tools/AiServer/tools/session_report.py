@@ -57,6 +57,7 @@ def report(path: Path) -> list[str]:
     if d.get("critical"):
         out.append(f"- **Critical error:** {d['critical'].get('title')} in turn {d['critical'].get('turn')}: "
                    f"\"{d['critical'].get('quote')}\"")
+    out += needs_lines(d)
     out += ["", f"> **Opening:** {d.get('opening', '')}", "",
             "| # | Nurse | Labels | Tension | Trust | Patient |", "| --- | --- | --- | --- | --- | --- |"]
     for t in turns:
@@ -73,12 +74,46 @@ def report(path: Path) -> list[str]:
     if deb:
         out += ["", f"**Debrief:** {deb.get('total_score')} / {deb.get('max_score')}. {deb.get('summary', '')}", ""]
         for item in deb.get("items", []):
-            out.append(f"- {item.get('criterion_nl')}: {item.get('score')}" + (" (uncertain)" if item.get("uncertain") else ""))
+            out.append(f"- {item.get('criterion_nl')}: {item.get('score')}" + (" (uncertain)" if item.get("uncertain") else "")
+                       + (f" ({item['why']})" if item.get("level") is not None else ""))
+        points = deb.get("feedback_points") or []
+        if points:
+            out += ["", "**Feedback points:**"]
+            for p in points:
+                where = f" (turn {p['turn']})" if p.get("turn") else ""
+                out.append(f"- *{p.get('kind')}*{where}, note \"{p.get('note_en')}\": {p.get('text_en')}"
+                           + (f" Better: \"{p['better_phrase']}\"" if p.get("better_phrase") else ""))
         review = deb.get("day_review")
         if review:
             out.append("")
             out.append("**About today:** " + " ".join(review.get("lines_nl", [])))
     return out + [""]
+
+
+def needs_lines(d: dict) -> list[str]:
+    """patient-needs-debrief: per need its status, the cues he gave and whether the student followed them, and how often
+    the actor got a "This turn" line from the needs."""
+    state = d.get("needs") or {}
+    if not state:
+        return []
+    out = ["- **Needs:**"]
+    for nid, st in state.items():
+        status = st.get("status")
+        when = (f" in turn {st['met_turn']}" if status == "met" else
+                f" in turn {st['partly_turn']}" if status == "partly" else "")
+        named = (f", named \"{st['named_word']}\" while {st.get('mood_then')} (turn {st.get('named_turn')})"
+                 if st.get("named_word") else "")
+        cues = ", ".join(str(c["turn"]) for c in st.get("cues", []))
+        followed = ", ".join(str(c["turn"]) for c in st.get("followed", []))
+        missed = ", ".join(str(c["turn"]) for c in st.get("missed", []))
+        out.append(f"  - {nid}: {status}{when}{named}" + (f"; cues in turns {cues}" if cues else "")
+                   + (f"; followed in {followed}" if followed else "") + (f"; missed in {missed}" if missed else ""))
+    nudges = [n for t in d.get("turns", []) for n in t.get("notes", []) if n.startswith("needs: this turn")]
+    if nudges:
+        cue_notes = sum(1 for n in nudges if " cue_note " in n)
+        out.append(f"- **This turn lines:** {len(nudges)} ({cue_notes} to let a quiet need show, "
+                   f"{len(nudges) - cue_notes} after a need was met)")
+    return out
 
 
 def main() -> int:

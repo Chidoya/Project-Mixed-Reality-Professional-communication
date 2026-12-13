@@ -260,5 +260,97 @@ namespace ProCommVR.Hospital.Debrief.Tests
             Assert.IsFalse(data.Consequence.picture);
             Assert.IsNull(DebriefData.Build(Debrief(false), new List<RecordedTurn>(), null).Consequence, "no day: the script's card");
         }
+
+        // ---- patient-needs-debrief: the server's feedback points ---------------------------------------------------------
+
+        private static string PointsJson(bool withPoints, bool critical = false)
+        {
+            var wav = System.Convert.ToBase64String(WavUtility.Encode(new float[1600], 16000));
+            var points = new List<string>();
+            if (critical)
+                points.Add("{\"role\":\"critical\",\"kind\":\"critical\",\"item_id\":2,\"turn\":2,\"quote\":\"You can go home soon.\"," +
+                           "\"text_en\":\"Only the doctor decides.\",\"better_phrase\":\"I can't promise that.\",\"note_en\":\"Never promise a discharge\"}");
+            points.Add("{\"role\":\"improve\",\"kind\":\"missed_cue\",\"item_id\":7,\"need\":\"worry\",\"turn\":4," +
+                       "\"quote\":\"What matters most about the birthday?\",\"his_line\":\"I keep thinking about Max at home.\"," +
+                       "\"text_en\":\"In turn 3 he said Max.\",\"better_phrase\":\"Who's Max? Tell me about him.\"," +
+                       "\"note_en\":\"Ask about what he hints at\",\"audio_wav_base64\":\"" + wav + "\",\"better_audio_wav_base64\":\"" + wav + "\"}");
+            points.Add("{\"role\":\"praise\",\"kind\":\"praise\",\"item_id\":1,\"need\":\"feel_heard\",\"turn\":1," +
+                       "\"quote\":\"You seem scared.\",\"text_en\":\"You named his fear.\",\"better_phrase\":\"\"," +
+                       "\"note_en\":\"You named his feeling\",\"audio_wav_base64\":\"\"}");
+            var list = withPoints ? ",\"feedback_points\":[" + string.Join(",", points) + "]" : "";
+            var crit = critical ? ",\"critical\":{\"label\":\"false_discharge_promise\",\"turn\":2,\"quote\":\"You can go home soon.\"}" : "";
+            return "{\"end_reason\":\"stopped\",\"total_score\":9,\"max_score\":18,\"trust_curve\":[20,30,25,28,35]," +
+                   "\"key_moments\":[{\"turn_index\":3,\"what_happened\":\"x\",\"effect\":\"anger -4\"}]" + crit + list + "}";
+        }
+
+        [Test]
+        public void FeedbackPointsComeInOrderWithNotesAndLiveClips()
+        {
+            var data = DebriefData.Build(JsonUtility.FromJson<AiDebrief>(PointsJson(true)), new List<RecordedTurn>(), null);
+            try
+            {
+                Assert.AreEqual(2, data.Points.Count);
+                Assert.IsTrue(data.Points[0].IsImprove);
+                Assert.AreEqual("missed_cue", data.Points[0].Kind);
+                Assert.AreEqual(4, data.Points[0].Turn);
+                Assert.AreEqual("Ask about what he hints at", data.Points[0].Note);
+                Assert.AreEqual("Who's Max? Tell me about him.", data.Points[0].BetterPhrase);
+                Assert.IsTrue(data.Points[1].IsPraise);
+                Assert.AreEqual("You named his feeling", data.Points[1].Note);
+                Assert.IsNotNull(data.Points[0].Clip, "the doctor's live voice");
+                Assert.AreEqual(1600, data.Points[0].Clip.samples);
+                Assert.IsNotNull(data.Points[0].BetterClip);
+                Assert.IsNull(data.Points[1].Clip, "no audio: the text without voice");
+                data.ReleaseClips();
+                Assert.IsNull(data.Points[0].Clip);
+            }
+            finally
+            {
+                data.ReleaseClips();
+            }
+
+            var none = DebriefData.Build(JsonUtility.FromJson<AiDebrief>(PointsJson(false)), new List<RecordedTurn>(), null);
+            Assert.IsFalse(none.HasPoints, "a debrief without points (other scenarios) gives none: the doctor uses the items");
+            Assert.AreEqual(0, none.Points.Count);
+        }
+
+        [Test]
+        public void PointSelectionAndMemoryTurn()
+        {
+            var data = DebriefData.Build(JsonUtility.FromJson<AiDebrief>(PointsJson(true)), new List<RecordedTurn>(), null);
+            try
+            {
+                Assert.AreEqual(2, data.PointsToSay(3).Count);
+                Assert.AreEqual(1, data.PointsToSay(1).Count);
+                Assert.AreSame(data.Points[0], data.BetterPoint(3), "the better phrase of the point to improve, not of the praise");
+                Assert.AreEqual(4, data.MemoryTurn(out var point), "no critical error: the turn of the point to improve");
+                Assert.AreSame(data.Points[0], point);
+                Assert.AreSame(data.Points[0], data.PointFor(4));
+                Assert.IsNull(data.PointFor(1), "a praise point has no better phrase for the memory");
+            }
+            finally
+            {
+                data.ReleaseClips();
+            }
+
+            var critical = DebriefData.Build(JsonUtility.FromJson<AiDebrief>(PointsJson(true, true)), new List<RecordedTurn>(), null);
+            try
+            {
+                Assert.AreEqual(3, critical.Points.Count);
+                Assert.IsTrue(critical.Points[0].IsCritical, "the critical point first");
+                Assert.AreSame(critical.Points[0], critical.BetterPoint(3));
+                Assert.AreEqual(2, critical.MemoryTurn(out var criticalPoint), "the critical turn first");
+                Assert.AreSame(critical.Points[0], criticalPoint);
+            }
+            finally
+            {
+                critical.ReleaseClips();
+            }
+
+            var old = DebriefData.Build(JsonUtility.FromJson<AiDebrief>(PointsJson(false)), new List<RecordedTurn>(), null);
+            Assert.AreEqual(3, old.MemoryTurn(out var none), "without points: the key moment with the lowest trust, as before");
+            Assert.IsNull(none);
+            Assert.IsNull(old.BetterPoint(3));
+        }
     }
 }

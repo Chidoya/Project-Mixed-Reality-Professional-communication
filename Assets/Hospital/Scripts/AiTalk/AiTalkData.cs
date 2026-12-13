@@ -33,6 +33,8 @@ namespace ProCommVR.Hospital.AiTalk
     public class AiTurn
     {
         public bool retry;
+        /// <summary>conversation-quick-fixes: the server heard the patient's own line back (echo): no turn, ignore it.</summary>
+        public bool echo;
         public string transcript;
         public string reply;
         public string emotion;
@@ -83,6 +85,8 @@ namespace ProCommVR.Hospital.AiTalk
 
         // Alleen in Unity, niet van de server
         [NonSerialized] public bool localFallback;
+        /// <summary>conversation-quick-fixes: not a turn (an echo): AiNpc plays nothing and raises no TurnApplied.</summary>
+        [NonSerialized] public bool ignored;
         [NonSerialized] public string error;
         [NonSerialized] public int roundTripMs;
 
@@ -342,6 +346,29 @@ namespace ProCommVR.Hospital.AiTalk
         public bool Present => !string.IsNullOrEmpty(label);
     }
 
+    /// <summary>
+    /// patient-needs-debrief: one feedback point of the doctor. role = critical, improve or praise; kind = missed_cue,
+    /// wrong_feeling, need_unmet, too_early, repeat, item, critical or praise. The audio is the doctor's voice rendered by
+    /// the server for this conversation ("" when Piper could not speak it: then the text is shown without voice).
+    /// </summary>
+    [Serializable]
+    public class AiFeedbackPoint
+    {
+        public string role;
+        public string kind;
+        public int item_id;
+        public string need;
+        /// <summary>The turn the point is about (0 = none).</summary>
+        public int turn;
+        public string quote;
+        public string his_line;
+        public string text_en;
+        public string better_phrase;
+        public string note_en;
+        public string audio_wav_base64;
+        public string better_audio_wav_base64;
+    }
+
     [Serializable]
     public class AiDebrief
     {
@@ -363,6 +390,9 @@ namespace ProCommVR.Hospital.AiTalk
         public int final_trust;
         public int final_tension;
         public AiFeltEmotion felt_emotion;
+        /// <summary>patient-needs-debrief: at most three points (critical, improve, praise) in the order the doctor says
+        /// them; null or empty for a scenario without needs (then the doctor uses the items as before).</summary>
+        public AiFeedbackPoint[] feedback_points;
 
         // Alleen in Unity
         [NonSerialized] public string error;

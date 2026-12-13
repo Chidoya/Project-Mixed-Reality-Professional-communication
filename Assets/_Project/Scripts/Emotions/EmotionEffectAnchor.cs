@@ -123,7 +123,14 @@ namespace ProCommVR.Emotions
             }
             if (_light != null)
             {
-                var flicker = _flicker > 0f ? 1f - _flicker * Mathf.PerlinNoise(_seed, Time.time * _flickerSpeed) : 1f;
+                // A flame breathes slowly and flutters fast: a slow and a fast noise together (better-fire).
+                var flicker = 1f;
+                if (_flicker > 0f)
+                {
+                    var t = Time.time * _flickerSpeed;
+                    var noise = 0.6f * Mathf.PerlinNoise(_seed, t * 0.4f) + 0.4f * Mathf.PerlinNoise(_seed + 31.7f, t * 1.9f);
+                    flicker = 1f - _flicker * Mathf.Clamp01(noise);
+                }
                 _light.intensity = _lightIntensity * _weight * flicker;
             }
         }

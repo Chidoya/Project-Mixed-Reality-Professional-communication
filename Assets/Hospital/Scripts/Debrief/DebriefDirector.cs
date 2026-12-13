@@ -144,6 +144,8 @@ namespace ProCommVR.Hospital.Debrief
                 };
         }
 
+        private void OnDestroy() => Data?.ReleaseClips();
+
         // ---- Arrival: hide the flow's bubble and greet ----------------------------------------------------------------
 
         private void LateUpdate()
@@ -195,7 +197,10 @@ namespace ProCommVR.Hospital.Debrief
         public void Begin(IDebriefSource source, Action<Result> onDone)
         {
             Abort();
+            var previous = Data;
             Data = source.Build();
+            if (previous != null && !ReferenceEquals(previous, Data))
+                previous.ReleaseClips(); // the doctor's live clips of the previous conversation
             _onDone = onDone;
             Running = true;
             LastResult = Result.None;
@@ -377,6 +382,11 @@ namespace ProCommVR.Hospital.Debrief
 
         private IEnumerator FeedbackStep()
         {
+            if (Data.HasPoints)
+            {
+                yield return PointsStep();
+                yield break;
+            }
             var points = new List<(string intro, DebriefLine line, string note, Color color, Transform target, DebriefItem item, bool critical)>();
             var max = Mathf.Clamp(_script.MaxPoints, 1, 3);
             var lowest = Data.Lowest();
@@ -424,14 +434,56 @@ namespace ProCommVR.Hospital.Debrief
             }
         }
 
+        /// <summary>
+        /// patient-needs-debrief: the server's points (critical, improve, praise) with the doctor's live voice: intro line,
+        /// pointer to the point's turn on the table, a note in the role's colour, and the first better phrase once.
+        /// </summary>
+        private IEnumerator PointsStep()
+        {
+            var points = Data.PointsToSay(_script.MaxPoints);
+            var better = Data.BetterPoint(_script.MaxPoints);
+            for (var i = 0; i < points.Count; i++)
+            {
+                var p = points[i];
+                yield return _doctor.Say(_script.Line(p.IsCritical ? "critical_intro" : p.IsPraise ? "high_intro" : "low_intro"));
+                var target = p.Turn > 0 && _timeline != null ? _timeline.PropFor(p.Turn)?.transform : null;
+                if (target != null)
+                    _pointer?.PointAt(target);
+                yield return _doctor.Say(PointLine(p, false));
+                var noteText = !string.IsNullOrEmpty(p.Note) ? p.Note
+                    : _script.NoteFor(p.ItemId, p.IsPraise) ?? (p.IsCritical ? _script.CriticalNote : "");
+                var color = p.IsCritical ? _script.CriticalColor : p.IsPraise ? _script.WellDoneColor : _script.ImproveColor;
+                var saysBetter = p == better;
+                var note = _boardVisuals != null && _board != null
+                    ? _boardVisuals.AddNote(_board, i, points.Count, noteText, saysBetter ? p.BetterPhrase : null, color, _noteMaterial, _font)
+                    : null;
+                if (note != null)
+                    _pointer?.PointAt(note);
+                FeedbackPoints++;
+                if (saysBetter)
+                {
+                    yield return _doctor.Say(_script.Line("better_intro"));
+                    yield return _doctor.Say(PointLine(p, true));
+                }
+                else
+                    yield return Seconds(0.8f);
+                _pointer?.Stop();
+            }
+        }
+
+        private DebriefLine PointLine(DebriefPoint p, bool better) => better
+            ? new DebriefLine($"{_script.ScenarioPrefix}_point_{p.Kind}_{p.Turn}_better", p.BetterPhrase, p.BetterClip)
+            : new DebriefLine($"{_script.ScenarioPrefix}_point_{p.Kind}_{p.Turn}", p.Text, p.Clip);
+
         private IEnumerator MemoryStep()
         {
             if (_memory == null)
                 yield break;
-            var moment = Data.MostImportant();
-            if (moment == null)
+            // the critical turn, else the turn of the point to improve, else the key moment with the lowest trust
+            var turn = Data.MemoryTurn(out _);
+            if (turn < 0)
                 yield break;
-            yield return PlayMemory(moment.TurnIndex);
+            yield return PlayMemory(turn);
         }
 
         private IEnumerator PlayMemory(int turnIndex)
@@ -439,14 +491,19 @@ namespace ProCommVR.Hospital.Debrief
             var moment = Data.Moments.FirstOrDefault(m => m.TurnIndex == turnIndex);
             var point = Data.PointAt(turnIndex);
             var turn = moment?.Turn ?? point?.Turn;
-            var studentText = turn?.StudentText ?? point?.StudentText ?? Data.Critical?.Quote ?? "";
+            var feedbackPoint = Data.PointFor(turnIndex);
+            var studentText = turn?.StudentText ?? point?.StudentText
+                ?? (feedbackPoint != null && !string.IsNullOrEmpty(feedbackPoint.Quote) ? feedbackPoint.Quote : null)
+                ?? Data.Critical?.Quote ?? "";
             if (_timeline != null)
                 _pointer?.PointAt(_timeline.PropFor(turnIndex)?.transform);
             yield return _doctor.Say(_script.Line("memory_intro"));
             _pointer?.Stop();
             _doctor.SubtitleAnchor = null;
-            var item = ItemForTurn(turnIndex);
-            yield return _memory.Play(turn, studentText, _doctor, _script, item != null ? BetterLine(item) : null,
+            // the better phrase of a feedback point about this turn (live voice), else the item's as before
+            var item = feedbackPoint == null ? ItemForTurn(turnIndex) : null;
+            var betterLine = feedbackPoint != null ? PointLine(feedbackPoint, true) : item != null ? BetterLine(item) : null;
+            yield return _memory.Play(turn, studentText, _doctor, _script, betterLine,
                 _origin, _fade, _flow, () =>
                 {
                     TeleportPlayer(_playerTableSpot);

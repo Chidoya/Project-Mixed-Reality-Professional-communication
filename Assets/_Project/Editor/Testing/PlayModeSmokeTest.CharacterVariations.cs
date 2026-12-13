@@ -33,6 +33,7 @@ namespace ProCommVR.Editor.Testing
         private const string VariationsPrototypeKey = "ProCommVR.SmokeTest.CharacterVariations.Prototype1";
         private const string VariationsTestScene = "Assets/_Project/Scenes/XRTest.unity";
         private const int TriangleBudget = 3000;
+        private const int LodNearTriangleBudget = 18000; // LOD0 of the LOD nurses, shown up to about 3 m
 
         [MenuItem("ProCommVR/Tests/Character Variations")]
         public static void RunCharacterVariations()
@@ -318,8 +319,22 @@ namespace ProCommVR.Editor.Testing
                 }
                 foreach (var shape in v.BlendShapes)
                     Check(Mathf.Abs(ShapeWeight(p.Go, shape.Shape) - shape.Weight) < 0.01f, $"{v.Id}: blend shape {shape.Shape} at {shape.Weight:0}");
-                var triangles = Triangles(p.Go, false);
-                Check(triangles <= TriangleBudget, $"{v.Id}: {triangles} triangles shown (at most {TriangleBudget})");
+                var group = p.Go.GetComponent<LODGroup>();
+                if (group != null)
+                {
+                    // A LOD nurse (nurse-lod-variants): the far LOD keeps the budget, the near one its own.
+                    var lods = group.GetLODs();
+                    int LodTriangles(LOD lod) => lod.renderers.OfType<SkinnedMeshRenderer>().Where(r => r.sharedMesh != null).Sum(r => r.sharedMesh.triangles.Length / 3);
+                    var near = LodTriangles(lods[0]);
+                    var far = LodTriangles(lods[lods.Length - 1]);
+                    Check(lods.Length == 3 && near <= LodNearTriangleBudget && far <= TriangleBudget,
+                        $"{v.Id}: {lods.Length} LODs, {near} triangles near (at most {LodNearTriangleBudget}), {far} far (at most {TriangleBudget})");
+                }
+                else
+                {
+                    var triangles = Triangles(p.Go, false);
+                    Check(triangles <= TriangleBudget, $"{v.Id}: {triangles} triangles shown (at most {TriangleBudget})");
+                }
             }
 
             // Animated with the variations: no garbage per frame compared to the baseline.
