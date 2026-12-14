@@ -3123,3 +3123,41 @@ goed moment was. Nu (`DebriefData.MemoryTurn`): een kritieke fout, anders het we
 waarop zijn vertrouwen het sterkst daalde (`WorstDrop`, `TrustChange`), anders het compliment. Een goed moment begint met
 "Now let's look at a moment that went well." (`memory_intro_good`), en een betere zin komt er alleen als die bij die beurt
 hoort (`ItemForTurn` valt niet meer terug op het laagste item). Getest: EditMode `MemoryWithoutTurnToImproveGoesWhereTrustFell`.
+
+## 45. Playtest-feedback 2026-12-14 (Liam, project `Project_feedback`, roadmap 32-40)
+
+De geteste stand is bewaard als tag `stand-2026-12-14` (`65c77ed`, map `Project_openspec`); deze fixes staan op
+`feature/liam/playtest-feedback`. Bron: Liams twee sessies van 2026-12-14 (`eb079dce2018`, `53c5da1367ef`).
+
+### 45a. Geen fantoomzinnen uit de spraakherkenning (change `stt-no-prompt-echo`, roadmap 32)
+
+In sessie `53c5` waren 9 van de 34 beurten "A nurse talks to a patient in hospital.": de vaste zin waarmee de prompt
+voor Whisper begon. Bij ruis of geluid van de microfoon schrijft Whisper zijn prompt terug, en de server behandelde dat
+als een zin van de student (de patiënt antwoordde, de meters bewogen).
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Prompt zonder zin | `speech.whisper_prompt` | Enkel `"Words: <hints>."`; de context komt uit algemene ziekenhuiswoorden in `config.json` (`stt_base_vocabulary`: nurse, ward, patient, hospital, doctor) plus de woorden van het scenario en de naam van de student (`Engine.stt_hints_with_base`). Zonder die woorden werd "ward" "word" |
+| Stilte weg | `SpeechToText.transcribe_detailed` | Segmenten met `no_speech_prob` > `stt_no_speech_prob` (0,6) en `avg_logprob` < `stt_no_speech_logprob` (-1,0) vallen weg (regel van Whisper zelf) |
+| Fantoom negeren | `speech.is_phantom`, `server.turn_audio` | De oude zin of de prompt (ook herhaald), of enkel hintwoorden en vulwoorden: antwoord `{"echo": true, "phantom": true}`, de bestaande echo-route in Unity negeert het (geen beurt, geen "zeg het nog eens"), bewaard in `session.phantoms` |
+
+Meting op de testbestanden (`tests/audio/*.wav`, zinnen van Piper, stilte, ruis, adem, brom), CPU int8: voor en na
+dezelfde zinnen, ruis en stilte geven niets. De fantoomzin zelf kwam niet uit kunstmatige ruis, dus de controle op de
+server is het echte vangnet. Test: `tests/test_stt_phantoms.py`.
+
+### 45b. Hij herhaalt zichzelf niet (change `patient-no-repeats`, roadmap 33)
+
+"It feels pointless. Lying here doing nothing makes me feel useless." kwam 5 keer terug: als ook de tweede poging van
+het model een eerdere zin herhaalde, hield `_act` ze toch ("kept the second reply", 9 keer in sessie `53c5`). Ook
+"Thank you. I can see more of the room now." na "I will give you water" was zo'n herhaling.
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Na de tweede poging | `Engine._act` | Herhaalde zinnen vallen weg; blijft er geen zin van 4+ woorden over, dan een reservezin |
+| Reservezin zonder herhaling | `Scenario.fallback_line(said)`, `_own_lines` | Een zin uit `fallback_lines` die hij nog niet zei, anders de langst geleden; ook bij een mislukte classifier, een reactie en een vraag |
+
+Test: `tests/test_no_repeats.py` (de zinnen van de playtest opnieuw). Geen nieuwe teksten. Niet getest op de Quest 3.
+
+Live met Ollama (`tests/run_playthroughs.py`, 2026-12-14): 20 gesprekken, 66 antwoorden, geen zin twee keer, 1 keer een
+reservezin. 4 playthroughs falen (round1 sad day, round2 closed questions, round4c job, video call); ze falen ook op
+`stand-2026-12-14`, dus niet door deze changes. Unity batchmode compile-check: 0 fouten.

@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from engine import Engine, Session, SessionEndedError, echo_of
 from debrief import run_debrief
 from llm_client import LlmClient, LlmOutputError, LlmUnavailableError
-from speech import SpeechToText, TextToSpeech, timed
+from speech import SpeechToText, TextToSpeech, is_phantom, timed
 
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
@@ -156,14 +156,21 @@ def turn_audio(session_id: str = Form(...), audio: UploadFile = File(...)):
     wav_bytes = audio.file.read(MAX_AUDIO_BYTES + 1)
     if len(wav_bytes) > MAX_AUDIO_BYTES:
         raise HTTPException(413, "audio too long")
+    hints = engine.stt_hints_with_base(session, CONFIG.get("stt_base_vocabulary", []))
     try:
-        (transcript, confidence), stt_ms = timed(stt.transcribe_detailed, wav_bytes, engine.stt_hints(session))
+        (transcript, confidence), stt_ms = timed(stt.transcribe_detailed, wav_bytes, hints)
     except Exception as exc:  # noqa: BLE001 - bad or non-wav upload
         raise HTTPException(400, f"could not read the wav: {exc}")
     finally:
         del wav_bytes  # never stored
         audio.file.close()
 
+    # stt-no-prompt-echo: Whisper wrote its prompt (or only hint words) back on noise: not the student. Ignored like an
+    # echo (the client keeps listening, nothing changes, no "say that again"); kept in session.phantoms.
+    if is_phantom(transcript, hints):
+        session.phantoms.append({"time": datetime.now(timezone.utc).isoformat(), "transcript": transcript})
+        log.warning("audio turn %s: phantom transcript ignored (%r)", session_id, transcript)
+        return {"echo": True, "phantom": True, "transcript": transcript, "timings_ms": {"stt_ms": stt_ms}}
     if len(transcript.split()) < CONFIG.get("stt_min_words", 2):
         log.info("audio turn %s: transcript too short (%r), asking for retry", session_id, transcript)
         return {"retry": True, "transcript": transcript, "timings_ms": {"stt_ms": stt_ms}}

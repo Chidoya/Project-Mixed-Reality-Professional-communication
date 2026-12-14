@@ -8,10 +8,12 @@ import ctypes
 import io
 import logging
 import os
+import re
 import sys
 import threading
 import time
 import wave
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +78,46 @@ def read_wav_mono_16k(data: bytes) -> np.ndarray:
     return audio
 
 
+# stt-no-prompt-echo: the prompt Whisper used to get before 2026-12-14; it can still come back from old habits of the
+# model, so it stays a phantom
+OLD_PROMPT_SENTENCE = "A nurse talks to a patient in hospital."
+PHANTOM_FILLERS = {"words", "word", "a", "an", "the", "and", "um", "uh", "hmm", "mm"}
+PHANTOM_SIMILARITY = 0.85
+
+
+def whisper_prompt(words: list[str]) -> str | None:
+    """The initial prompt for Whisper: only the hint words ("Words: Emma, Liam."), or None without hints."""
+    return ("Words: " + ", ".join(words) + ".") if words else None
+
+
+def _phantom_words(text: str) -> list[str]:
+    return re.findall(r"[a-z']+", text.lower())
+
+
+def is_phantom(transcript: str, hint_words: list[str] | None = None) -> bool:
+    """True when the transcript is not something the student said but Whisper writing its prompt back: (almost) the
+    old fixed sentence or the prompt itself, or nothing but hint words and fillers ("Antibiotics, Emma.")."""
+    words = _phantom_words(transcript)
+    if not words:
+        return False
+    text = " ".join(words)
+    hints = [w for w in (hint_words or []) if w]
+    for ref in (OLD_PROMPT_SENTENCE, whisper_prompt(hints) or ""):
+        ref_text = " ".join(_phantom_words(ref))
+        if ref_text and SequenceMatcher(None, text, ref_text).ratio() > PHANTOM_SIMILARITY:
+            return True
+        if ref_text and len(words) >= 4 and text in ref_text:
+            return True
+        # the prompt written back more than once ("A nurse talks ... hospital. A nurse talks to a")
+        rest = text
+        while ref_text and rest.startswith(ref_text):
+            rest = rest[len(ref_text):].strip()
+        if ref_text and rest != text and (not rest or ref_text.startswith(rest)):
+            return True
+    hint_set = {w for h in hints for w in _phantom_words(h)}
+    return bool(hint_set) and all(w in hint_set or w in PHANTOM_FILLERS for w in words)
+
+
 class SpeechToText:
     def __init__(self, config: dict[str, Any], models_dir: Path):
         from faster_whisper import WhisperModel
@@ -83,6 +125,8 @@ class SpeechToText:
         self.model_name = config.get("stt_model", "small.en")
         self.language = config.get("stt_language", "en")
         self.beam_size = config.get("stt_beam_size", 5)
+        self.no_speech_prob = config.get("stt_no_speech_prob", 0.6)
+        self.no_speech_logprob = config.get("stt_no_speech_logprob", -1.0)
         root = str(models_dir / "whisper")
         self._lock = threading.Lock()
         self.device = "cpu"
@@ -124,14 +168,18 @@ class SpeechToText:
         if len(audio) < WHISPER_RATE // 4:  # shorter than 0.25 s
             return "", 0.0
         words = [w for w in dict.fromkeys(hint_words or []) if w]
-        prompt = ("A nurse talks to a patient in hospital. Words: " + ", ".join(words) + ".") if words else None
+        # stt-no-prompt-echo: only the hint words, no fixed sentence: on noise Whisper wrote "A nurse talks to a patient
+        # in hospital." back as the student's sentence (9 of 34 turns, playtest 2026-12-14)
+        prompt = whisper_prompt(words)
         with self._lock:
             segments, _ = self.model.transcribe(
                 audio, language=self.language, vad_filter=True, beam_size=self.beam_size,
                 condition_on_previous_text=False, initial_prompt=prompt,
                 hotwords=" ".join(words) if words else None,
             )
-            segments = list(segments)
+            # stt-no-prompt-echo: Whisper's own rule for silence: no speech likely and a low score
+            segments = [seg for seg in segments
+                        if not (seg.no_speech_prob > self.no_speech_prob and seg.avg_logprob < self.no_speech_logprob)]
         text = " ".join(s.text.strip() for s in segments).strip()
         if not segments:
             return text, 0.0

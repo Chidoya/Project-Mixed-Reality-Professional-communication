@@ -140,8 +140,18 @@ class Scenario:
     def phase(self, phase_id: str) -> dict:
         return next(p for p in self.phases if p["id"] == phase_id)
 
-    def fallback_line(self) -> str:
-        return random.choice(self.data["fallback_lines"])
+    def fallback_line(self, said: Optional[list[str]] = None) -> str:
+        """A fallback line; patient-no-repeats: one he has not said yet in this conversation (said = his earlier
+        lines), else the one he said longest ago."""
+        lines = self.data["fallback_lines"]
+        if not said:
+            return random.choice(lines)
+
+        def last_said(line: str) -> int:  # index of the last time he said it, -1 = never
+            return max((i for i, own in enumerate(said) if _similarity(line, own) > REPEAT_THRESHOLD
+                        or line.lower() in own.lower()), default=-1)
+        fresh = [l for l in lines if last_said(l) < 0]
+        return random.choice(fresh) if fresh else min(lines, key=last_said)
 
     # -- days: a varied state of the character per playthrough (optional "days" block)
 
@@ -403,6 +413,7 @@ class Session:
     request: Optional[dict[str, Any]] = None
     # conversation-quick-fixes: spoken transcripts that were the patient's own line heard back ({time, transcript, line})
     echoes: list[dict[str, Any]] = field(default_factory=list)
+    phantoms: list[dict[str, Any]] = field(default_factory=list)  # stt-no-prompt-echo
     # patient-needs-debrief (needs.py): his needs of the day ({} = a scenario without needs), his last cue that waits for
     # the student's next sentence, the need of the cue in each of his replies (opening first) and what changed this turn
     needs: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -462,6 +473,11 @@ def _norm(text: str) -> str:
 SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bMrs\.)\s+")
 
 REPEAT_THRESHOLD = 0.8  # similarity above this = a repeated line
+
+
+def _own_lines(session: "Session") -> list[str]:
+    """patient-no-repeats: everything the character said so far in this conversation, oldest first."""
+    return [h["text"] for h in session.history if h["speaker"] == "character"]
 
 # Words that carry a time, a number or a day: the actor may only use them if they are in its facts or the
 # nurse said them ("one" is left out: "no one", "one more test"). Vague words that promise nothing ("today",
@@ -745,6 +761,11 @@ class Engine:
         words += [w for n in sc.data.get("known_names", []) for w in re.findall(r"[A-Z][a-z]+", n)]
         return [w for w in words if w]
 
+    def stt_hints_with_base(self, session: Session, base: list[str]) -> list[str]:
+        """stt-no-prompt-echo: the session's hints plus the general hospital words of config.json
+        (stt_base_vocabulary), which replace the fixed context sentence ("ward" was heard as "word" without it)."""
+        return list(dict.fromkeys(self.stt_hints(session) + [w for w in base if w]))
+
     @staticmethod
     def handover_of(sc: Scenario) -> dict[str, Any]:
         """shift-handover: the night nurse's spoken handover in the briefing room: the scenario's "handover" intro, how he
@@ -881,7 +902,7 @@ class Engine:
 
         if cls is None:  # classifier failed twice
             return self._finish(session, result, timings, t_start,
-                                reply=sc.fallback_line(), fallback=True)
+                                reply=sc.fallback_line(_own_lines(session)), fallback=True)
 
         cls["labels"] = self._filter_labels(sc, text, cls["labels"], result["notes"])
         # fewer-wrong-labels: an insult is unsafe even when the small model misses it (rules.unsafe_words).
@@ -953,7 +974,7 @@ class Engine:
             result["notes"].append(f"critical label {label['name']}: scenario ends")
             timings["state_ms"] = int((time.perf_counter() - t) * 1000)
             return self._finish(session, result, timings, t_start,
-                                reply=reaction.get("reply", sc.fallback_line()),
+                                reply=reaction.get("reply", sc.fallback_line(_own_lines(session))),
                                 emotion=reaction.get("emotion"), animation=reaction.get("animation"),
                                 pose=reaction.get("pose", "TurnsAway"))
 
@@ -984,7 +1005,7 @@ class Engine:
         timings["actor_ms"] = int((time.perf_counter() - t) * 1000)
         if actor is None:
             return self._finish(session, result, timings, t_start,
-                                reply=(sc.fallback_line() + " " + request_line).strip(), fallback=True)
+                                reply=(sc.fallback_line(_own_lines(session)) + " " + request_line).strip(), fallback=True)
         if request_line and request_line.lower() not in actor.reply.lower():
             actor.reply = actor.reply.rstrip() + " " + request_line
         forced = result.get("interruption", {}).get("emotion")
@@ -1092,7 +1113,7 @@ class Engine:
         by_mood = (sc.data.get("reactions_by_mood") or {}).get(mood, {})
         lines = (by_mood.get("reactions") or {}).get(kind) or (sc.data.get("reactions") or {}).get(kind)
         if not lines:
-            return sc.fallback_line(), None
+            return sc.fallback_line(_own_lines(session)), None
         last = next((h["text"] for h in reversed(session.history) if h["speaker"] == "character"), "")
         reply = random.choice([l for l in lines if l != last] or lines)
         emotion = (by_mood.get("reaction_emotion") or {}).get(kind) or (sc.data.get("reaction_emotion") or {}).get(kind)
@@ -1705,6 +1726,16 @@ class Engine:
                 elif "not in your facts" in problem2 or "name" in problem2:
                     notes.append(f"still {problem2}: fallback line")
                     return None
+                elif problem2.startswith("repeats your earlier line"):
+                    # patient-no-repeats (playtest 2026-12-14: "It feels pointless..." 5 times): never say an earlier
+                    # line again; keep only the new sentences, else a fallback line he has not said yet
+                    kept = self._drop_repeated_sentences(second.reply, own_lines)
+                    if not kept or self._content_problem(session, kept, own_lines, last_student):
+                        notes.append(f"still {problem2}: fallback line")
+                        return None
+                    notes.append(f"still {problem2}: dropped the repeated sentence, kept {kept!r}")
+                    second.reply = kept
+                    out = second
                 else:
                     notes.append(f"still {problem2}: kept the second reply")
                     out = second
@@ -1976,6 +2007,7 @@ class Engine:
             "interruptions": session.interruptions,
             "request": session.request,
             "echoes": session.echoes,
+            "phantoms": session.phantoms,
             **({"needs": session.needs} if session.needs else {}),  # patient-needs-debrief
             "turns": session.turns,
             "critical": session.critical,
