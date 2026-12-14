@@ -1,5 +1,7 @@
 {
   "_comment": "Common classifier labels. A scenario lists the labels it uses in its own 'labels' with its own effect (tension, trust) and may override description, example or moment_nl, or add its own labels.",
+  "about_him_words_note": "personal-questions-on-topic (roadmap 42): a sentence to the patient (you, your) with one of these words is about his own life and never off topic. Generic for every scenario.",
+  "about_him_words": ["living", "job", "work", "worked", "working", "career", "family", "wife", "husband", "partner", "children", "kids", "grandchildren", "granddaughter", "grandson", "son", "daughter", "brother", "sister", "parents", "home", "house", "dog", "cat", "pet", "pets", "hobby", "hobbies", "garden", "retired", "life", "friends", "before all this", "grew up", "do for fun"],
   "labels": [
     { "name": "introduced_self",
       "description": "Says their own name and/or role.",

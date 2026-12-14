@@ -2707,8 +2707,10 @@
           }
         },
         "hint": "I keep thinking about my brother.",
-        "observation": "He kept staring at his leg and asked how bad the infection really is. He mentioned his brother.",
+        "observation": "He kept staring at his leg and asked how bad the infection really is.",
+        "observation_note": "night-note-no-brother (roadmap 43): the brother was taken out, it almost told the worry. Written by Claude, to be reviewed by the content expert.",
         "forbidden_in_observation": [
+          "brother",
           "lost his leg",
           "lose",
           "amputat",

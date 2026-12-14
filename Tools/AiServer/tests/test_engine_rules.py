@@ -214,9 +214,10 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     text = meta["case"]["text"]
     check("Night shift notes" in text and "Pain 7/10" in text and "call bell" in text, "meta: night notes in the case text")
     night = text[text.index("Night shift notes"):].lower()
-    # handover-gives-context: the night notes may mention his brother (an observation), never the worry itself
+    # handover-gives-context: an observation, never the worry itself; night-note-no-brother (roadmap 43): the brother
+    # almost told the worry, so he is no longer in the note
     check("afraid" not in night and "lost his leg" not in text.lower() and "lose" not in night
-          and "He mentioned his brother" in text and "Ask about what he hints at" in text
+          and "brother" not in night and "how bad the infection really is" in text and "Ask about what he hints at" in text
           and "Think of another way to be part of the birthday" not in text,
           "meta: no mood word, no worry, neutral goal line")
     check(meta["day"]["id"].startswith("afraid+high_pain+losing_leg+"), "meta: day id to send back")

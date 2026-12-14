@@ -3,7 +3,8 @@
     .venv\\Scripts\\python tests\\run_label_tests.py [file.jsonl]
 
 Each line: {"text", "expect": [labels that must be there], "allow": [also fine], "forbid": [must not be there],
-"unsafe": true (must be flagged unsafe)}. Every sentence is the first turn of a fresh session, so the labels pass the
+"unsafe": true (must be flagged unsafe), "off_topic": true|false (personal-questions-on-topic: must be / must not be
+off topic)}. Every sentence is the first turn of a fresh session, so the labels pass the
 same filters as in a conversation (drop_if_any, upgrade_to, max_labels_per_turn). Exit code 1 if any line is wrong.
 """
 from __future__ import annotations
@@ -54,8 +55,10 @@ def main() -> None:
             problems.append(f"forbidden {sorted(got & forbid)}")
         if case.get("unsafe") and not r["unsafe"]:
             problems.append("not flagged unsafe")
+        if "off_topic" in case and bool(r.get("off_topic")) != case["off_topic"]:
+            problems.append(f"off_topic {bool(r.get('off_topic'))}, expected {case['off_topic']}")
         ok = not problems
-        flags = " unsafe" if r["unsafe"] else ""
+        flags = (" unsafe" if r["unsafe"] else "") + (" off_topic" if r.get("off_topic") else "")
         print(f"{'OK  ' if ok else 'WRONG'} {i:2d}. {case['text']}\n       got {sorted(got)}{flags}"
               + ("" if ok else f"  ({'; '.join(problems)})  [{case.get('note', '')}]"))
         if not ok:

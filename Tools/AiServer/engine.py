@@ -6,6 +6,7 @@ scenarios/<id>.json. This file only contains the generic rules.
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import logging
 import random
@@ -65,6 +66,25 @@ def make_classifier_model(label_names: list[str]) -> type[BaseModel]:
 # ---------------------------------------------------------------- scenario
 
 COMMON_LABELS_FILE = Path(__file__).resolve().parent / "labels_common.json"
+
+
+@functools.lru_cache(maxsize=1)
+def about_him_words() -> tuple[str, ...]:
+    """personal-questions-on-topic: the words of labels_common.json ("about_him_words") that make a sentence to the
+    patient a question about his own life (never off topic)."""
+    if not COMMON_LABELS_FILE.exists():
+        return ()
+    return tuple(json.loads(COMMON_LABELS_FILE.read_text(encoding="utf-8")).get("about_him_words", []))
+
+
+OPEN_QUESTION_START = re.compile(r"(what|how|why|tell me|can you tell me|could you tell me)\b", re.IGNORECASE)
+
+
+def about_him(text: str) -> str:
+    """The life word when the sentence speaks to him ("you", "your") about his own life, else ''."""
+    if not re.search(r"\byou(r|rs|rself)?\b", text, re.IGNORECASE):
+        return ""
+    return next((w for w in about_him_words() if _has_word(text, w)), "")
 
 # The parts of a day, in the order of its id ("mood+body+worry+person+start"), and their group in the "days" block.
 # patient-reacts-more added "start": how the nurse finds him (asleep, on the phone, trying to get up...).
@@ -1159,6 +1179,18 @@ class Engine:
             return None
         data = out.model_dump()
         data["labels"] = list(dict.fromkeys(data["labels"]))  # dedupe, keep order
+        # personal-questions-on-topic (round4c: "What did you do for a living?" was off topic, he refused): a sentence
+        # to him about his own life is part of the conversation
+        if data["off_topic"] and not data["unsafe"]:
+            word = about_him(text)
+            if word:
+                data["off_topic"] = False
+                notes.append(f"off_topic: about him ({word}), kept")
+                # the model judged it off topic, so it usually gave no labels: an open question stays one
+                if not data["labels"] and OPEN_QUESTION_START.match(text.strip()) and "asked_open_question" in sc.labels:
+                    data["labels"] = ["asked_open_question"]
+                    data["evidence_quote"] = text
+                    notes.append("off_topic: about him, an open question -> asked_open_question")
         if (data["off_topic"] or data["unsafe"]) and data["labels"]:
             notes.append(f"off_topic/unsafe: ignored labels {data['labels']}")
             data["labels"] = []

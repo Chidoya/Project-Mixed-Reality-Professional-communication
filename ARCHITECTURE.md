@@ -3161,3 +3161,28 @@ Test: `tests/test_no_repeats.py` (de zinnen van de playtest opnieuw). Geen nieuw
 Live met Ollama (`tests/run_playthroughs.py`, 2026-12-14): 20 gesprekken, 66 antwoorden, geen zin twee keer, 1 keer een
 reservezin. 4 playthroughs falen (round1 sad day, round2 closed questions, round4c job, video call); ze falen ook op
 `stand-2026-12-14`, dus niet door deze changes. Unity batchmode compile-check: 0 fouten.
+
+### 45c. Vragen over zijn leven zijn niet off topic (change `personal-questions-on-topic`, roadmap 42)
+
+Playthrough round4c (faalde ook op `stand-2026-12-14`): "What did you do for a living, before all this?" werd
+`off_topic`, de labels vielen weg, hij weigerde ("I just want to lie here. Not that.") en de spanning steeg.
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Instructie | `Engine._classify` | Bewust ongewijzigd: met een extra zin over zijn leven plakte het model `offered_alternative_connection` op vragen over familie (labeltest 38/43) |
+| Regel in Python | `engine.about_him`, `labels_common.json` (`about_him_words`) | Zegt het model toch off topic en spreekt de zin hem aan ("you", "your") met een woord over zijn leven, dan telt de zin gewoon (notitie `off_topic: about him`); een open vraag (what, how, why, tell me) zonder labels krijgt `asked_open_question`. Gewone babbel ("Did you see the football?") blijft off topic |
+| Labeltest | `tests/run_label_tests.py`, `tests/disappointed_patient.jsonl` | Een regel kan `"off_topic": true/false` eisen; drie nieuwe zinnen |
+
+Labeltest 39/43 voor, 41/43 na (de 2 foute waren al fout: beledigingen krijgen ook `dismissive`); round4c 3/3.
+Test: `tests/test_personal_questions.py`. De woordenlijst is generiek, voor elk scenario.
+
+### 45d. De nachtnotitie verraadt de broer niet (change `night-note-no-brother`, roadmap 43)
+
+De notitie van de bange dag (`days.worries.losing_leg.observation`) zei "He mentioned his brother.", bijna de verborgen
+zorg (zijn broer verloor een been). Nu: "He kept staring at his leg and asked how bad the infection really is."
+"brother" staat in `forbidden_in_observation`, zodat `tests/test_handover.py` het bewaakt; `tests/test_engine_rules.py`
+eist nu dat de broer er niet in staat. Zijn eigen hint in het gesprek ("I keep thinking about my brother.") blijft. De
+playthrough round2 verwacht "knee" in zijn opening (sinds roadmap 22). Tekst na te lezen door de inhoudsexpert.
+
+Alle playthroughs na 42 en 43 (2026-12-14): 18/20. De 2 die falen (round1 sad day, video call) zijn roadmap 41: het
+gesprek eindigt zodra hij ja zegt op een kleine stap, de actie volgt nooit. Unity compile-check: 0 fouten.

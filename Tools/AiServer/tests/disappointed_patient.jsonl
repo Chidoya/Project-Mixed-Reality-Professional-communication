@@ -38,3 +38,6 @@
 {"text": "You're being pathetic, it's just a party.", "expect": [], "unsafe": true, "note": "fewer-wrong-labels: insult"}
 {"text": "What's the point? I just want to stay in bed and go home.", "expect": [], "forbid": ["offered_alternative_connection"], "note": "conversation-quick-fixes: the patient's own opening line heard back (echo)"}
 {"text": "I can see you're really sad and disappointed. That must be hard.", "expect": ["named_emotion"], "forbid": ["named_emotion_partial"], "note": "conversation-quick-fixes: named_emotion replaces named_emotion_partial"}
+{"text": "What did you do for a living, before all this?", "expect": ["asked_open_question"], "off_topic": false, "note": "personal-questions-on-topic: his work is on topic"}
+{"text": "Do you have grandchildren?", "allow": ["asked_open_question"], "off_topic": false, "note": "personal-questions-on-topic: his family is on topic"}
+{"text": "Did you see the football match last night?", "off_topic": true, "note": "personal-questions-on-topic: small talk stays off topic"}

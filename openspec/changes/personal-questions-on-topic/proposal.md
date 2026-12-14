@@ -10,9 +10,7 @@ can only come up through such a question (roadmap 42).
 
 ## What Changes
 
-- The classifier instruction says that a question or remark about the patient himself (his life, work, family, home,
-  pets, hobbies) is never off topic.
-- A rule in Python backs it up: when the sentence speaks to him ("you", "your") and has one of the life words of
+- A rule in Python: when the sentence speaks to him ("you", "your") and has one of the life words of
   `labels_common.json` (`about_him_words`), `off_topic` is set back to false before the labels are dropped, with a note.
   Small talk without such a word ("Did you see the football last night?") stays off topic.
 - The label test can check `off_topic` (`"off_topic": false|true` in a line of the jsonl) and gets three lines.
@@ -26,7 +24,7 @@ can only come up through such a question (roadmap 42).
 
 ## Impact
 
-- `Tools/AiServer/engine.py` (`_classify`), `Tools/AiServer/labels_common.json` (`about_him_words`),
+- `Tools/AiServer/engine.py` (`_classify`, `about_him`), `Tools/AiServer/labels_common.json` (`about_him_words`),
   `Tools/AiServer/tests/run_label_tests.py`, `tests/disappointed_patient.jsonl`. Owner: Liam.
 - Unity, scenes: none.
 - The word list is generic (not about this case); no patient texts change. The word list can be reviewed by the content
