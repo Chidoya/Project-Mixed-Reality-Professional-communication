@@ -1,0 +1,50 @@
+# Tasks
+
+## 1. Server (roadmap 34)
+
+- [ ] 1.1 `engine.py` `Session`: `posture` from the day's start (`getting_up` = edge, else lying) and `done_actions`;
+  `apply_event` updates both (`helped_sit_up`, `bed_raised_unasked` -> sitting, `bed_lowered` -> lying); saved in the
+  transcript
+- [ ] 1.2 Actor prompt: one line with posture and done actions (`rules.posture_lines`, `rules.already_done_lines`)
+- [ ] 1.3 `_offer_prompt` / `_accepts`: a done action, or `sit_up` while not lying, is answered as done, `accepts` false
+- [ ] 1.4 `_content_problem`: reject a reply that contains an event reaction line, or asks for a done action; retry,
+  then the reserve line (as `patient-no-repeats`)
+- [ ] 1.5 Scenario JSON: events `bed_raised_unasked`, `bed_lowered`, `water_while_lying` with reactions; the posture
+  and already-done lines
+- [ ] 1.6 New `tests/test_actions_in_order.py` (no Ollama, stub actor): session `53c5` replayed: no "I can see more of
+  the room now" on the water offer, no new ask for water after `gave_water`, water offered after the drink gives
+  `accepts` false; `bed_raised_unasked` costs trust; run the existing server tests and the playthroughs
+
+## 2. Electric bed (roadmap 36)
+
+- [ ] 2.1 `ElectricBedBuilder` (editor): frame, foot mattress, hinged `HeadSection` with pillow, rails, control box,
+  `Remote` on a cord; same footprint and mattress height as the Kenney bed
+- [ ] 2.2 `UWardBuilder.BuildRoomPrefab`: the electric bed in every bay (names unchanged); rebuild the three room
+  prefabs and `liam_u_afdeling.unity`; U-ward scene tests pass (bed bounds, nightstand, `Anchor_Laying`)
+- [ ] 2.3 Runtime `ElectricBed` (angle 0..60, speed, motor sound, `RaisedPastHalf`, `Lowered`, `ResetBed`) and a
+  generated motor hum WAV
+- [ ] 2.4 `BedRemote`: grab with grip, two laser buttons (hold = move), thumbstick up/down while held; back to the rail
+  when released
+- [ ] 2.5 `BedPosture` on the patient: upper body follows the head section in `LateUpdate` (spine, chest, neck), head
+  look and face keep working; `LyingPoseFit` unchanged
+
+## 3. Actions in order in Unity (roadmap 34 + 36)
+
+- [ ] 3.1 `BedsideActions`: bed raised past half -> `helped_sit_up` when `sit_up` is unlocked, else event
+  `bed_raised_unasked`; flat again -> `bed_lowered`; `ResetAll` lowers the bed
+- [ ] 3.2 Water: the cup does not complete while he lies flat; it sends `water_while_lying` (at most every 10 s) and
+  goes back, still unlocked
+- [ ] 3.3 `BedsideActionsSetup`: the bed components on room 1A instead of the "Help him sit up" button; `SitUpAction`
+  stays only for the `getting_up` start (`PatientPresence`)
+- [ ] 3.4 Rebuild Prototype1 (`Prototype1SceneBuilder`, Jalil's builder, via `LiamPrototype1Setup`); tell Jalil
+  (Prototype1_LOD keeps the old beds)
+
+## 4. Tests and docs
+
+- [ ] 4.1 EditMode tests: bed angle limits and events; asked vs unasked raise; cup refused while flat; reset lowers
+- [ ] 4.2 Play mode smoke test (Prototype1, room 1A): raise with the remote after a yes -> `helped_sit_up`; glass
+  while flat -> `water_while_lying`, after raising -> `gave_water`; debrief smoke test still finds `Furniture/Bed`
+- [ ] 4.3 `ARCHITECTURE.md`: the electric bed (builder, components, events) and the action order; `docs/STATUS.md` line
+- [ ] 4.4 Unity batchmode compile check: 0 errors
+- [ ] 4.5 Not tested on the Quest 3 by Claude: Liam tests on the Quest (remote in the hand, thumbstick vs locomotion,
+  his back following the bed, 72 fps)
