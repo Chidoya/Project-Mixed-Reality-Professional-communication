@@ -630,7 +630,23 @@ namespace ProCommVR.Hospital.Debrief
 
         private string FeedbackKey(DebriefItem item) => $"{_script.ScenarioPrefix}_item{item.Id}_score{item.Score}";
 
-        private DebriefLine BetterLine(DebriefItem item) => Voice($"{_script.ScenarioPrefix}_item{item.Id}_better", item.BetterPhrase);
+        private DebriefLine BetterLine(DebriefItem item) => BetterLineFor(_script.Voices, $"{_script.ScenarioPrefix}_item{item.Id}_better", item);
+
+        /// <summary>
+        /// debrief-better-line-heard (roadmap 40): an item's better phrase with a voice. The recorded clip when its text is
+        /// this phrase; else the server's live clip (the day changed the phrase, e.g. the worry's help example); else the
+        /// text only (DoctorSpeaker then shows it as a subtitle). Null when the item has no better phrase.
+        /// </summary>
+        public static DebriefLine BetterLineFor(DebriefVoiceLibrary voices, string key, DebriefItem item)
+        {
+            if (item == null || string.IsNullOrEmpty(item.BetterPhrase))
+                return null;
+            if (voices != null && voices.HasClipFor(key, item.BetterPhrase))
+                return voices.Find(key);
+            if (item.BetterClip != null)
+                return new DebriefLine(key, item.BetterPhrase, item.BetterClip);
+            return voices != null ? voices.For(key, item.BetterPhrase) : new DebriefLine(key, item.BetterPhrase);
+        }
 
         /// <summary>The rubric item that the critical error broke (its quote is from the critical turn), else the lowest.</summary>
         private DebriefItem CriticalItem()

@@ -46,6 +46,13 @@ namespace ProCommVR.Hospital.Debrief
             return new DebriefLine(key, text);
         }
 
+        /// <summary>debrief-better-line-heard: whether a recorded clip exists for this key with this text.</summary>
+        public bool HasClipFor(string key, string text)
+        {
+            var entry = Find(key);
+            return entry != null && entry.Clip != null && Same(entry.Text, text);
+        }
+
         private static bool Same(string a, string b) =>
             string.Equals(Normalize(a), Normalize(b), System.StringComparison.OrdinalIgnoreCase);
 

@@ -18,8 +18,8 @@ the text almost never matches the recording. `DoctorSpeaker.Say` with no clip wa
 ## Decisions
 
 1. **Server voices changed item phrases.** `with_doctor_voice` also walks `result["items"]`: when an item's
-   `better_phrase` is not empty and differs from the same item's `better_phrase` in `session.scenario.raw["rubric"]`
-   (the file before the day overlay), it adds `better_audio_wav_base64` with `spoken_line(text, voice, scale)`. Items
+   `better_phrase` is not empty and differs from the same item's `better_phrase` in `engine.scenario(id).raw["rubric"]`
+   (the file before the day overlay; a session's own `.raw` already holds the day), it adds `better_audio_wav_base64` with `spoken_line(text, voice, scale)`. Items
    with the base text get no audio (the recorded clip covers them, and it keeps the response small). Same error
    handling as the points: a failed voice leaves `""` and a warning.
    Rejected: voicing all nine items every time (about 9 extra TTS calls on every debrief, mostly unused).

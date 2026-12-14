@@ -3212,3 +3212,22 @@ vraag over hem waarvan alle labels wegvallen, wordt `asked_open_question` (`Engi
 (de 2 foute zijn beledigingen, al fout sinds 42). Alle playthroughs slagen (round1 en video call, al lang fout, nu ook).
 `test_conversation_length.py`: de checks "minstens 10 beurten" falen (END na 6 tot 9 beurten), ook op de bevroren stand
 `stand-2026-12-14`, dus niet door deze change. Unity: compile 0 fouten, EditMode 23/23. Niet getest op de Quest 3.
+
+### 45f. De betere zin na "You could have said" is altijd hoorbaar (change `debrief-better-line-heard`, roadmap 40)
+
+Playtest 2026-12-14 (sessie 2, geëscaleerd, verjaardag): de dokter zei "You could have said:" en daarna niets. Oorzaak:
+de dag geeft rubric-item 5 een eigen betere zin (de `help_example` van de zorg, bv. "We could set up a video call so
+you can see her on her birthday."). De opgenomen clip `s1_item5_better` zegt een andere zin, dus
+`DebriefVoiceLibrary.For` liet de clip bewust weg, en in Prototype1 staat de ondertitel van de dokter uit
+(`_showSubtitle`): niets te horen, niets te zien.
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Live stem voor gewijzigde zinnen | `server.with_doctor_voice` | Naast de feedbackpunten krijgt elk item waarvan `better_phrase` verschilt van het scenario zoals in het bestand (`engine.scenario(id).raw`, niet `session.scenario.raw`: dat heeft de dag al) een `better_audio_wav_base64` in de stem van de dokter. Enkel in het antwoord, niet in de bewaarde sessie. Een stem die faalt: lege audio, de tekst blijft |
+| Clip kiezen | `DebriefDirector.BetterLineFor` | De opgenomen clip als zijn tekst deze zin is (`DebriefVoiceLibrary.HasClipFor`), anders de live clip van de server (`DebriefItem.BetterClip`, vrijgegeven in `DebriefData.ReleaseClips`), anders enkel tekst. Geen zin: geen lijn, dus geen "You could have said" |
+| Nooit stil en onzichtbaar | `DoctorSpeaker._subtitleWhenNoVoice` (standaard aan) | Een lijn met tekst maar zonder clip toont haar ondertitel, ook waar de ondertitel uit staat (Prototype1). Dekt ook een mislukte live stem van een feedbackpunt. `CurrentHasVoice` voor tests |
+
+Tests: `tests/test_debrief_better_voice.py` (geen Ollama of Piper), EditMode `DebriefBetterLineTests` (6, debrief-tests
+21/21), smoke test `RunDebriefFeedback`: de herinnering van item 5 met de zin van de dag zegt ze met stem. In die smoke
+test faalt één oudere check ("note 3 the praise" verwacht "named his sadness", de data zegt sinds roadmap 31 "You named his
+feeling"), niet door deze change. Niet getest op de Quest 3.

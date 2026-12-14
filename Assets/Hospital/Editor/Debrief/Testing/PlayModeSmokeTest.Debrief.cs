@@ -393,6 +393,36 @@ namespace ProCommVR.Editor.Testing
                         Check(director.LastMemoryWasGood && keys.Contains("memory_good") && !keys.Contains("memory_better"),
                             $"the good moment of turn {goodTurn.Index} is praised, without 'You could have said' ({string.Join(", ", keys)})");
                     }
+
+                    // debrief-better-line-heard (roadmap 40): the day gave item 5 its own better phrase (no recorded clip
+                    // for that text); its memory says it with the server's live clip, never silently
+                    const string dayPhrase = "We could set up a video call so you can see her on her birthday.";
+                    var dayItem = director.Data.Items.First(i => i.Id == 5);
+                    dayItem.EvidenceTurn = 4;
+                    dayItem.Score = 0;
+                    dayItem.BetterPhrase = dayPhrase;
+                    dayItem.BetterClip = AudioClip.Create("smoke_day_better", 22050, 1, 22050, false);
+                    bool introSaid = false, heard = false, silent = false;
+                    director.RequestMemory(4);
+                    foreach (var step in WaitFor(() => director.Memory.IsPlaying, 10f))
+                        yield return step;
+                    var dayUntil = Time.realtimeSinceStartup + 60f;
+                    while (director.Memory.IsPlaying && Time.realtimeSinceStartup < dayUntil)
+                    {
+                        introSaid |= director.Doctor.CurrentKey == "memory_better";
+                        if (director.Doctor.IsSpeaking && director.Doctor.CurrentText == dayPhrase)
+                        {
+                            heard |= director.Doctor.CurrentHasVoice;
+                            silent |= !director.Doctor.CurrentHasVoice;
+                        }
+                        yield return null;
+                    }
+                    foreach (var step in WaitFor(() => director.ChoiceOpen, 20f))
+                        yield return step;
+                    Check(introSaid && heard && !silent,
+                        $"the day's better phrase of item 5 follows 'You could have said' with a voice (intro {introSaid}, voiced {heard}, silent {silent})");
+                    Object.Destroy(dayItem.BetterClip);
+                    dayItem.BetterClip = null;
                 }
 
                 // Try again (A): the panel's Retried, a new conversation clears the recorder.

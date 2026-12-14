@@ -250,24 +250,46 @@ def with_doctor_voice(session: Session, result: dict) -> dict:
     debrief.doctor_voice and doctor_length_scale). Only in the response, not in the saved session; a line that cannot be
     spoken keeps its text with empty audio (Unity then shows it without voice)."""
     points = result.get("feedback_points")
-    if not points:
+    if not points and not result.get("items"):
         return result
     cfg = session.scenario.data.get("debrief", {})
     voice, scale = cfg.get("doctor_voice", ""), float(cfg.get("doctor_length_scale", 1.0))
     t = time.perf_counter()
+
+    def speak(text: str) -> str:
+        if not text:
+            return ""
+        try:
+            return spoken_line(text, voice, scale)[0]
+        except Exception as exc:  # noqa: BLE001 - a missing voice must not break the debrief
+            log.warning("debrief %s: no voice for %r (%s)", session.id, text[:40], exc)
+            return ""
+
     voiced = []
-    for p in points:
+    for p in points or []:
         p = dict(p)
-        for field, text in (("audio_wav_base64", p.get("text_en", "")), ("better_audio_wav_base64", p.get("better_phrase", ""))):
-            p[field] = ""
-            if text:
-                try:
-                    p[field] = spoken_line(text, voice, scale)[0]
-                except Exception as exc:  # noqa: BLE001 - a missing voice must not break the debrief
-                    log.warning("debrief %s: no voice for %r (%s)", session.id, text[:40], exc)
+        p["audio_wav_base64"] = speak(p.get("text_en", ""))
+        p["better_audio_wav_base64"] = speak(p.get("better_phrase", ""))
         voiced.append(p)
     out = dict(result)
-    out["feedback_points"] = voiced
+    if points:
+        out["feedback_points"] = voiced
+    # debrief-better-line-heard (roadmap 40): the day can give a rubric item its own better phrase (the worry's help
+    # example); the recorded clip in Unity then says another sentence, so that phrase gets the doctor's live voice too
+    # the scenario as in its file (a session's scenario already holds the day's overlay, also in .raw)
+    try:
+        base_rubric = engine.scenario(session.scenario.id).raw.get("rubric", [])
+    except Exception:  # noqa: BLE001 - unknown scenario file: voice every changed-looking phrase
+        base_rubric = []
+    base = {str(i.get("id")): i.get("better_phrase", "") for i in base_rubric}
+    items = []
+    for item in result.get("items", []):
+        phrase = item.get("better_phrase") or ""
+        if phrase and phrase.strip() != (base.get(str(item.get("id"))) or "").strip():
+            item = {**item, "better_audio_wav_base64": speak(phrase)}
+        items.append(item)
+    if items:
+        out["items"] = items
     out["timings_ms"] = {**result.get("timings_ms", {}), "voice_ms": int((time.perf_counter() - t) * 1000)}
     return out
 
