@@ -154,8 +154,41 @@ namespace ProCommVR.Hospital.Debrief
                 point = improve;
                 return improve.Turn;
             }
+            // playtest 2026-12-14: a point to improve without a turn ("you never found out what weighed on him") sent the
+            // memory to the key moment with the lowest trust, a turn where his trust had just gone up, and the doctor then
+            // praised it right after "You could have said". Now: the moment where his trust fell most, else the praise.
+            var drop = WorstDrop();
+            if (drop != null)
+                return drop.TurnIndex;
+            var praise = Points.FirstOrDefault(p => p.IsPraise && p.Turn > 0);
+            if (praise != null)
+                return praise.Turn;
             var moment = MostImportant();
             return moment != null ? moment.TurnIndex : -1;
+        }
+
+        /// <summary>The key moment where his trust fell most in that turn (null when it never fell at a key moment).</summary>
+        public DebriefMoment WorstDrop()
+        {
+            DebriefMoment worst = null;
+            var worstDrop = 0f;
+            foreach (var moment in Moments)
+            {
+                var drop = TrustChange(moment.TurnIndex);
+                if (drop < worstDrop)
+                {
+                    worst = moment;
+                    worstDrop = drop;
+                }
+            }
+            return worst;
+        }
+
+        /// <summary>How much his trust changed in this turn (0 when the turn or the one before is not on the timeline).</summary>
+        public float TrustChange(int turnIndex)
+        {
+            var at = Timeline.FindIndex(p => p.TurnIndex == turnIndex);
+            return at > 0 ? Timeline[at].Trust - Timeline[at - 1].Trust : 0f;
         }
 
         /// <summary>Destroys the live clips of the points (made for this session only).</summary>

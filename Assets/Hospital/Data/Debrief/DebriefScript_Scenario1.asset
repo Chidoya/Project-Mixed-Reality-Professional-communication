@@ -48,6 +48,9 @@ MonoBehaviour:
   - Key: memory_intro
     Text: Let's go back to that moment.
     Clip: {fileID: 8300000, guid: a3e1a7e3b4162474bbcc507a3f57d106, type: 3}
+  - Key: memory_intro_good
+    Text: Now let's look at a moment that went well.
+    Clip: {fileID: 8300000, guid: dca71e8484fd662419f94e2529b0672d, type: 3}
   - Key: memory_look
     Text: Look at his face. What did he hear?
     Clip: {fileID: 8300000, guid: c6dd8fef84cc2e941828199688f98ad2, type: 3}

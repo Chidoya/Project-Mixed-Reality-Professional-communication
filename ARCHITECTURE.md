@@ -3114,3 +3114,12 @@ Getest: `tests/test_playtest_2026_12_14.py`, alle Python-tests, live met Ollama 
 | Klembord weg bij de pagina-stap | `BriefingDirector` (`_clipboardAwayHint`) | Is het klembord weg, dan licht X op met "X: take your clipboard"; terug in de hand: weer de pijl |
 | Iets aangeven | stap `hand_over`, `Condition.HandedOver`, `BriefingSetup.PracticeCup` | Een glas op tafel (zelfde glas en gloed als aan het bed): grip, en naar de hand van de collega naast je, zoals bij de patient |
 | Het blad op tafel | `BriefingSetup.Sheet` | De tekst was ongeveer 50 keer te groot: de schaal van het blad werd niet mee gedraaid met de liggende tekst |
+
+### 45c. De terugblik spreekt het werkpunt niet meer tegen (Quest-playtest 2026-12-14)
+
+Een werkpunt zonder beurt ("you never found out what weighed on him") stuurde de terugblik naar het moment met het laagste
+vertrouwen. Dat was een beurt waarin zijn vertrouwen net steeg, dus de dokter zei vlak na "You could have said" dat het een
+goed moment was. Nu (`DebriefData.MemoryTurn`): een kritieke fout, anders het werkpunt met een beurt, anders het sleutelmoment
+waarop zijn vertrouwen het sterkst daalde (`WorstDrop`, `TrustChange`), anders het compliment. Een goed moment begint met
+"Now let's look at a moment that went well." (`memory_intro_good`), en een betere zin komt er alleen als die bij die beurt
+hoort (`ItemForTurn` valt niet meer terug op het laagste item). Getest: EditMode `MemoryWithoutTurnToImproveGoesWhereTrustFell`.

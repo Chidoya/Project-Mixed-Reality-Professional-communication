@@ -352,5 +352,24 @@ namespace ProCommVR.Hospital.Debrief.Tests
             Assert.IsNull(none);
             Assert.IsNull(old.BetterPoint(3));
         }
+
+        [Test]
+        public void MemoryWithoutTurnToImproveGoesWhereTrustFell()
+        {
+            // playtest 2026-12-14: the point to improve had no turn; the memory went to a turn where his trust had just
+            // gone up, and the doctor praised it right after "You could have said".
+            string Json(string curve) =>
+                "{\"end_reason\":\"stopped\",\"total_score\":6,\"max_score\":18,\"trust_curve\":" + curve + "," +
+                "\"key_moments\":[{\"turn_index\":2,\"what_happened\":\"x\",\"effect\":\"\"},{\"turn_index\":3,\"what_happened\":\"y\",\"effect\":\"\"}]," +
+                "\"feedback_points\":[{\"role\":\"improve\",\"kind\":\"need_unmet\",\"item_id\":5,\"turn\":0,\"text_en\":\"You never found out.\"," +
+                "\"better_phrase\":\"What is on your mind today?\"},{\"role\":\"praise\",\"kind\":\"praise\",\"item_id\":1,\"turn\":4," +
+                "\"quote\":\"You seem sad.\",\"text_en\":\"You named it.\",\"better_phrase\":\"\"}]}";
+            var fell = DebriefData.Build(JsonUtility.FromJson<AiDebrief>(Json("[20,30,25,28,35]")), new List<RecordedTurn>(), null);
+            Assert.AreEqual(2, fell.MemoryTurn(out var point), "the key moment where his trust fell (30 to 25), not the lowest trust");
+            Assert.IsNull(point);
+            Assert.AreEqual(-5f, fell.TrustChange(2));
+            var rose = DebriefData.Build(JsonUtility.FromJson<AiDebrief>(Json("[20,22,25,28,35]")), new List<RecordedTurn>(), null);
+            Assert.AreEqual(4, rose.MemoryTurn(out _), "his trust never fell at a key moment: the compliment's turn");
+        }
     }
 }

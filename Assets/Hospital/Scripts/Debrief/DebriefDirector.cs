@@ -497,12 +497,13 @@ namespace ProCommVR.Hospital.Debrief
                 ?? Data.Critical?.Quote ?? "";
             if (_timeline != null)
                 _pointer?.PointAt(_timeline.PropFor(turnIndex)?.transform);
-            yield return _doctor.Say(_script.Line("memory_intro"));
+            var good = IsGoodMoment(turnIndex, feedbackPoint, turn);
+            // playtest 2026-12-14: a good moment is announced as one, so it does not sound like the point just made
+            yield return _doctor.Say((good ? _script.Line("memory_intro_good") : null) ?? _script.Line("memory_intro"));
             _pointer?.Stop();
             _doctor.SubtitleAnchor = null;
             // the better phrase of a feedback point about this turn (live voice), else the item's as before;
             // playtest 2026-12-13: a good moment (a compliment, or he trusted her more) gets no "You could have said"
-            var good = IsGoodMoment(turnIndex, feedbackPoint, turn);
             DebriefLine betterLine = null;
             if (!good && feedbackPoint != null)
                 betterLine = feedbackPoint.HasBetter ? PointLine(feedbackPoint, true) : null;
@@ -654,17 +655,17 @@ namespace ProCommVR.Hospital.Debrief
                 return false;
             if (Data.Items.Any(i => i.EvidenceTurn == turnIndex && i.Score < i.Max))
                 return false;
-            var at = Data.Timeline.FindIndex(p => p.TurnIndex == turnIndex);
-            var trustUp = at > 0 && Data.Timeline[at].Trust > Data.Timeline[at - 1].Trust;
-            return trustUp || (turn != null && turn.AngerChange < 0f);
+            var trust = Data.TrustChange(turnIndex);
+            return trust > 0f || (trust == 0f && turn != null && turn.AngerChange < 0f);
         }
 
-        /// <summary>The item whose better phrase fits this turn: its own weak item, the critical item, else the lowest.</summary>
+        /// <summary>The item whose better phrase fits this turn: its own weak item or the critical item, else none.</summary>
         private DebriefItem ItemForTurn(int turnIndex)
         {
             if (Data.HasCritical && Data.Critical.Turn == turnIndex)
                 return CriticalItem();
-            return Data.Items.FirstOrDefault(i => i.EvidenceTurn == turnIndex && i.Score < i.Max) ?? Data.Lowest();
+            // playtest 2026-12-14: only a better phrase that belongs to this turn (the lowest item's phrase did not fit)
+            return Data.Items.FirstOrDefault(i => i.EvidenceTurn == turnIndex && i.Score < i.Max);
         }
 
         private void ClearReflection()
