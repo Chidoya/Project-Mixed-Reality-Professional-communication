@@ -66,6 +66,8 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             ProCommVR.Hospital.AiTalk.Editor.NeedsChecklistSetup.AddToClipboard(npc);
             // nurse-name-entry: the clipboard first asks the student's name; the start computer waits for it.
             ProCommVR.Hospital.AiTalk.Editor.NurseNameEntrySetup.AddToClipboard();
+            // patient-view-reminder-goal-first (46): the clipboard opens on the Goal page (start and shift start).
+            ProCommVR.Hospital.AiTalk.Editor.ClipboardStartPageSetup.AddToClipboard();
 
             // 3. The debrief at the head doctor.
             DebriefSetup.AddToScene(prototype);

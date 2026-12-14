@@ -10,7 +10,7 @@
 
 ## 2. Goal page first (46)
 
-- [ ] 2.1 `ClipboardStartPage` (page name "Goal") on the clipboard: shows it at the start and when the shift starts;
+- [x] 2.1 `ClipboardStartPage` (page name "Goal") on the clipboard: shows it at the start and when the shift starts;
   added by the setup. Verify: compile check, and the rebuilt Prototype1 has it on `DevClipboard`.
 
 ## 3. Tests and docs
