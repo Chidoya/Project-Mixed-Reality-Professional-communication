@@ -12,10 +12,8 @@ who loops feels like a machine and makes every conversation longer (roadmap 33).
 ## What Changes
 
 - A reply that still repeats an earlier line after the retry is never said as is: first the repeated sentences are
-  dropped; if nothing new is left, the patient says a short, non-repeating line from the scenario's fallback lines for
-  his mood (`fallback_lines`), choosing one he has not said yet.
-- The first-try check no longer counts his opening line as "earlier line" for a reply that only shares a few words
-  (fewer wasted retries: 13 of 34 turns asked the model twice).
+  dropped; if nothing new is left, the patient says a short line from the scenario's fallback lines
+  (`fallback_lines`) that he has not said yet.
 - Generic for every scenario: no scenario text changes, only which lines are allowed.
 
 ## Capabilities
