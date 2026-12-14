@@ -216,7 +216,7 @@ namespace ProCommVR.Editor
         private static void MarkStatic(Transform t)
         {
             if (t.name.StartsWith("Door_") || t.name.StartsWith("LiftDoor") || t.name.StartsWith("LiftButton") ||
-                t.GetComponent<WallClock>() != null || t.GetComponent<AlarmLamp>() != null)
+                t.GetComponent<WallClock>() != null || t.GetComponent<AlarmLamp>() != null || ElectricBedBuilder.IsMoving(t))
                 return;
             if (t.GetComponent<Light>() == null)
                 GameObjectUtility.SetStaticEditorFlags(t.gameObject,

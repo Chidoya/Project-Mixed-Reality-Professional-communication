@@ -18,16 +18,19 @@
 
 ## 2. Electric bed (roadmap 36)
 
-- [ ] 2.1 `ElectricBedBuilder` (editor): frame, foot mattress, hinged `HeadSection` with pillow, rails, control box,
-  `Remote` on a cord; same footprint and mattress height as the Kenney bed
-- [ ] 2.2 `UWardBuilder.BuildRoomPrefab`: the electric bed in every bay (names unchanged); rebuild the three room
-  prefabs and `liam_u_afdeling.unity`; U-ward scene tests pass (bed bounds, nightstand, `Anchor_Laying`)
-- [ ] 2.3 Runtime `ElectricBed` (angle 0..60, speed, motor sound, `RaisedPastHalf`, `Lowered`, `ResetBed`) and a
-  generated motor hum WAV
-- [ ] 2.4 `BedRemote`: grab with grip, two laser buttons (hold = move), thumbstick up/down while held; back to the rail
+- [x] 2.1 `ElectricBedBuilder` (editor): frame, foot mattress, hinged `HeadSection` with pillow, rails, control box,
+  `Remote` on a cord; same footprint and mattress height as the Kenney bed (measured with a probe: 2.00 x 1.02 m); the
+  hinge at the mattress top, 0.30 m from the middle towards the head (just past his lower spine), so his back stays on the
+  raised mattress (checked with screenshots at 0, 30 and 60 degrees); `MakeInteractive` adds motor and remote (step 3)
+- [x] 2.2 `UWardBuilder.BuildRoomPrefab`: the electric bed in every bay (names unchanged); rebuild the three room
+  prefabs and `liam_u_afdeling.unity`; U-ward scene tests pass (bed bounds, nightstand, `Anchor_Laying`) (16/16; the
+  prefabs are also in Prototype1, Prototype1_LOD and liam_ai_gesprek_test, so those get the new beds too)
+- [x] 2.3 Runtime `ElectricBed` (angle 0..60, speed, motor sound, `RaisedPastHalf`, `Lowered`, `ResetBed`) and a
+  generated motor hum WAV (`tools/gen_bed_motor.py` -> `Assets/Hospital/Audio/Bed/BedMotor.wav`, loops)
+- [x] 2.4 `BedRemote`: grab with grip, two laser buttons (hold = move), thumbstick up/down while held; back to the footboard (it hangs there, towards the student)
   when released
-- [ ] 2.5 `BedPosture` on the patient: upper body follows the head section in `LateUpdate` (spine, chest, neck), head
-  look and face keep working; `LyingPoseFit` unchanged
+- [x] 2.5 `BedPosture` on the patient: upper body follows the head section in `LateUpdate` (spine, chest, neck), head
+  look and face keep working; `LyingPoseFit` unchanged (shares 0.75 / 0.2 / 0.05: most of the turn at the lowest bone)
 
 ## 3. Actions in order in Unity (roadmap 34 + 36)
 

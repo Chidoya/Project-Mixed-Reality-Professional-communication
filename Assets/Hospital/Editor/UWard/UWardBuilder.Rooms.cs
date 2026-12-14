@@ -125,12 +125,14 @@ namespace ProCommVR.Editor
                 var x = kind.Bays[i];
                 var suffix = i == 0 ? "" : $"_{i + 1}";
 
-                var bed = PlaceKenney("bedSingle", furniture, $"Bed{suffix}", Vector3.zero, 0f);
-                var bedLength = HospitalAssetPrep.WorldBounds(bed).size.z;
+                // roadmap 36: an electric bed (ElectricBedBuilder) with the footprint of the Kenney bed, head against the outer wall
+                var (bedLength, bedWidth) = KenneyBedFootprint(furniture);
                 var bedCenter = new Vector3(x, 0f, back - BedWallGap - bedLength / 2f);
-                AlignToFloor(bed, bedCenter);
-                OrientHeadboard(bed, bedCenter);
-                var mattress = AdjustHeight(bed, bedCenter, MattressHeight, "matras");
+                var bed = ElectricBedBuilder.Build(furniture, $"Bed{suffix}", bedLength, bedWidth, MattressHeight);
+                bed.transform.localPosition = bedCenter;
+                bed.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                Physics.SyncTransforms();
+                var mattress = MattressHeight;
 
                 var bedHalfWidth = HospitalAssetPrep.WorldBounds(bed).extents.x;
                 // Nachtkastje links van het hoofdeinde, met de lade dezelfde kant op als het voeteneinde van het bed (de kamer in)
@@ -169,6 +171,21 @@ namespace ProCommVR.Editor
             var prefab = PrefabUtility.SaveAsPrefabAsset(room, $"{RoomPrefabFolder}/{kind.Prefab}.prefab");
             Object.DestroyImmediate(room);
             return prefab;
+        }
+
+        /// <summary>
+        /// Length (z) and width (x) of the Kenney bedSingle as the rooms used it, so the electric bed takes the same place
+        /// (nightstand, chair and curtains measured from it stay where they were). Measured with a probe that is removed.
+        /// </summary>
+        private static (float Length, float Width) KenneyBedFootprint(Transform parent)
+        {
+            var probe = PlaceKenney("bedSingle", parent, "Probe", Vector3.zero, 0f);
+            var size = HospitalAssetPrep.WorldBounds(probe).size;
+            Object.DestroyImmediate(probe);
+            Physics.SyncTransforms();
+            if (Logged.Add("ElectricBed"))
+                Debug.Log($"{LogPrefix}Elektrisch bed: {size.z:0.00} x {size.x:0.00} m (voetafdruk van bedSingle), matras op {MattressHeight} m.");
+            return (size.z, size.x);
         }
 
         // --- Badkamer ---------------------------------------------------------------------
@@ -359,19 +376,6 @@ namespace ProCommVR.Editor
                 .Where(h => h.collider.transform.IsChildOf(go.transform))
                 .Select(h => h.point.y).ToList();
             return heights.Count == 0 ? float.NaN : heights.Max();
-        }
-
-        /// <summary>Draait het bed zodat het hoogste uiteinde (het hoofdeinde) naar +z wijst, tegen de buitenmuur.</summary>
-        private static void OrientHeadboard(GameObject bed, Vector3 center)
-        {
-            var b = HospitalAssetPrep.WorldBounds(bed);
-            var front = TopAt(bed, b.center.x, b.max.z - 0.08f);
-            var back = TopAt(bed, b.center.x, b.min.z + 0.08f);
-            if (back > front)
-            {
-                bed.transform.Rotate(0f, 180f, 0f, Space.World);
-                AlignToFloor(bed, center);
-            }
         }
 
         /// <summary>Draait een object zodat de hoogste kant (rugleuning, spoelbak, ...) naar backDirection wijst.</summary>
