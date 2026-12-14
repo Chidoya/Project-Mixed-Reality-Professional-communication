@@ -34,14 +34,19 @@
 
 ## 3. Actions in order in Unity (roadmap 34 + 36)
 
-- [ ] 3.1 `BedsideActions`: bed raised past half -> `helped_sit_up` when `sit_up` is unlocked, else event
-  `bed_raised_unasked`; flat again -> `bed_lowered`; `ResetAll` lowers the bed
-- [ ] 3.2 Water: the cup does not complete while he lies flat; it sends `water_while_lying` (at most every 10 s) and
-  goes back, still unlocked
-- [ ] 3.3 `BedsideActionsSetup`: the bed components on room 1A instead of the "Help him sit up" button; `SitUpAction`
-  stays only for the `getting_up` start (`PatientPresence`)
-- [ ] 3.4 Rebuild Prototype1 (`Prototype1SceneBuilder`, Jalil's builder, via `LiamPrototype1Setup`); tell Jalil
-  (Prototype1_LOD keeps the old beds)
+- [x] 3.1 `BedsideActions`: bed raised past half -> `helped_sit_up` when `sit_up` is unlocked, else event
+  `bed_raised_unasked`; flat again -> `bed_lowered`; `ResetAll` lowers the bed (new `RaiseBedAction` = `sit_up`, a glow
+  on the remote after his yes; flat again makes `sit_up` offerable and doable again; no bed events while he sits on the
+  edge; `ResetAll` also lays him back from the edge, as before)
+- [x] 3.2 Water: the cup does not complete while he lies flat; it sends `water_while_lying` (at most every 10 s) and
+  goes back, still unlocked (`HandOverItem.CanHandOver` / `Refused`); `HandToMouthIK` aims at the point before
+  `BedPosture`'s turn (`BedPosture.Unrotate`), else the glass missed his mouth by 0.29 m when sitting up in bed
+- [x] 3.3 `BedsideActionsSetup`: the bed components on room 1A instead of the "Help him sit up" button; `SitUpAction`
+  stays only for the `getting_up` start (`PatientPresence`, found as a child of the bedside root)
+- [x] 3.4 Rebuild Prototype1 (`Prototype1SceneBuilder`, Jalil's builder, via `LiamPrototype1Setup`); tell Jalil
+  (Prototype1_LOD gets the electric beds through the room prefabs, but not the working remote until it is rebuilt).
+  Smoke tests: `RunBedsideActions` (rewritten for the bed, 3/3), `RunPatientPresence` (also fixed a pre-existing glasses
+  bounds error), `RunScenario1Patient`, `RunBedsideActionsLive` with the AI server: all pass
 
 ## 4. Tests and docs
 

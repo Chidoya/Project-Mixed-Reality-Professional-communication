@@ -8,6 +8,8 @@ namespace ProCommVR.Hospital.BedsideActions
 {
     /// <summary>
     /// bedside-actions: small things the student can do at the bed of the AI patient (give water, help him sit up).
+    /// Since electric-beds-actions-in-order: "sit_up" is raising the electric bed (RaiseBedAction); raising it without his
+    /// yes, lowering it, and the glass while he lies flat are events of their own (see OnBedRaised, OnBedLowered).
     /// An action only unlocks after the student offered it in words AND the patient accepted it (the AI server says so per
     /// turn: offered_action + accepts). Done, it is sent once to the AI server as an event (logged, no score) and the
     /// patient says a short reaction. A new conversation (Try again) locks everything again and puts him back.
@@ -28,16 +30,39 @@ namespace ProCommVR.Hospital.BedsideActions
         [SerializeField] private AiNpc _npc;
         [SerializeField] private List<Binding> _bindings = new();
 
+        [Header("electric-beds-actions-in-order (roadmap 34 + 36)")]
+        [Tooltip("The electric bed of the room (optional): raised past half = sitting up, flat again = lying.")]
+        [SerializeField] private ElectricBed _bed;
+        [Tooltip("He sits on the edge of the bed (the getting_up start): the bed and the cup then do not ask him to lie or sit.")]
+        [SerializeField] private SitUpAction _sitOnEdge;
+        [Tooltip("The action that raising the bed completes (after his yes).")]
+        [SerializeField] private string _raiseAction = "sit_up";
+        [Tooltip("The action whose item he only takes when he is not lying flat.")]
+        [SerializeField] private string _drinkAction = "give_water";
+        [SerializeField] private string _raisedUnaskedEvent = "bed_raised_unasked";
+        [SerializeField] private string _loweredEvent = "bed_lowered";
+        [SerializeField] private string _whileLyingEvent = "water_while_lying";
+
         private readonly HashSet<string> _done = new();
+        private readonly List<string> _sent = new();
+        private bool _raisedUnasked;
 
         public IReadOnlyList<Binding> Bindings => _bindings;
         /// <summary>Events sent this conversation (for tests).</summary>
         public IReadOnlyCollection<string> Done => _done;
+        /// <summary>Every event sent this conversation, in order, bed events included (for tests).</summary>
+        public IReadOnlyList<string> Sent => _sent;
+        public ElectricBed Bed => _bed;
 
-        public void Configure(AiNpc npc, IEnumerable<Binding> bindings)
+        /// <summary>He lies flat in his bed: not raised, and not sitting on its edge.</summary>
+        public bool LyingFlat => _bed != null && !_bed.IsRaised && !(_sitOnEdge != null && _sitOnEdge.IsSitting);
+
+        public void Configure(AiNpc npc, IEnumerable<Binding> bindings, ElectricBed bed = null, SitUpAction sitOnEdge = null)
         {
             _npc = npc;
             _bindings = bindings.ToList();
+            _bed = bed;
+            _sitOnEdge = sitOnEdge;
         }
 
         private void OnEnable()
@@ -48,6 +73,16 @@ namespace ProCommVR.Hospital.BedsideActions
             _npc.ConversationStarting += ResetAll;
             foreach (var b in _bindings.Where(b => b.Target != null))
                 b.Target.Completed += OnCompleted;
+            if (_bed != null)
+            {
+                _bed.RaisedPastHalf += OnBedRaised;
+                _bed.Lowered += OnBedLowered;
+            }
+            if (Find(_drinkAction)?.Target is HandOverItem cup)
+            {
+                cup.CanHandOver = () => !LyingFlat;
+                cup.Refused += OnDrinkRefused;
+            }
         }
 
         private void OnDisable()
@@ -58,9 +93,69 @@ namespace ProCommVR.Hospital.BedsideActions
             _npc.ConversationStarting -= ResetAll;
             foreach (var b in _bindings.Where(b => b.Target != null))
                 b.Target.Completed -= OnCompleted;
+            if (_bed != null)
+            {
+                _bed.RaisedPastHalf -= OnBedRaised;
+                _bed.Lowered -= OnBedLowered;
+            }
+            if (Find(_drinkAction)?.Target is HandOverItem cup)
+            {
+                cup.CanHandOver = null;
+                cup.Refused -= OnDrinkRefused;
+            }
         }
 
         private void Start() => ResetAll();
+
+        private Binding Find(string action) => _bindings.FirstOrDefault(b => b.Action == action);
+
+        private void Send(string eventName)
+        {
+            _sent.Add(eventName);
+            if (_npc != null)
+                _ = _npc.SendEvent(eventName);
+        }
+
+        /// <summary>
+        /// Past half way up: with his yes that is helping him sit up (the action completes, helped_sit_up); without it, the
+        /// nurse raised him unasked (bed_raised_unasked, once until he lies flat again). Not while he sits on the edge.
+        /// </summary>
+        private void OnBedRaised()
+        {
+            if (_sitOnEdge != null && _sitOnEdge.IsSitting)
+                return;
+            var raise = Find(_raiseAction)?.Target;
+            if (raise != null && raise.IsUnlocked && raise.Complete())
+                return; // OnCompleted sends helped_sit_up
+            if (raise != null && raise.IsDone || _raisedUnasked)
+                return;
+            _raisedUnasked = true;
+            Debug.Log($"[BedsideActions] the bed went up without his yes: event {_raisedUnaskedEvent}.", this);
+            Send(_raisedUnaskedEvent);
+        }
+
+        /// <summary>Flat again: he lies down (bed_lowered); sitting up can be offered and done again.</summary>
+        private void OnBedLowered()
+        {
+            if (_sitOnEdge != null && _sitOnEdge.IsSitting)
+                return;
+            var raise = Find(_raiseAction);
+            if (raise?.Target != null && raise.Target.IsDone)
+            {
+                raise.Target.ResetAction();
+                _done.Remove(raise.Event);
+            }
+            _raisedUnasked = false;
+            Debug.Log($"[BedsideActions] the bed is flat again: event {_loweredEvent}.", this);
+            Send(_loweredEvent);
+        }
+
+        /// <summary>The glass reached his hand while he lies flat: he asks to raise the bed first (water_while_lying).</summary>
+        private void OnDrinkRefused(HandOverItem item)
+        {
+            Debug.Log($"[BedsideActions] the glass while he lies flat: event {_whileLyingEvent}.", this);
+            Send(_whileLyingEvent);
+        }
 
         private void OnTurn(AiTurn turn)
         {
@@ -91,14 +186,19 @@ namespace ProCommVR.Hospital.BedsideActions
             if (binding == null || !_done.Add(binding.Event))
                 return;
             Debug.Log($"[BedsideActions] {binding.Action} done: event {binding.Event}.", this);
-            if (_npc != null)
-                _ = _npc.SendEvent(binding.Event);
+            Send(binding.Event);
         }
 
         /// <summary>Everything locked, nothing done, the patient back in his own pose (a new conversation).</summary>
         public void ResetAll()
         {
             _done.Clear();
+            _sent.Clear();
+            _raisedUnasked = false;
+            // As before (when it was the sit_up action): a new conversation lays him back where he lay; PatientPresence sits
+            // him on the edge again when the day starts with getting_up.
+            if (_sitOnEdge != null)
+                _sitOnEdge.ResetAction();
             foreach (var b in _bindings.Where(b => b.Target != null))
                 b.Target.ResetAction();
         }

@@ -19,29 +19,38 @@ namespace ProCommVR.Hospital.BedsideActions
         [SerializeField, Range(0f, 1f)] private float _chestShare = 0.2f;
         [SerializeField, Range(0f, 1f)] private float _neckShare = 0.05f;
         [SerializeField] private bool _active = true;
+        [Tooltip("While he sits on the edge of the bed (the getting_up start) he does not follow the bed. Optional.")]
+        [SerializeField] private SitUpAction _sitOnEdge;
 
         private Transform[] _bones;
         private float[] _shares;
         private Quaternion[] _base;
         private Quaternion[] _after;
         private bool[] _applied;
+        private Vector3[] _pivots;
+        private float[] _turned;
+        private Vector3 _axis;
 
         /// <summary>Follows the bed (lying in it). False while he sits on the edge.</summary>
         public bool Active
         {
-            get => _active;
+            get => _active && !OnEdge;
             set => _active = value;
         }
+
+        /// <summary>He sits on the edge of his bed (the getting_up start), not in it.</summary>
+        public bool OnEdge => _sitOnEdge != null && _sitOnEdge.IsSitting;
 
         public ElectricBed Bed => _bed;
 
         /// <summary>Lying flat in his bed (a flat bed, or not following it).</summary>
-        public bool IsFlat => !_active || _bed == null || !_bed.IsRaised;
+        public bool IsFlat => !Active || _bed == null || !_bed.IsRaised;
 
-        public void Configure(ElectricBed bed, Animator animator)
+        public void Configure(ElectricBed bed, Animator animator, SitUpAction sitOnEdge = null)
         {
             _bed = bed;
             _animator = animator;
+            _sitOnEdge = sitOnEdge;
             _bones = null;
         }
 
@@ -64,6 +73,23 @@ namespace ProCommVR.Hospital.BedsideActions
             _base = new Quaternion[_bones.Length];
             _after = new Quaternion[_bones.Length];
             _applied = new bool[_bones.Length];
+            _pivots = new Vector3[_bones.Length];
+            _turned = new float[_bones.Length];
+        }
+
+        /// <summary>
+        /// A world point (on his upper body, as it was last frame) without this script's turn: where it would be with his
+        /// back flat. HandToMouthIK aims there, because the turn comes after the Animator's IK. Undone from the neck down,
+        /// each around the bone's final position (which its own and later turns do not move).
+        /// </summary>
+        public Vector3 Unrotate(Vector3 world)
+        {
+            if (_bones == null)
+                return world;
+            for (var i = _bones.Length - 1; i >= 0; i--)
+                if (_turned[i] != 0f)
+                    world = _pivots[i] + Quaternion.AngleAxis(-_turned[i], _axis) * (world - _pivots[i]);
+            return world;
         }
 
         private void LateUpdate()
@@ -71,7 +97,7 @@ namespace ProCommVR.Hospital.BedsideActions
             Init();
             if (_bones == null)
                 return;
-            var angle = _active && _bed != null ? _bed.Angle : 0f;
+            var angle = Active && _bed != null ? _bed.Angle : 0f;
             var axis = _bed != null ? _bed.HingeAxis : Vector3.right;
             for (var i = 0; i < _bones.Length; i++)
             {
@@ -82,13 +108,19 @@ namespace ProCommVR.Hospital.BedsideActions
                 if (_applied[i] && bone.localRotation == _after[i])
                     bone.localRotation = _base[i];
                 _applied[i] = false;
+                _turned[i] = 0f;
                 if (angle <= 0.01f || _shares[i] <= 0f)
                     continue;
                 _base[i] = bone.localRotation;
                 bone.rotation = Quaternion.AngleAxis(angle * _shares[i], axis) * bone.rotation;
                 _after[i] = bone.localRotation;
                 _applied[i] = true;
+                _turned[i] = angle * _shares[i];
             }
+            _axis = axis;
+            for (var i = 0; i < _bones.Length; i++)
+                if (_bones[i] != null)
+                    _pivots[i] = _bones[i].position;
         }
     }
 }

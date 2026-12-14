@@ -17,11 +17,8 @@ namespace ProCommVR.Hospital.AiTalk.Editor
 
         public static PatientPresence AddToRoom(Transform room, AiNpc npc, BedsideActions.BedsideActions actions)
         {
-            SitUpAction sitUp = null;
-            if (actions != null)
-                foreach (var binding in actions.Bindings)
-                    if (binding.Target is SitUpAction s)
-                        sitUp = s;
+            // electric-beds-actions-in-order: the sit-up on the edge is no longer the sit_up action, it is in the bedside root
+            var sitUp = actions != null ? actions.GetComponentInChildren<SitUpAction>(true) : null;
             if (sitUp == null)
                 Debug.LogWarning($"{LogPrefix}no sit-up action in {room.name}: the start getting_up cannot sit him up.");
 
