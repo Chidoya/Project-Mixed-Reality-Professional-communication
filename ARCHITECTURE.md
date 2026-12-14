@@ -3288,3 +3288,24 @@ Tests: `tests/test_actions_in_order.py`, playthroughs 20/20 (round1 nu met een l
 `ElectricBedTests` (9) en `UWardSceneTests` (16), Play mode `RunBedsideActions` (herschreven voor het bed),
 `RunPatientPresence`, `RunScenario1Patient`, `RunBedsideActionsLive` (met de AI-server). Niet getest op de Quest 3:
 de afstandsbediening in de hand, de joystick naast het lopen, zijn rug die het bed volgt, 72 fps.
+
+### 45i. Herinnering aan de patient view, het klembord opent op Goal (change `patient-view-reminder-goal-first`, roadmap 45 en 46)
+
+Playtest 2026-12-14 (tweede ronde): spelers vergeten de patient view (Y) tijdens het gesprek, en de Goal-pagina van
+het klembord (taak, nachtnotities, checklist van zijn noden) wordt over het hoofd gezien.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `PatientViewReminder` | `Assets/Hospital/Scripts/AiTalk` | Luistert naar `AiNpc.TurnApplied` en `ConversationStarting` en naar `PovController.PovChanged` (Jalil, enkel gelezen). Na 3 beurten van de student zonder Y (opening, echo, retry en reserveantwoorden tellen niet), of eerder als zijn vertrouwen in één beurt 10 of meer zakt: de Y-knop op de linkercontroller pulseert (eigen `ControllerButtonHighlight`, `Secondary`), een trilling (om de 2 s opnieuw) en het label "Y: see through his eyes". Hoogstens 2 keer per gesprek, daarna telt het opnieuw vanaf 0 beurten; niet als hij Y al gebruikte, niet in de patient view, niet als `PovController.WhyNot()` een reden geeft (te ver, te snel, geen gesprek). Weg na 6 s of bij een wissel. Alle getallen en de tekst in de inspector |
+| `PatientViewReminderSetup` | `Assets/Hospital/Editor/AiTalk` | Eigen marker (geel `ButtonHighlight.mat` van de briefing) en label op `Left Controller`, los van die van de tutorial; vanuit `LiamPrototype1Setup` na `BriefingSetup` |
+| `ClipboardStartPage` | `Assets/Hospital/Scripts/AiTalk`, op het klembord | Toont de pagina met de naam `Goal` in `Start` (na `DevClipboard.Awake`, dus wanneer het klembord voor het eerst actief wordt: het hangt aan de linkercontroller) en bij `AiShift.StageChanged` naar `Running`. Voordien opende het op Tasks (volgorde Tasks, Patient, Goal, Guide). Een naam die niet bestaat, verandert niets. `DevClipboard` en `AiShift` (Jalil) worden niet aangepast |
+| `ClipboardStartPageSetup` | `Assets/Hospital/Editor/AiTalk` | Vanuit `LiamPrototype1Setup` na `NurseNameEntrySetup` |
+
+Het label staat op dezelfde plek als de hints van de tutorial, boven de linkercontroller: met het klembord in die hand
+bedekt het 6 s een deel van het klembord. De tekst van het label is van Claude en moet nog nagelezen worden door de
+inhoudsexpert.
+
+Tests: EditMode `PatientViewReminderTests` (11: de regels van de herinnering en de startpagina), Play mode
+`RunPatientViewReminder` (Prototype1, zonder AI-server: Goal bij de start en bij de start van de shift, de herinnering
+bekabeld, uit zolang wisselen niet kan, Y licht op na 3 beurten, weg bij een wissel). Niet getest op de Quest 3:
+zichtbaarheid en hinder van het label, de trilling, 72 fps.

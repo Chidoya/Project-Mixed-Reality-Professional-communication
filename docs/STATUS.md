@@ -179,3 +179,7 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   na zijn ja (zonder ja kost het vertrouwen), water pas als hij rechtop zit, hij vraagt geen gedane actie opnieuw.
   Getest: Python-tests en playthroughs 20/20, EditMode 87/87, smoke tests bedside, patient presence, scenario 1 en
   bedside live. Niet op de Quest 3 getest.
+- 2026-12-14: Liam, `Project_feedback` (`feature/liam/playtest-feedback`, lokaal), roadmap 45 en 46
+  (`patient-view-reminder-goal-first`): de Y-knop licht op aan de linkercontroller als de student de patient view na 3
+  beurten (of na een daling van zijn vertrouwen) nog niet gebruikte, hoogstens 2 keer per gesprek; het klembord opent
+  op de Goal-pagina. Getest: EditMode 98/98, smoke test `RunPatientViewReminder`. Niet op de Quest 3 getest.

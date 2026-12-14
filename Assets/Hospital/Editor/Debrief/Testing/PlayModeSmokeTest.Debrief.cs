@@ -110,6 +110,7 @@ namespace ProCommVR.Editor.Testing
                 "bedside" => BedsideActionsTest(),
                 "bedside-live" => BedsideActionsLiveTest(),
                 "briefing" => ShiftBriefingTest(),
+                "reminder" => PatientViewReminderTest(), // patient-view-reminder-goal-first
                 _ => Fail($"Unknown debrief test '{test}'."),
             };
             EditorApplication.update += Tick;
