@@ -2,10 +2,10 @@
 
 ## 1. Patient view reminder (45)
 
-- [ ] 1.1 `PatientViewReminder` in `Assets/Hospital/Scripts/AiTalk`: turns, trust drop, max per conversation, skip after
+- [x] 1.1 `PatientViewReminder` in `Assets/Hospital/Scripts/AiTalk`: turns, trust drop, max per conversation, skip after
   a switch or when `WhyNot()` is not null, hide after `ShowSeconds` or on `PovChanged`; all numbers and the text in the
   inspector. Verify: batchmode compile check without errors.
-- [ ] 1.2 `PatientViewReminderSetup` (own highlight + label on the left controller, wiring to `AiNpc` and
+- [x] 1.2 `PatientViewReminderSetup` (own highlight + label on the left controller, wiring to `AiNpc` and
   `PovController`), called from `LiamPrototype1Setup`; rebuild Prototype1. Verify: the scene has one reminder, wired.
 
 ## 2. Goal page first (46)

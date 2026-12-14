@@ -71,6 +71,8 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             DebriefSetup.AddToScene(prototype);
             // shift-handover: the briefing room before the shift (tutorial + the night nurse's handover).
             ProCommVR.Hospital.Briefing.Editor.BriefingSetup.AddToScene(prototype);
+            // patient-view-reminder-goal-first (45): Y pulses on the left controller while the patient view is not used.
+            ProCommVR.Hospital.AiTalk.Editor.PatientViewReminderSetup.AddToScene(npc);
             Debug.Log($"{LogPrefix}patient {patient.name} is PatientX_Scenario1, patient POV plus in {room.name} ({povPlus.name}), debrief added.");
         }
 
