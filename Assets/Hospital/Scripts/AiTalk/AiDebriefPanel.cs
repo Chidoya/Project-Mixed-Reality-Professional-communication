@@ -378,6 +378,7 @@ namespace ProCommVR.Hospital.AiTalk
             var ending = d.end_reason switch
             {
                 "resolved" => "Conversation resolved",
+                "goodbye" => "Said goodbye, needs still open", // goodbye-ends-the-talk
                 "time_up" => "Time is up",
                 "critical_error" => "<color=#f2594d>Critical error</color>",
                 "escalated" => "<color=#f2a33a>Conversation escalated</color>",

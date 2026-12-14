@@ -20,7 +20,8 @@
         "Would you like a glass of water?",
         {
           "event": "gave_water"
-        }
+        },
+        "Take care, I'll come back this afternoon. Goodbye."
       ],
       "debrief": true,
       "expect": {
@@ -42,9 +43,15 @@
           "helped_sit_up"
         ],
         "no_swearing": true,
-        "debrief_item1": "verdriet"
+        "debrief_item1": "verdriet",
+        "settled": true,
+        "ended": [
+          "resolved",
+          "goodbye"
+        ]
       },
-      "min_pass": 1
+      "min_pass": 1,
+      "note_goodbye": "goodbye-ends-the-talk: yes to a small step no longer ends the talk; the nurse's goodbye does"
     },
     {
       "name": "round2 afraid day: closed questions keep the brother hidden",
@@ -94,15 +101,21 @@
         "Good. I'll make sure the doctor comes to you tonight.",
         "I'll be right outside if you need me.",
         "Shall I bring you a drink as well?",
-        "Alright, rest a bit and ring if you need anything."
+        "Alright, rest a bit and ring if you need anything.",
+        "Take care, I'll come back this afternoon. Goodbye."
       ],
       "debrief": true,
       "expect": {
         "worry_discovered": true,
-        "ended": "resolved",
-        "debrief_item1": "angst"
+        "ended": [
+          "resolved",
+          "goodbye"
+        ],
+        "debrief_item1": "angst",
+        "settled": true
       },
-      "min_pass": 2
+      "min_pass": 2,
+      "note_goodbye": "goodbye-ends-the-talk: yes to a small step no longer ends the talk; the nurse's goodbye does"
     },
     {
       "name": "round3 angry nauseous day: calm down hurts, no water, the dog",
@@ -436,7 +449,8 @@
         "Missing Emma's party must hurt. Shall we do a video call with your family on the tablet during the party?",
         {
           "event": "video_call"
-        }
+        },
+        "Take care, I'll come back this afternoon. Goodbye."
       ],
       "expect": {
         "accepts": {
@@ -444,9 +458,15 @@
         },
         "events_logged": [
           "video_call"
+        ],
+        "settled": true,
+        "ended": [
+          "resolved",
+          "goodbye"
         ]
       },
-      "min_pass": 1
+      "min_pass": 1,
+      "note_goodbye": "goodbye-ends-the-talk: yes to a small step no longer ends the talk; the nurse's goodbye does"
     }
   ]
 }

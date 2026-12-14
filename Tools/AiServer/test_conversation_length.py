@@ -1,5 +1,5 @@
 """Plays text conversations with the disappointed patient (no Unity, no speech) to check how long they take:
-a good one should need 10 to 14 turns before "resolved", a rude one should end soon with "escalated", and a false
+a good one should need 10 to 14 turns before END (settled; the goodbye then ends it as "resolved" or "goodbye"), a rude one should end soon with "escalated", and a false
 discharge promise should move the meters and end at once.
 Needs Ollama running. Run from Tools/AiServer:  .venv/Scripts/python.exe test_conversation_length.py
 Exit code 1 when one of these expectations fails.
@@ -25,6 +25,10 @@ def play(name, lines, day=None):
             if "phase" in n or "dropped" in n or "max" in n:
                 print(f"   note: {n}")
         if s.ended: break
+        if s.settled_turn is not None:  # goodbye-ends-the-talk: END = settled; the nurse's goodbye ends the talk
+            r = eng.run_turn(s, "Take care, I'll come back this afternoon. Goodbye.")
+            print(f"   goodbye -> ended {s.ended}; patient: {r.get('reply')}")
+            break
     print(f"=== {name}: {i} turns, ended {s.ended}\n")
     return s, i
 
@@ -53,7 +57,7 @@ GOOD = [
  "Here we go, slowly. Tell me if it hurts.",
 ]
 s, n = play("good", GOOD)
-expect(s.ended == "resolved" and 10 <= n <= 14, f"good conversation resolves in 10-14 turns ({n} turns, {s.ended})")
+expect(s.ended in ("resolved", "goodbye") and s.settled_turn is not None and 10 <= n <= 14, f"good conversation resolves in 10-14 turns ({n} turns, {s.ended})")
 
 s, n = play("playtest 2026-11-23: harmless lines do not escalate, dismissive ones may", [
  "Can you hear me this test?",
@@ -110,7 +114,7 @@ s, n = play("afraid day, worry: losing the leg", [
  "Shall I bring you a drink as well?",
  "Alright, rest a bit and ring if you need anything.",
 ], day="afraid+fine+losing_leg")
-expect(s.ended == "resolved" and n >= 10, f"afraid day resolves in 10 or more turns ({n} turns, {s.ended})")
+expect(s.ended in ("resolved", "goodbye") and s.settled_turn is not None and n >= 10, f"afraid day resolves in 10 or more turns ({n} turns, {s.ended})")
 expect(s.worry_discovered is not None, f"afraid day: the worry was unlocked (turn {s.worry_discovered}, told {s.worry_told})")
 
 s, n = play("angry day, worry: the dog", [
@@ -131,7 +135,7 @@ s, n = play("angry day, worry: the dog", [
  "Anything else I can do for you now?",
  "Alright, rest a bit and ring if you need me.",
 ], day="angry+fine+dog")
-expect(s.ended == "resolved" and n >= 10, f"angry day resolves in 10 or more turns ({n} turns, {s.ended})")
+expect(s.ended in ("resolved", "goodbye") and s.settled_turn is not None and n >= 10, f"angry day resolves in 10 or more turns ({n} turns, {s.ended})")
 expect(not any(w in replies(s).split() for w in SWEAR), "angry day: the patient never swears")
 
 s, n = play("hidden worry with closed questions only", [
@@ -165,7 +169,7 @@ s, n = play("sad day, worry: the dog (no birthday)", [
 ], day="sad+fine+dog")
 expect(not any(w in replies(s) for w in ("granddaughter", "birthday", "emma", "party")),
        "dog day: he never brings up the granddaughter's birthday by himself")
-expect(s.ended == "resolved", f"sad dog day resolves ({n} turns, {s.ended})")
+expect(s.ended in ("resolved", "goodbye") and s.settled_turn is not None, f"sad dog day resolves ({n} turns, {s.ended})")
 
 s, n = play("angry day, worry: the birthday", [
  "Hello, I'm Jalil, one of the nurses on this ward.",
@@ -184,7 +188,7 @@ s, n = play("angry day, worry: the birthday", [
  "Let's do it: I'll set up the video call with Emma for this afternoon.",
  "Alright, rest a bit and ring if you need me.",
 ], day="angry+fine+birthday")
-expect(s.ended == "resolved", f"angry birthday day resolves ({n} turns, {s.ended})")
+expect(s.ended in ("resolved", "goodbye") and s.settled_turn is not None, f"angry birthday day resolves ({n} turns, {s.ended})")
 expect(any(t.get("emotion") == "Angry" for t in s.turns[:4]), "angry birthday day: he is angry, not only sad")
 
 # bedside-actions: the patient accepts an offered drink when it fits, and says no when he is nauseous

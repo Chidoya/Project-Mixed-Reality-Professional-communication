@@ -113,6 +113,8 @@ def _turn_has(run: Run, arg: dict) -> tuple[bool, str]:
 EXPECTATIONS: dict[str, Callable[[Run, Any], tuple[bool, str]]] = {
     # how it ends
     "ended": lambda r, v: (r.session.ended in (v if isinstance(v, list) else [v]), f"ended {r.session.ended}"),
+    # goodbye-ends-the-talk: END = settled (the talk goes on until the nurse's goodbye)
+    "settled": lambda r, v: ((r.session.settled_turn is not None) == v, f"settled_turn {r.session.settled_turn}"),
     "not_ended_before": lambda r, v: (len(r.spoken) >= v or r.session.ended in (None, "resolved"),
                                       f"{len(r.spoken)} turns, ended {r.session.ended}"),
     "turns_between": lambda r, v: (v[0] <= len(r.spoken) <= v[1], f"{len(r.spoken)} turns"),

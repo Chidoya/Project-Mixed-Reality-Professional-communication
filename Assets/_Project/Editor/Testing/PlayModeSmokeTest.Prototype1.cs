@@ -381,10 +381,12 @@ namespace ProCommVR.Editor.Testing
                     yield return null;
                     Check(clipboard.Page == 2 && clipboard.PageName(2) == "Goal", $"> shows the goal page after the patient file ({clipboard.Page})");
                     // The case and the guide come from the scenario file (via the AI server), not from Unity.
-                    Check(clipboard.CaseText.Contains("A good talk") && clipboard.CaseText.Contains("Name the feeling") && clipboard.CaseText.Contains("Be careful with promises")
+                    // goodbye-ends-the-talk: the steps of a good talk became the checklist of his needs (NeedsChecklist, below the text)
+                    Check(clipboard.CaseText.Contains("Your task") && clipboard.CaseText.Contains("Be careful with promises")
+                          && !clipboard.CaseText.Contains("A good talk")
                           && !clipboard.CaseText.Contains("Why he stays")
                           && !clipboard.CaseText.Contains("Do not:"),
-                        $"the goal page has the steps of a good talk (no patient facts: those are on the SBAR sheet) and a subtle warning, without a list of what is not allowed ({clipboard.CaseText})");
+                        $"the goal page has the task (no patient facts: those are on the SBAR sheet) and a subtle warning, without a list of what is not allowed ({clipboard.CaseText})");
                     Check(!System.Text.RegularExpressions.Regex.IsMatch(clipboard.CaseText + clipboard.GuideText, "walk|stroll|corridor",
                         System.Text.RegularExpressions.RegexOptions.IgnoreCase), "the case and the guide never mention walking");
                     ClipboardShot(clipboard, "prototype1-clipboard-goal");
@@ -505,7 +507,8 @@ namespace ProCommVR.Editor.Testing
                 yield return null;
 
             // A good conversation, typed (same lines as Tools/AiServer/test_conversation_length.py): it lasts at least
-            // 10 turns before the patient agrees, then the player goes to the doctor.
+            // 10 turns before the patient agrees (END); since goodbye-ends-the-talk the nurse then says goodbye, and only
+            // then the player goes to the doctor.
             foreach (var step in GoodTextConversation(npc))
                 yield return step;
             var resolvedCard = "";
@@ -525,7 +528,7 @@ namespace ProCommVR.Editor.Testing
             while (debrief.State == AiDebriefPanel.PanelState.Waiting && EditorApplication.timeSinceStartup < debriefWait)
                 yield return null;
             yield return 0.3f;
-            CheckReport(shift, lobbyClipboard, "Done", "small step");
+            CheckReport(shift, lobbyClipboard, "Done", "said goodbye");
             Check(shift.Task(0).Score > 0 && shift.ReportText.Contains($"score {shift.Task(0).Score} / {shift.Task(0).MaxScore}"),
                 $"the shift report shows the score of the task ({shift.ReportText})");
             Screenshot("prototype1-shift-report");
@@ -629,9 +632,28 @@ namespace ProCommVR.Editor.Testing
                     $"trust {turn?.trust}, tension {turn?.anger}, phase {turn?.phase}, ended {turn?.ended}: \"{turn?.reply}\"");
                 if (turn != null && turn.HasEnded)
                     break;
+                if (turn != null && turn.phase == "END")
+                    break; // goodbye-ends-the-talk: he agreed, the talk goes on until the goodbye
             }
-            Check(npc.EndReason == "resolved" || npc.LastTurn?.ended == "resolved",
-                $"the typed good conversation ends resolved ({npc.LastTurn?.ended ?? "not ended"} after {turns} turns)");
+            Check(!npc.HasEnded && npc.LastTurn?.phase == "END",
+                $"goodbye-ends-the-talk: after yes to a small step the talk goes on ({npc.LastTurn?.phase}, ended {npc.LastTurn?.ended})");
+            var checklist = Object.FindAnyObjectByType<NeedsChecklist>(FindObjectsInactive.Include);
+            Check(checklist != null && checklist.Lines.Count >= 3 && checklist.Lines[checklist.Lines.Count - 1].Contains("Say goodbye"),
+                $"the Goal page shows the checklist of his needs ({(checklist == null ? "none" : string.Join(" | ", checklist.Lines))})");
+            var bye = npc.SendStudentText("Take care, I'll come back this afternoon. Goodbye.");
+            var byeWait = EditorApplication.timeSinceStartup + 120f;
+            while (!bye.GetAwaiter().IsCompleted && EditorApplication.timeSinceStartup < byeWait)
+                yield return null;
+            turns++;
+            Log($"goodbye turn: ended {npc.LastTurn?.ended}: \"{npc.LastTurn?.reply}\", done [{string.Join(", ", npc.ChecklistDone)}]");
+            Check(npc.LastTurn?.ended == "resolved" || npc.LastTurn?.ended == "goodbye",
+                $"the goodbye ends the typed good conversation ({npc.LastTurn?.ended ?? "not ended"} after {turns} turns)");
+            var strikeWait = EditorApplication.timeSinceStartup + 3f;
+            while (checklist != null && !checklist.Done.Contains("goodbye") && EditorApplication.timeSinceStartup < strikeWait)
+                yield return null;
+            Check(checklist != null && checklist.Done.Contains("goodbye") && checklist.PenSounds >= 1,
+                $"'Say goodbye' is struck with the pen ({checklist?.PenSounds} sounds, shown done [{(checklist == null ? "" : string.Join(", ", checklist.Done))}], " +
+                $"server done [{string.Join(", ", npc.ChecklistDone)}], active {checklist?.isActiveAndEnabled})");
             Check(turns >= 10, $"a good conversation takes at least 10 turns before END ({turns})");
         }
 

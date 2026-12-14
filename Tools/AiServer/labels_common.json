@@ -63,6 +63,10 @@
       "moment_nl": "Je gaf een concreet tijdstip" },
     { "name": "set_boundary_respectfully",
       "description": "Calmly and kindly limits the other person's behaviour (shouting).",
-      "moment_nl": "Je stelde rustig een grens" }
+      "moment_nl": "Je stelde rustig een grens" },
+    { "name": "said_goodbye",
+      "description": "Takes leave of the patient at the end of the talk: goodbye, see you later, I'll come back later, take care. Not when the nurse only steps away for a moment.",
+      "example": "Take care, I'll come back this afternoon. Goodbye.",
+      "moment_nl": "Je nam afscheid" }
   ]
 }

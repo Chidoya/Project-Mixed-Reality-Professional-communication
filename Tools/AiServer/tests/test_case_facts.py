@@ -38,7 +38,7 @@ facts_text = " ".join(f["text"] for f in raw["facts"])
 intro_text = " ".join(raw["handover"]["intro"])
 # playtest 2026-12-13: the Case page became the Goal page (task, steps, night notes); his facts are on the SBAR sheet
 sbar_text = json.dumps(raw["sbar"], ensure_ascii=False)
-check("knee" not in case_text.lower() and "A good talk" in case_text, "the Goal page has no patient facts, only the task")
+check("knee" not in case_text.lower() and "Your task" in case_text, "the Goal page has no patient facts, only the task")
 for name, text in [("SBAR sheet", sbar_text), ("Patient file", chart_text), ("persona", persona_text),
                    ("facts", facts_text), ("handover intro", intro_text)]:
     check("knee" in text.lower(), f"the {name} names the knee")

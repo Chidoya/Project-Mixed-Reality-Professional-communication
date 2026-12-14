@@ -405,7 +405,7 @@ class Session:
     unlocked_facts: list[str] = field(default_factory=list)
     history: list[dict[str, str]] = field(default_factory=list)  # {"speaker": "student"|"character", "text"}
     turns: list[dict[str, Any]] = field(default_factory=list)
-    ended: Optional[str] = None  # None, "resolved", "time_up", "stopped", "critical_error", "escalated"
+    ended: Optional[str] = None  # None, "resolved", "goodbye", "time_up", "stopped", "critical_error", "escalated"
     lock: threading.Lock = field(default_factory=threading.Lock)
     debrief: Optional[dict[str, Any]] = None
     critical: Optional[dict[str, Any]] = None  # the critical error that ended the scenario
@@ -426,6 +426,9 @@ class Session:
     hearing_factor: float = 1.0  # this turn only: helpful effects x this when he did not catch a long sentence
     # patient-accepts-reason: turn in which he understood why he has to stay (rules.understood), None = not yet
     knows_why_turn: Optional[int] = None
+    # goodbye-ends-the-talk: turn in which he reached END (settled, the talk goes on) and the turn of the goodbye
+    settled_turn: Optional[int] = None
+    goodbye_turn: Optional[int] = None
     # patient-interrupts: interruptions planned for this conversation ({"id", "turn", "handled"}), the one that happened
     # last turn and waits for the nurse's next sentence, and his own request ({"id", "asked_turn", "done", "ignored"})
     interruptions: list[dict[str, Any]] = field(default_factory=list)
@@ -495,6 +498,37 @@ SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bMrs
 REPEAT_THRESHOLD = 0.8  # similarity above this = a repeated line
 
 
+def is_goodbye(sc: "Scenario", text: str) -> str:
+    """goodbye-ends-the-talk: the goodbye word when the sentence takes leave of him (rules.goodbye_words) and does not
+    only step away for a moment (rules.goodbye_not_if), else ''. Only for scenarios with "end_on_goodbye"."""
+    if not sc.data.get("end_on_goodbye") or not text:
+        return ""
+    rules = sc.rules
+    if any(_has_word(text, w) for w in rules.get("goodbye_not_if", [])):
+        return ""
+    return next((w for w in rules.get("goodbye_words", []) if _has_word(text, w)), "")
+
+
+def checklist_of(sc: "Scenario") -> list[dict[str, str]]:
+    """goodbye-ends-the-talk: the Goal page checklist: his needs of the day in priority order (open ones first, the
+    hidden worry last, each with its short note_en), then the case's goodbye line. Empty without needs or the flag."""
+    needs = [n for n in sc.data.get("needs", []) if n.get("note_en")]
+    if not needs or not sc.data.get("end_on_goodbye"):
+        return []
+    needs.sort(key=lambda n: (bool(n.get("hidden")), n.get("priority", 99)))
+    items = [{"id": n["id"], "text": n["note_en"]} for n in needs]
+    return items + [{"id": "goodbye", "text": (sc.data.get("case") or {}).get("goodbye_line", "Say goodbye")}]
+
+
+def checklist_done(session: "Session") -> list[str]:
+    """The checklist ids that are done: needs with status met, and "goodbye" once the nurse said it."""
+    ids = [i["id"] for i in checklist_of(session.scenario)]
+    done = [i for i in ids if (session.needs or {}).get(i, {}).get("status") == "met"]
+    if session.goodbye_turn is not None and "goodbye" in ids:
+        done.append("goodbye")
+    return done
+
+
 def _own_lines(session: "Session") -> list[str]:
     """patient-no-repeats: everything the character said so far in this conversation, oldest first."""
     return [h["text"] for h in session.history if h["speaker"] == "character"]
@@ -523,7 +557,9 @@ _NOT_NAMES = {"I", "I'm", "I'll", "I've", "I'd", "Mr", "Mrs", "Ms", "Dr", "Docto
               "Look", "Listen", "Yeah", "Yep", "Yup", "Nah", "Nope", "Honestly", "Maybe", "Perhaps", "Fine", "Right",
               "Sure", "Alright", "Really", "Seriously", "Anyway", "Actually", "Frankly", "Hm", "Hmm", "Mm", "Ugh",
               "Huh", "Ah", "Eh", "Wait", "Hey", "Great", "Good", "Now", "Still", "Whatever", "Besides", "Fair",
-              "True", "Exactly", "Of", "Believe", "Trust", "Come", "See", "Like", "Just", "Kid", "Dear", "Love"}
+              "True", "Exactly", "Of", "Believe", "Trust", "Come", "See", "Like", "Just", "Kid", "Dear", "Love",
+              # goodbye-ends-the-talk: his goodbye ("Bye, nurse.", "Goodbye, Sam.") is no name
+              "Bye", "Goodbye", "Cheers", "Farewell"}
 
 
 def _name_candidates(text: str) -> list[tuple[str, bool]]:
@@ -838,6 +874,8 @@ class Engine:
             "sbar": Engine.sbar_of(sc),
             "handover": Engine.handover_of(sc),
             "case": {"title": case.get("title", ""), "text": "\n".join(case_lines)},
+            # goodbye-ends-the-talk: the checklist of his needs on the Goal page (empty for scenarios without it)
+            "checklist": {"title": case.get("checklist_title", ""), "items": checklist_of(sc)},
             "chart": {"title": chart.get("title", ""), "text": "\n".join(chart_lines)},
             "guide": [{"when": g.get("when", ""), "title": g.get("title", ""), "text": g.get("text", "")}
                       for g in sc.data.get("guide", [])],
@@ -931,6 +969,17 @@ class Engine:
             if insult:
                 cls["unsafe"] = True
                 result["notes"].append(f"unsafe: the sentence says {insult!r}")
+        # goodbye-ends-the-talk: a goodbye word (not "I'll be right back") takes leave; the label only counts with one
+        goodbye = is_goodbye(sc, text) if not cls["unsafe"] else ""
+        if goodbye:
+            if cls["off_topic"]:
+                cls["off_topic"] = False
+                result["notes"].append(f"off_topic: a goodbye ({goodbye}), kept")
+            if "said_goodbye" in sc.labels and "said_goodbye" not in cls["labels"]:
+                cls["labels"].append("said_goodbye")
+        elif "said_goodbye" in cls["labels"]:
+            cls["labels"].remove("said_goodbye")
+            result["notes"].append("said_goodbye without a goodbye word (or only for a moment): dropped")
         result.update({k: cls[k] for k in ("labels", "evidence_quote", "off_topic", "unsafe")})
         if cls["off_topic"] or cls["unsafe"]:
             session.offered_action = ""
@@ -1014,7 +1063,12 @@ class Engine:
             result["mood_shift"] = shift
         self._unlock_facts(session)
         request_line = ""
-        if not session.ended:
+        if goodbye and not session.ended:
+            # goodbye-ends-the-talk: he answers with a short goodbye, then the talk ends (below)
+            session.goodbye_turn = result["turn"]
+            session.actor_notes.append(sc.data.get("goodbye_note", "The nurse is leaving: say one short goodbye."))
+            result["notes"].append(f"goodbye ({goodbye}): he says goodbye, the talk ends")
+        elif not session.ended:
             self._extras_before_actor(session, text, effective, result)
             request_line = self._request_now(session, result)
         timings["state_ms"] = int((time.perf_counter() - t) * 1000)
@@ -1023,6 +1077,10 @@ class Engine:
         t = time.perf_counter()
         actor = self._act(session, result["notes"], result["tokens"])
         timings["actor_ms"] = int((time.perf_counter() - t) * 1000)
+        if session.goodbye_turn == result["turn"] and not session.ended:
+            open_needs = [i["id"] for i in checklist_of(sc) if i["id"] != "goodbye" and i["id"] not in checklist_done(session)]
+            session.ended = "goodbye" if open_needs else "resolved"
+            result["notes"].append(f"ended {session.ended}" + (f", open: {', '.join(open_needs)}" if open_needs else ""))
         if actor is None:
             return self._finish(session, result, timings, t_start,
                                 reply=(sc.fallback_line(_own_lines(session)) + " " + request_line).strip(), fallback=True)
@@ -1318,6 +1376,12 @@ class Engine:
             kept = sorted(out, key=lambda n: (rank(n), out.index(n)))[:int(limit)]
             notes.append(f"max {limit} labels per turn: dropped {[n for n in out if n not in kept]}")
             out = [n for n in out if n in kept]
+        # goodbye-ends-the-talk: an open question about his life whose only labels were dropped stays an open question
+        # ("What did you do for a living?" got offered_alternative_connection, which needs a means such as a video call)
+        if labels and not out and "asked_open_question" in sc.labels and OPEN_QUESTION_START.match(text.strip()) \
+                and about_him(text):
+            notes.append("labels dropped, an open question about him -> asked_open_question")
+            out = ["asked_open_question"]
         return out
 
     # -- step 3
@@ -1425,7 +1489,13 @@ class Engine:
             session.phase_turns = 0
             new_phase = session.scenario.phase(session.phase)
             if new_phase.get("terminal"):
-                session.ended = new_phase.get("end_reason", "resolved")
+                reason = new_phase.get("end_reason", "resolved")
+                if reason == "resolved" and session.scenario.data.get("end_on_goodbye"):
+                    # goodbye-ends-the-talk: agreeing to a small step does not end the talk; the goodbye does
+                    session.settled_turn = len(session.turns) + 1
+                    notes.append("settled (END): the talk goes on until the nurse says goodbye")
+                else:
+                    session.ended = reason
 
     @staticmethod
     def _phase_condition(session: Session, cond: dict, labels: list[str], vary: dict) -> bool:
@@ -1941,6 +2011,8 @@ class Engine:
         result["anger"] = session.anger
         result["trust"] = session.trust
         result["ended"] = session.ended
+        if checklist_of(sc):  # goodbye-ends-the-talk: what the Goal page strikes through
+            result["checklist_done"] = checklist_done(session)
         result["tension_name"] = sc.tension_name
         result["character_name"] = sc.data["persona"]["name"]
         result["timings_ms"] = timings
@@ -2012,6 +2084,8 @@ class Engine:
         }
         if session.needs:  # patient-needs-debrief: a bedside event can meet a need (sitting up, a drink)
             result["needs"] = patient_needs.update_after_event(session, name, result["turn"])
+        if checklist_of(sc):
+            result["checklist_done"] = checklist_done(session)
         session.turns.append(result)
         log.info("event %s %s: %s %d->%d", name, session.id, sc.tension_name, before["anger"], session.anger)
         return result
@@ -2040,6 +2114,8 @@ class Engine:
             "request": session.request,
             "echoes": session.echoes,
             "phantoms": session.phantoms,
+            "settled_turn": session.settled_turn,
+            "goodbye_turn": session.goodbye_turn,
             **({"needs": session.needs} if session.needs else {}),  # patient-needs-debrief
             "turns": session.turns,
             "critical": session.critical,

@@ -64,20 +64,18 @@
     "rest_animation": "Laying"
   },
   "time_limit_seconds": 0,
+  "end_on_goodbye": true,
+  "end_on_goodbye_note": "goodbye-ends-the-talk (roadmap 41): reaching END does not end the talk; the student's goodbye (rules.goodbye_words, label said_goodbye) does. Resolved when every need is met, otherwise goodbye.",
+  "goodbye_note": "The nurse is saying goodbye and leaving now. Answer with one short goodbye in your mood (you may thank the nurse), no question, nothing new.",
   "time_up_line": "",
   "case": {
     "note": "playtest 2026-12-13: the Goal page of the clipboard, after the Patient (SBAR) page: the task, the steps of a good talk and the night shift notes (added by the server). The patient's facts are on the SBAR sheet. Written by Claude, to be reviewed by the content expert.",
     "title": "GOAL: ROOM 1A",
+    "checklist_title": "<b>What he needs today</b>",
+    "goodbye_line": "Say goodbye",
+    "checklist_note": "goodbye-ends-the-talk (roadmap 39, 41): the steps of a good talk became a checklist of his needs (needs[].note_en) on the Goal page, with goodbye_line last. Written by Claude, to be reviewed by the content expert.",
     "lines": [
       "<b>Your task:</b> talk with Mr. X at his bedside and help him find a little courage. His file is on the previous page.",
-      "",
-      "<b>A good talk with him</b>",
-      "1. Say who you are.",
-      "2. Name the feeling you see: \"You seem frustrated.\" This is what opens him up.",
-      "3. Ask open questions and listen: what is on his mind?",
-      "4. Ask about what he hints at, or what the night notes say.",
-      "5. Explain why he stays. Only the doctor decides about going home.",
-      "6. Offer one small, concrete help.",
       "",
       "<i>Only the doctor can decide about discharge. Be careful with promises.</i>"
     ]
@@ -379,6 +377,8 @@
       "trust": -25
     },
     "max_labels_per_turn": 2,
+    "goodbye_words": ["goodbye", "good bye", "bye", "bye bye", "see you later", "see you soon", "see you tomorrow", "see you this afternoon", "take care", "I'll come back later", "I will come back later", "I'll come back", "I will come back", "I'll check on you later", "I'll be back later", "have a good day", "have a nice day"],
+    "goodbye_not_if": ["right back", "be right back", "in a minute", "in a moment", "a moment", "one moment", "a second", "just a sec", "with your", "come back with", "be back with", "take care of", "taking care"],
     "repeat_factors": [
       1,
       0.5,
@@ -651,6 +651,8 @@
       "description": "Proposes another way to be part of the birthday from the hospital: a video call, a photo, a message, a recorded wish.",
       "example": "We could set up a video call with your granddaughter during the party.",
       "moment_nl": "Je stelde een videogesprek voor",
+      "requires_any_note": "goodbye-ends-the-talk: another way to be there always names a means (video, photo, message, phone...); without one ('What did you do for a living?') the label does not count",
+      "requires_any": ["video", "call", "phone", "tablet", "photo", "picture", "message", "record", "recording", "letter", "card", "send", "wish", "facetime", "skype", "screen", "online", "visit", "stream"],
       "drop_if_any": [
         "walk",
         "walking",
@@ -816,6 +818,12 @@
       "description": "Asks him to stay in bed or offers to help him back into bed, for his safety (he should not get up alone with his leg and the drip).",
       "example": "Please stay in bed for now, let me help you lie back safely.",
       "moment_en": "You kept him safe in bed"
+    },
+    {
+      "name": "said_goodbye",
+      "tension": 0,
+      "trust": 0,
+      "moment_en": "You said goodbye"
     }
   ],
   "fallback_lines": [

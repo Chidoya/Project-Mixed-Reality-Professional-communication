@@ -62,6 +62,8 @@ namespace ProCommVR.Hospital.Prototype1.Editor
 
             // patient-file-page: a "Patient" page (SBAR) before the Goal page (was Case), see PatientFilePageSetup.
             ProCommVR.Hospital.AiTalk.Editor.PatientFilePageSetup.AddToClipboard();
+            // goodbye-ends-the-talk: the checklist of his needs (struck with a pen sound) on the Goal page.
+            ProCommVR.Hospital.AiTalk.Editor.NeedsChecklistSetup.AddToClipboard(npc);
             // nurse-name-entry: the clipboard first asks the student's name; the start computer waits for it.
             ProCommVR.Hospital.AiTalk.Editor.NurseNameEntrySetup.AddToClipboard();
 

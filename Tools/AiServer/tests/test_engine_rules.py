@@ -66,8 +66,11 @@ def main() -> None:
         check(isinstance(meta.get("guide"), list) and "case" in meta, f"{path.stem} sends meta.case and meta.guide")
 
     meta = Engine.scenario_meta(eng.scenario("disappointed_patient"))
-    check(meta["case"]["title"].startswith("GOAL") and "Name the feeling" in meta["case"]["text"]
-          and "promises" in meta["case"]["text"], "disappointed_patient has a Goal page with the steps of a good talk")
+    # goodbye-ends-the-talk: the steps of a good talk became the checklist of his needs (meta.checklist)
+    items = [i["text"] for i in meta["checklist"]["items"]]
+    check(meta["case"]["title"].startswith("GOAL") and "promises" in meta["case"]["text"]
+          and "Name the feeling he shows" in items and items[-1] == "Say goodbye",
+          f"disappointed_patient has a Goal page with the checklist of his needs ({items})")
     check(len(meta["guide"]) >= 5 and all(g["title"] and g["text"] for g in meta["guide"]), "disappointed_patient has 5 guide hints")
     check(Engine.scenario_meta(eng.scenario("angry_daughter"))["case"]["text"] == "", "a scenario without a case sends an empty one")
 
@@ -217,7 +220,8 @@ def days_checks(eng: Engine, llm: FakeLlm) -> None:
     # handover-gives-context: an observation, never the worry itself; night-note-no-brother (roadmap 43): the brother
     # almost told the worry, so he is no longer in the note
     check("afraid" not in night and "lost his leg" not in text.lower() and "lose" not in night
-          and "brother" not in night and "how bad the infection really is" in text and "Ask about what he hints at" in text
+          and "brother" not in night and "how bad the infection really is" in text
+          and "Ask about what he hints at" in [i["text"] for i in meta["checklist"]["items"]]
           and "Think of another way to be part of the birthday" not in text,
           "meta: no mood word, no worry, neutral goal line")
     check(meta["day"]["id"].startswith("afraid+high_pain+losing_leg+"), "meta: day id to send back")

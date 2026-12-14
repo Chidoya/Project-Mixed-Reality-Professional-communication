@@ -58,7 +58,9 @@ def main() -> None:
     check(trust[9] > trust[8], f"helping with Max raises trust ({trust[8]} -> {trust[9]})")
     later = [trust[n] for n in range(10, 24) if n in trust]
     check(len(set(later)) > 2, f"trust still moves in the second half of the talk, the graph is no flat line ({later})")
-    check(s.ended == "resolved", f"with the same sentences the talk now ends well ({s.ended}, turn {len(s.turns)})")
+    # goodbye-ends-the-talk: END no longer ends the talk; he is settled until the nurse says goodbye
+    check(s.settled_turn is not None and not s.ended,
+          f"with the same sentences he is settled (END) and the talk goes on ({s.settled_turn}, {s.ended})")
     check(all("before you feel heard" not in n for n in s.actor_notes), "no 'before you feel heard' note for the actor")
 
     # the gate still holds: only offers of help, never listening, keeps him withdrawn

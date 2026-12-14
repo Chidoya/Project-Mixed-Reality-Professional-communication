@@ -18,7 +18,8 @@ namespace ProCommVR.AiTalk
     /// <item>Briefing: the player starts in the corridor in front of the patient's room, with a sign that says what to do.</item>
     /// <item>Talk: as soon as the player is near the patient, the patient says his first line. Just talk: the microphone is
     /// always on (VoiceActivityTalk), Y switches to the patient's eyes (the patient view, with the trust meter).</item>
-    /// <item>The conversation ends when the AI server ends it (resolved or a critical error) or when the player holds B
+    /// <item>The conversation ends when the AI server ends it (the student's goodbye: resolved or goodbye, since
+    /// goodbye-ends-the-talk; escalated or a critical error) or when the player holds B
     /// (F in the Editor) to finish it.</item>
     /// <item>To the doctor: a fade to black and the player stands in front of the doctor, who says a short line; then
     /// Liam's debrief panel (score, what went well, what can be better) opens.</item>
@@ -69,7 +70,10 @@ namespace ProCommVR.AiTalk
         [TextArea, SerializeField] private string _escalatedText =
             "The patient does not want to talk to you any more. The doctor will go through what went wrong.";
         [SerializeField] private string _resolvedTitle = "CONVERSATION FINISHED";
-        [TextArea, SerializeField] private string _resolvedText = "He agreed to try a small step. The doctor wants to hear how it went.";
+        [TextArea, SerializeField] private string _resolvedText = "You said goodbye after helping him with everything he needed today. The doctor wants to hear how it went.";
+        // goodbye-ends-the-talk (Liam, roadmap 41): the student said goodbye while some of his needs were still open.
+        [SerializeField] private string _goodbyeTitle = "CONVERSATION FINISHED";
+        [TextArea, SerializeField] private string _goodbyeText = "You said goodbye. Not everything he needed today was done: the doctor will go over it with you.";
         [SerializeField] private string _stoppedTitle = "CONVERSATION ENDED";
         [TextArea, SerializeField] private string _stoppedText = "You ended the conversation. The doctor wants to hear how it went.";
 
@@ -330,9 +334,10 @@ namespace ProCommVR.AiTalk
             {
                 seconds = _shortCardSeconds;
                 var resolved = _endReason == "resolved";
-                _endingCard.Show(resolved ? _resolvedTitle : _stoppedTitle,
-                    resolved ? new Color(0.45f, 0.85f, 0.55f) : new Color(0.85f, 0.85f, 0.9f), "",
-                    With(resolved ? _resolvedText : _stoppedText));
+                var goodbye = _endReason == "goodbye";
+                _endingCard.Show(resolved ? _resolvedTitle : goodbye ? _goodbyeTitle : _stoppedTitle,
+                    resolved ? new Color(0.45f, 0.85f, 0.55f) : goodbye ? new Color(0.95f, 0.8f, 0.45f) : new Color(0.85f, 0.85f, 0.9f), "",
+                    With(resolved ? _resolvedText : goodbye ? _goodbyeText : _stoppedText));
             }
         }
 

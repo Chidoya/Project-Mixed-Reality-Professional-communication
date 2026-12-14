@@ -67,6 +67,9 @@ namespace ProCommVR.Hospital.AiTalk
         public AiRequest request;
         /// <summary>bedside-actions: de patiënt aanvaardt die actie (Python heeft het laatste woord).</summary>
         public bool accepts;
+        /// <summary>goodbye-ends-the-talk: the checklist ids (meta.checklist) that are done after this turn or event;
+        /// null when the scenario has no checklist.</summary>
+        public string[] checklist_done;
         public AiTimings timings_ms;
         public int tts_ms;
         public string audio_wav_base64;
@@ -176,6 +179,24 @@ namespace ProCommVR.Hospital.AiTalk
         public AiDay day;
         /// <summary>shift-handover: what the night nurse says in the briefing room about this day.</summary>
         public AiHandover handover;
+        /// <summary>goodbye-ends-the-talk: the checklist of his needs for the Goal page (no items without needs).</summary>
+        public AiChecklist checklist;
+    }
+
+    /// <summary>goodbye-ends-the-talk: the Goal page checklist: his needs of the day, then "Say goodbye".</summary>
+    [Serializable]
+    public class AiChecklist
+    {
+        public string title;
+        public AiChecklistItem[] items;
+        public bool Present => items != null && items.Length > 0;
+    }
+
+    [Serializable]
+    public class AiChecklistItem
+    {
+        public string id;
+        public string text;
     }
 
     /// <summary>

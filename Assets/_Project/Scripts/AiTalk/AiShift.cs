@@ -72,7 +72,9 @@ namespace ProCommVR.AiTalk
 
         [Header("Texts")]
         [SerializeField] private string _finishedTitle = "SHIFT FINISHED";
-        [TextArea, SerializeField] private string _resolvedReason = "He agreed to try a small step.";
+        [TextArea, SerializeField] private string _resolvedReason = "You said goodbye after helping him with everything he needed.";
+        // goodbye-ends-the-talk (Liam, roadmap 41): goodbye with some of his needs still open
+        [TextArea, SerializeField] private string _goodbyeReason = "You said goodbye, but not everything he needed was done.";
         [TextArea, SerializeField] private string _stoppedReason = "You ended the conversation yourself.";
         [TextArea, SerializeField] private string _escalatedReason = "He did not want to talk to you any more.";
         [TextArea, SerializeField] private string _criticalReason = "Critical error";
@@ -162,6 +164,7 @@ namespace ProCommVR.AiTalk
             task.Reason = reason switch
             {
                 "resolved" => _resolvedReason,
+                "goodbye" => _goodbyeReason,
                 "stopped" => _stoppedReason,
                 "escalated" => _escalatedReason,
                 "critical_error" => $"{_criticalReason}: {_flow.CriticalTitle}",

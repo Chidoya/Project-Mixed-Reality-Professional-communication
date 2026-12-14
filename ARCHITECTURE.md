@@ -3186,3 +3186,29 @@ playthrough round2 verwacht "knee" in zijn opening (sinds roadmap 22). Tekst na 
 
 Alle playthroughs na 42 en 43 (2026-12-14): 18/20. De 2 die falen (round1 sad day, video call) zijn roadmap 41: het
 gesprek eindigt zodra hij ja zegt op een kleine stap, de actie volgt nooit. Unity compile-check: 0 fouten.
+
+### 45e. Gedag zeggen beëindigt het gesprek, checklist van zijn noden (change `goodbye-ends-the-talk`, roadmap 41 en 39)
+
+Liam koos (2026-12-14): het gesprek stopt niet meer zodra hij ja zegt op een kleine stap, want dan volgde de actie (water,
+rechtop helpen, videobellen) nooit. Het eindigt pas als de student gedag zegt. Een vroeg afscheid mag: de nabespreking
+toont dan de noden die nog open stonden. Het doel op het klembord is een checklist van zijn noden.
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| END is "gerust" | `Engine._advance_phase`, scenario `end_on_goodbye` | Bereikt hij END (`end_reason` resolved), dan krijgt de sessie `settled_turn` en een notitie, maar `ended` blijft leeg: hij praat verder en de acties lopen nog. ESCALATED en kritieke fouten eindigen zoals vroeger. Scenario's zonder `end_on_goodbye` (de andere vier) eindigen nog op END |
+| Afscheid herkennen | `engine.is_goodbye`, `rules.goodbye_words` en `rules.goodbye_not_if` in de scenario-JSON | In Python, hele woorden: "goodbye", "bye", "see you later", "take care", "I'll come back later"... Niet bij "right back", "in a minute", "with your", "take care of" (even weg of iets anders). Het label `said_goodbye` (`labels_common.json`, zonder effect) komt erbij of valt weg volgens die regel; een afscheid is nooit off topic. `server.py` laat een los "Bye." door ondanks `stt_min_words` |
+| Zijn afscheid en de eindreden | `Engine.run_turn` | Bij een afscheid gaat `goodbye_note` naar de acteur (een korte groet in zijn stemming, geen vraag). Na zijn antwoord: `resolved` als alle noden van de checklist `met` zijn, anders `goodbye` (notitie met de open noden). "Bye" en "Goodbye" tellen niet als naam (`_NOT_NAMES`) |
+| Checklist | `engine.checklist_of`, `checklist_done`; `scenario_meta` | `meta.checklist` = titel (`case.checklist_title`) en de noden van de dag (`needs[].note_en`, open eerst op prioriteit, de verborgen zorg als "Ask about what he hints at"), dan `case.goodbye_line`. Elke beurt en elk event geeft `checklist_done` (noden met status `met`, plus `goodbye`). De zes stappen van een goed gesprek zijn weg uit `case.lines` |
+| Klembord | `NeedsChecklist` (`Assets/Hospital/Scripts/AiTalk/`), `NeedsChecklistSetup` (editor, vanuit `LiamPrototype1Setup`) | Op de Goal-pagina: de tekst (taak, waarschuwing, nachtnotities) bovenaan, de checklist eronder. Het component zit op de patiënt (altijd actief: het klembord hangt aan de linkercontroller, die XRI uitschakelt als hij niet gevolgd wordt); de AudioSource van het klembord speelt het geluid, of `PlayClipAtPoint` op die plek als het klembord uit staat: een nieuw afgevinkt id speelt meteen `PenStrike.wav` en trekt een pennenstreep over de regel zodra de Goal-pagina open is. Een nieuw gesprek (Try again) begint zonder strepen. `AiNpc.ChecklistDone` houdt de laatste lijst bij |
+| Pengeluid | `Tools/AiServer/tools/gen_pen_sound.py` -> `Assets/Hospital/Audio/Clipboard/PenStrike.wav` | Gegenereerd (gefilterde ruis, 0,42 s), placeholder tot een echte opname |
+| Eindkaart (Jalil) | `PrototypeFlow` (`Assets/_Project/Scripts/AiTalk/`) | Nieuwe tekst bij `resolved` ("You said goodbye after helping him with everything he needed today...") en een kaart voor `goodbye` (geel, "Not everything he needed today was done..."). `AiDebriefPanel` toont "Said goodbye, needs still open". **Voor Jalil:** raakt zijn `PrototypeFlow`; `Prototype1_LOD.unity` heeft nog de oude tekst tot zijn builder opnieuw draait |
+
+Teksten (checklist, afscheid, eindkaart) geschreven door Claude, na te lezen door de inhoudsexpert.
+Tests: `tests/test_goodbye.py` (FakeLlm), EditMode `NeedsChecklistTests` (4), labeltest met 4 nieuwe zinnen,
+playthroughs round1, round2-open en video call eindigen met "Take care, I'll come back this afternoon. Goodbye."
+Labeltest: met het nieuwe label in de lijst kreeg "What did you do for a living, before all this?" het label
+`offered_alternative_connection`. Dat label heeft nu een `requires_any` (video, call, phone, photo, message...), en een open
+vraag over hem waarvan alle labels wegvallen, wordt `asked_open_question` (`Engine._filter_labels`). Resultaat 45/47
+(de 2 foute zijn beledigingen, al fout sinds 42). Alle playthroughs slagen (round1 en video call, al lang fout, nu ook).
+`test_conversation_length.py`: de checks "minstens 10 beurten" falen (END na 6 tot 9 beurten), ook op de bevroren stand
+`stand-2026-12-14`, dus niet door deze change. Unity: compile 0 fouten, EditMode 23/23. Niet getest op de Quest 3.

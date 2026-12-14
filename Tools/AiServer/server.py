@@ -18,7 +18,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from engine import Engine, Session, SessionEndedError, echo_of
+from engine import Engine, Session, SessionEndedError, echo_of, is_goodbye
 from debrief import run_debrief
 from llm_client import LlmClient, LlmOutputError, LlmUnavailableError
 from speech import SpeechToText, TextToSpeech, is_phantom, timed
@@ -171,7 +171,8 @@ def turn_audio(session_id: str = Form(...), audio: UploadFile = File(...)):
         session.phantoms.append({"time": datetime.now(timezone.utc).isoformat(), "transcript": transcript})
         log.warning("audio turn %s: phantom transcript ignored (%r)", session_id, transcript)
         return {"echo": True, "phantom": True, "transcript": transcript, "timings_ms": {"stt_ms": stt_ms}}
-    if len(transcript.split()) < CONFIG.get("stt_min_words", 2):
+    # goodbye-ends-the-talk: "Bye." or "Goodbye." is short but a real turn
+    if len(transcript.split()) < CONFIG.get("stt_min_words", 2) and not is_goodbye(session.scenario, transcript):
         log.info("audio turn %s: transcript too short (%r), asking for retry", session_id, transcript)
         return {"retry": True, "transcript": transcript, "timings_ms": {"stt_ms": stt_ms}}
     # v2: Whisper was guessing (mumbling, noise, a half sentence): the patient asks to say it again instead of

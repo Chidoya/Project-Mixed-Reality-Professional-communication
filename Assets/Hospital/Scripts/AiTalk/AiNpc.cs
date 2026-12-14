@@ -98,6 +98,8 @@ namespace ProCommVR.Hospital.AiTalk
         public string Band { get; private set; } = "";
         public string Phase { get; private set; } = "";
         public AiTurn LastTurn { get; private set; }
+        /// <summary>goodbye-ends-the-talk: the checklist ids done so far (from the last turn or event); empty at the start.</summary>
+        public string[] ChecklistDone { get; private set; } = Array.Empty<string>();
         /// <summary>Case, guide en grenzen van het scenario (uit de opening); null voor de start of zonder server.</summary>
         public AiScenarioMeta Meta { get; private set; }
         public AiTalkSettings Settings => _settings;
@@ -204,6 +206,7 @@ namespace ProCommVR.Hospital.AiTalk
             Busy = true;
             ConversationStarting?.Invoke();
             SetStatus("Connecting...");
+            ChecklistDone = Array.Empty<string>();
             var opening = await _client.StartSession();
             if (this == null)
                 return;
@@ -365,6 +368,8 @@ namespace ProCommVR.Hospital.AiTalk
                 return;
             }
             LastTurn = turn;
+            if (!turn.localFallback && turn.checklist_done != null)
+                ChecklistDone = turn.checklist_done;
             if (turn.localFallback)
             {
                 // Server niet bereikbaar of niet verstaan: lokaal antwoord, toestand blijft
@@ -426,6 +431,8 @@ namespace ProCommVR.Hospital.AiTalk
             var turn = await _client.SendEvent(eventName);
             if (this == null || turn == null)
                 return turn;
+            if (turn.checklist_done != null)
+                ChecklistDone = turn.checklist_done; // goodbye-ends-the-talk: e.g. the small step after helping him sit up
             var clip = WavUtility.ToAudioClip(Decode(turn.audio_wav_base64), "reply");
             if (clip != null && !Busy)
             {

@@ -41,3 +41,7 @@
 {"text": "What did you do for a living, before all this?", "expect": ["asked_open_question"], "off_topic": false, "note": "personal-questions-on-topic: his work is on topic"}
 {"text": "Do you have grandchildren?", "allow": ["asked_open_question"], "off_topic": false, "note": "personal-questions-on-topic: his family is on topic"}
 {"text": "Did you see the football match last night?", "off_topic": true, "note": "personal-questions-on-topic: small talk stays off topic"}
+{"text": "Goodbye, take care.", "expect": ["said_goodbye"], "note": "goodbye-ends-the-talk"}
+{"text": "I'll come back later this afternoon, bye.", "expect": ["said_goodbye"], "note": "goodbye-ends-the-talk"}
+{"text": "I'll be right back with your water.", "forbid": ["said_goodbye"], "allow": ["offered_support"], "note": "goodbye-ends-the-talk: only away for a moment"}
+{"text": "Hello, I'm Sam, one of the nurses.", "expect": ["introduced_self"], "forbid": ["said_goodbye"], "note": "goodbye-ends-the-talk: a greeting is no goodbye"}
