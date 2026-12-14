@@ -1,0 +1,19 @@
+# Tasks
+
+## 1. Data
+
+- [ ] 1.1 `disappointed_patient.json` `days.worries.losing_leg`: new observation, "brother" in
+  `forbidden_in_observation`
+- [ ] 1.2 `tests/playthroughs.json`: round2 closed questions expects "knee" in the opening
+
+## 2. Tests
+
+- [ ] 2.1 `tests/test_handover.py` (all days pass, the old note would now fail on "brother")
+- [ ] 2.2 Playthrough "round2 afraid day: closed questions keep the brother hidden" with Ollama
+- [ ] 2.3 All server tests
+
+## 3. Docs and check
+
+- [ ] 3.1 `ARCHITECTURE.md` section 45: the change of the note
+- [ ] 3.2 No Unity change: no compile check needed beyond the one of this branch; not tested on the Quest 3 by Claude
+  (Liam reads the night notes of an afraid day on the clipboard)
