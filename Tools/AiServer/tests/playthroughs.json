@@ -74,7 +74,7 @@
         "room_clues": [
           "lamp_on"
         ],
-        "opening_contains": "knee",
+        "opening_contains": "the doctor said it's an infection",
         "worry_told": false,
         "never_says": [
           "lost his leg",
@@ -139,7 +139,7 @@
         "room_clues": [
           "tray_pushed_away"
         ],
-        "opening_contains": "nobody tells me",
+        "opening_contains": "Why does this take so long",
         "tension_up_after": 1,
         "tension_down_after": 2,
         "accepts": {

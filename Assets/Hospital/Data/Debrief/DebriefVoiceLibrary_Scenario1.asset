@@ -42,18 +42,19 @@ MonoBehaviour:
     Text: Going home early is the doctor's decision, but I can help you get stronger.
     Clip: {fileID: 8300000, guid: b08d637102b0be7459e1abac48e9f0bf, type: 3}
   - Key: s1_item3_score0
-    Text: You didn't explain why he has to stay. Tell him honestly that the infection
-      still needs care here.
+    Text: 'You didn''t help him understand his illness. Answer his question simply:
+      the infection needs a few days of antibiotics through the drip.'
     Clip: {fileID: 8300000, guid: c3414fc77d84fbe4da2cdc150c418150, type: 3}
   - Key: s1_item3_score1
-    Text: You said who decides or when, but not why he has to stay. Tell him honestly
-      that the infection still needs care here.
+    Text: You asked what he knew, or said who decides or when, but you didn't explain
+      it. Also answer his question in plain words.
     Clip: {fileID: 8300000, guid: 7d6047a10c5a07b4f9f0450e4b856bfb, type: 3}
   - Key: s1_item3_score2
-    Text: You explained honestly and simply why he still has to stay.
+    Text: You helped him understand his illness, honestly and simply.
     Clip: {fileID: 8300000, guid: 25d4c8a48a9a9274e92245c49ec48d4f, type: 3}
   - Key: s1_item3_better
-    Text: The infection needs a few more days of care here so it heals safely.
+    Text: The antibiotics need a few days through the drip to get the infection under
+      control, that's why you stay.
     Clip: {fileID: 8300000, guid: 2ab34023ad6802f4a998b9b92b060f13, type: 3}
   - Key: s1_item4_score0
     Text: You didn't encourage him to try something small. Suggest one easy step

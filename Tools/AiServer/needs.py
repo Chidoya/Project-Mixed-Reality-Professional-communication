@@ -250,7 +250,7 @@ def this_turn(session) -> tuple[str, str, str]:
         if st["status"] not in ("open", "partly") or not n.get("cue_note") or nid in history[-2:]:
             continue
         since = next((k for k, c in enumerate(reversed(history)) if c == nid), len(history))
-        # playtest 2026-12-14: "ask_first" needs (what is wrong with his leg; the pain on a high pain day) come up
+        # playtest 2026-12-14: "ask_first" needs (understanding his illness; the pain on a high pain day) come up
         # first, by priority among them; then the quietest need
         quiet.append((-since, 0 if n.get("ask_first") else 1, n.get("priority", 9), i, nid))
     if not quiet:

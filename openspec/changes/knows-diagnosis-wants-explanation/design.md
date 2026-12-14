@@ -31,7 +31,8 @@ Non-goals: no new medical facts (no lab values, no chance of amputation), no cha
    for the student; only descriptions and texts change.
 2. **Widen `explained_why_staying`** to: "Explains his illness or treatment honestly and in plain words (what the
    infection is, why the antibiotics take a few days, why the drip, why he has to stay), without new medical details."
-   Example: "The antibiotics need a few days through the drip to get the infection under control."
+   The example stays "The infection needs a few more days of care here so it heals safely."; the description adds that
+   calming him about what happens now or next is `reassured` (label tests showed the two labels mixed up without it).
 3. **New label `asked_what_he_knows`** (scenario labels, not `labels_common.json`, since it only makes sense with a
    known diagnosis): "Asks what the doctor already told him or what he understood of it, before explaining."
    Effect small (tension -3, trust +4), in `partly_by` of `know_why` and in the B1 `or_condition` list of listening
@@ -44,7 +45,7 @@ Non-goals: no new medical facts (no lab values, no chance of amputation), no cha
    - afraid: "Nurse... the doctor said it's an infection. Is that bad? Could it get worse?"
    - angry: "Finally someone. The doctor said a few more days. Why does this take so long?"
    - afraid example line: "The doctor said infection. What does that even mean for my knee?"
-   - inner voice: "The doctor said infection. But what does that mean for my leg?"
+   - inner voice (worry `losing_leg`, anger): "The doctor said infection and walked off. What does that even mean?"
 6. **Facts**: the first fact gets "the doctor told me this morning" so the model can answer "what did the doctor
    tell you?" from the facts.
 7. **Debrief texts**: `missed_en` "He wanted to understand his illness. Answer his question in plain words.",

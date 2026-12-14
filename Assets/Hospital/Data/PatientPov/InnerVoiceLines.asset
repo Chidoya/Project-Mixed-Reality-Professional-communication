@@ -90,7 +90,7 @@ MonoBehaviour:
       Text: My brother never walked again after that.
     - Emotion: 1
       Clip: {fileID: 8300000, guid: 9ae75204b10e15641a962ed43e8f4ff5, type: 3}
-      Text: Nobody tells me anything about my own leg.
+      Text: The doctor said infection and walked off. What does that even mean?
     - Emotion: 2
       Clip: {fileID: 8300000, guid: 5665b91462dd14347a80b3050724344a, type: 3}
       Text: What if they take my leg, like his?

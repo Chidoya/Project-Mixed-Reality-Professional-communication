@@ -3231,3 +3231,24 @@ Tests: `tests/test_debrief_better_voice.py` (geen Ollama of Piper), EditMode `De
 21/21), smoke test `RunDebriefFeedback`: de herinnering van item 5 met de zin van de dag zegt ze met stem. In die smoke
 test faalt één oudere check ("note 3 the praise" verwacht "named his sadness", de data zegt sinds roadmap 31 "You named his
 feeling"), niet door deze change. Niet getest op de Quest 3.
+
+### 45g. Hij kent zijn diagnose, hij wil ze begrijpen (change `knows-diagnosis-wants-explanation`, roadmap 44)
+
+Playtest 2026-12-14 (tweede ronde): hij deed alsof niemand hem iets verteld had ("What is actually wrong with my leg?",
+"Nobody tells me anything"). In het echt heeft de dokter het al gezegd: infectie rond de nieuwe knie, antibiotica via
+het infuus, nog een paar dagen. Wat hij mist is begrijpen, en een verpleegkundige die hem daarbij helpt.
+
+| Wat | Waar (`disappointed_patient.json`) | Hoe |
+| --- | --- | --- |
+| Hij weet het | `persona.description`, `facts[0]` | De dokter vertelde het vanochtend op haar ronde; hij weet WAT, niet waarom het zo lang duurt, of het ernstig is, waarom het infuus |
+| Zijn vraag | `needs[know_why]` | Id blijft. `cue_note`: één vraag om het te begrijpen, nooit "wat is er met mijn been". `cue_words` zonder "nobody tells" / "wrong with", met "so long", "serious", "worse". Checklist: "Help him understand his illness" |
+| Voldaan / deels | `explained_why_staying` (breder), nieuw label `asked_what_he_knows` | Eerlijk antwoord op zijn vraag = voldaan. Eerst vragen wat de dokter zei = deels (zoals `deferred_to_doctor`, `gave_concrete_timeline`), telt ook mee in de B1-uitweg (`or_condition`). De beschrijving van `explained_why_staying` zegt expliciet dat geruststellen over wat nu of straks gebeurt `reassured` is: zonder die zin pakte het model twee oude labelzinnen fout |
+| Openingen | `days.moods.afraid/angry` | afraid: "Nurse... the doctor said it's an infection. Is that bad? Could it get worse?" (meteen een hint van `know_why`), angry: "Finally someone. The doctor said a few more days. Why does this take so long?" |
+| Begrepen | `rules.understood.note_by_mood` | "explained your illness" in plaats van enkel "why you have to stay" |
+| Nabespreking | rubric-item 3 | "Helps him understand his illness"; feedback 0/1/2 en betere zin nieuw, clips `s1_item3_*` opnieuw gemaakt (`gen_doctor_lines.py --only-missing`, import via `DebriefAssets.ImportMenu`) |
+| Gedachte (patient view) | `InnerVoiceByWorry.json`, `InnerVoiceLines.asset` | `losing_leg`/anger: "The doctor said infection and walked off. What does that even mean?" + clip (`gen_inner_voice.py losing_leg_anger`) |
+
+Alle nieuwe teksten zijn van Claude, na te lezen door de inhoudsexpert. Tests: `tests/test_knows_diagnosis.py`,
+8 nieuwe labelzinnen (labeltests 54/55, de ene fout is een scheldzin die ook voordien fout ging), `test_needs.py` en
+`test_playtest_2026_12_14.py` volgen het nieuwe gedrag (de afraid-opening is nu een hint van `know_why`). Niet getest op
+de Quest 3.

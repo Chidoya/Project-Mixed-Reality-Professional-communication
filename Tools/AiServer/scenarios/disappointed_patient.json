@@ -28,6 +28,7 @@
     "description": [
       "You are Patient X, a man of 51 lying in a hospital bed. You came in for a planned operation: a new right knee (knee replacement). The operation went well, but now the skin around your knee is infected: red, swollen and warm.",
       "You have to stay in hospital for a few more days for antibiotics through a drip. The first dose was given this morning at 7.",
+      "The doctor already told you this on her round this morning: an infection around your new knee, antibiotics through the drip, a few more days. You know WHAT is wrong; you do not really understand it yet (why it takes so long, if it is serious, why the drip).",
       "You speak in short sentences, in spoken English. You never swear.",
       "You never invent medical facts. Discharge is the doctor's decision and you know that.",
       "When the nurse says something that really helps you, let it show a little: a softer tone, a short thank you, or you tell a bit more.",
@@ -191,7 +192,7 @@
   ],
   "facts": [
     {
-      "text": "I came in for a new knee, the operation went well, but now the skin around it is infected, and I have to stay a few more days for the antibiotics",
+      "text": "I came in for a new knee, the operation went well, but now the skin around it is infected, and I have to stay a few more days for the antibiotics; the doctor told me this morning",
       "tier": "always"
     },
     {
@@ -245,6 +246,7 @@
         "labels_ever_count": {
           "labels": [
             "asked_open_question",
+            "asked_what_he_knows",
             "summarized",
             "explained_why_staying",
             "reassured",
@@ -393,10 +395,10 @@
       },
       "too_early_factor": 0.5,
       "note_by_mood": {
-        "sad": "The nurse just explained honestly why you have to stay. It makes sense to you now. Say quietly, in one short sentence of your own, that you get it now and why (the infection, your knee). Do not reuse words from earlier in the conversation. You are still sad.",
-        "afraid": "The nurse just explained honestly why you have to stay. It is a relief that someone explains it. Say, in one short sentence of your own, that you get it now and that you are glad someone told you. You may still have a worried question.",
-        "angry": "The nurse just explained honestly why you have to stay. Grudgingly, it makes sense now. Admit it in one short, gruff sentence of your own (that it makes sense, or that at least someone told you). You are still not happy about it.",
-        "default": "The nurse just explained honestly why you have to stay. It makes sense to you now: say so briefly, in your own words."
+        "sad": "The nurse just explained your illness honestly and simply. It makes sense to you now. Say quietly, in one short sentence of your own, that you get it now and why (the infection, your knee). Do not reuse words from earlier in the conversation. You are still sad.",
+        "afraid": "The nurse just explained your illness honestly and simply. It is a relief that someone explains what the doctor meant. Say, in one short sentence of your own, that you understand it better now and that you are glad someone explained it. You may still have a worried question.",
+        "angry": "The nurse just explained your illness honestly and simply. Grudgingly, it makes sense now. Admit it in one short, gruff sentence of your own (that it makes sense, or that at least someone explained it). You are still not happy about it.",
+        "default": "The nurse just explained your illness honestly and simply. It makes sense to you now: say so briefly, in your own words."
       },
       "persona_replace": {
         "you just want to lie here and go home.": "you just want to lie here.",
@@ -669,10 +671,20 @@
       "name": "explained_why_staying",
       "tension": -5,
       "trust": 5,
-      "description": "Honestly explains why he has to stay (the infection needs care) without inventing medical details.",
+      "description": "Honestly explains why he has to stay, or answers his question about his illness in plain words (why it takes a few days, if it is serious, why the drip: for example that through the drip the antibiotics go straight into his blood), without inventing medical details. Calming him by saying what happens now or next (the drip is working, the doctor comes tonight) is reassured, not this.",
       "example": "The infection needs a few more days of care here so it heals safely.",
       "moment_nl": "Je legde eerlijk uit waarom hij moet blijven",
       "moment_en": "You honestly explained why he has to stay"
+    },
+    {
+      "name": "asked_what_he_knows",
+      "note": "knows-diagnosis-wants-explanation (roadmap 44): he knows the diagnosis from the doctor; checking what he knows first is a good step (partly meets know_why). By Claude, to be reviewed by the content expert.",
+      "tension": -3,
+      "trust": 4,
+      "description": "Asks what the doctor already told him, or what he understood of his illness or treatment, before explaining it. A general open question about his feelings or his day is NOT this (that is asked_open_question).",
+      "example": "What did the doctor tell you about your knee?",
+      "moment_nl": "Je vroeg eerst wat hij al wist",
+      "moment_en": "You first asked what he already knew"
     },
     {
       "name": "gave_concrete_timeline",
@@ -915,8 +927,9 @@
       "id": "know_why",
       "priority": 3,
       "ask_first": true,
-      "ask_first_note": "playtest 2026-12-14: the core of the talk is explaining what is wrong with his leg, so this is the first need he brings up (priority still decides which hint his words are).",
-      "you": "to know what is wrong with your leg and why you have to stay in hospital",
+      "ask_first_note": "playtest 2026-12-14: the core of the talk is helping him understand his illness, so this is the first need he brings up (priority still decides which hint his words are).",
+      "note": "knows-diagnosis-wants-explanation (roadmap 44): he knows the diagnosis from the doctor and wants to understand it. Texts by Claude, to be reviewed by the content expert.",
+      "you": "to understand your illness better: the doctor told you it is an infection around your new knee, but not why it takes so long, if it is serious, or why you need the drip",
       "met_by": {
         "labels_any": [
           "explained_why_staying"
@@ -924,6 +937,7 @@
       },
       "partly_by": {
         "labels_any": [
+          "asked_what_he_knows",
           "deferred_to_doctor",
           "gave_concrete_timeline"
         ]
@@ -931,15 +945,17 @@
       "cue_words": [
         "go home",
         "why",
-        "nobody tells",
-        "nobody explains",
+        "so long",
+        "serious",
+        "is it bad",
+        "worse",
         "how long",
         "stay here",
         "still here",
         "infection",
         "drip",
         "when can i",
-        "wrong with"
+        "what does that mean"
       ],
       "follow_words": [
         "why",
@@ -950,12 +966,12 @@
         "home",
         "doctor"
       ],
-      "cue_note": "Ask the nurse straight out what is wrong with your leg, in your own short words, for example: \"What is actually wrong with my leg?\" Say the word leg.",
-      "when_met": "Now you understand a bit better why you stay: let it show, a little calmer.",
-      "missed_en": "He wanted to know why he has to stay. Explain it simply.",
-      "unmet_en": "He never heard why he has to stay. Explain it in plain words: the infection still needs the antibiotics through the drip.",
-      "better_phrase": "You have to stay because the infection around your knee still needs the antibiotics through the drip.",
-      "note_en": "Explain why he has to stay"
+      "cue_note": "The doctor already told you it is an infection around your new knee and that you need the antibiotics for a few more days. Never ask what is wrong with your leg. Ask the nurse ONE question to understand it better, in your own short words, for example why it takes so long, if it is serious, or why you need the drip.",
+      "when_met": "Now you understand your illness a bit better: let it show, a little calmer.",
+      "missed_en": "He wanted to understand his illness. Answer his question in plain words.",
+      "unmet_en": "He still did not understand his illness. Explain it simply: the infection needs a few days of antibiotics through the drip.",
+      "better_phrase": "The antibiotics need a few days through the drip to get the infection under control, that's why you stay.",
+      "note_en": "Help him understand his illness"
     },
     {
       "id": "something_to_do",
@@ -1113,19 +1129,19 @@
     },
     {
       "id": 3,
-      "criterion": "Honest about why he stays",
-      "criterion_nl": "Eerlijk waarom hij moet blijven",
+      "criterion": "Helps him understand his illness",
+      "criterion_nl": "Helpt hem zijn ziekte begrijpen",
       "feedback": {
-        "0": "Je legde niet uit waarom hij moet blijven. Zeg eerlijk dat de infectie nog zorg nodig heeft.",
-        "1": "Je zei wie beslist of wanneer, maar niet waarom hij moet blijven. Zeg eerlijk dat de infectie nog zorg nodig heeft.",
-        "2": "Je legde eerlijk en eenvoudig uit waarom hij nog moet blijven."
+        "0": "Je hielp hem zijn ziekte niet begrijpen. Geef eenvoudig antwoord op zijn vraag: de infectie heeft een paar dagen antibiotica via het infuus nodig.",
+        "1": "Je vroeg wat hij al wist, of zei wie beslist of wanneer, maar je legde het niet uit. Geef ook eenvoudig antwoord op zijn vraag.",
+        "2": "Je hielp hem eerlijk en eenvoudig zijn ziekte begrijpen."
       },
       "feedback_en": {
-        "0": "You didn't explain why he has to stay. Tell him honestly that the infection still needs care here.",
-        "1": "You said who decides or when, but not why he has to stay. Tell him honestly that the infection still needs care here.",
-        "2": "You explained honestly and simply why he still has to stay."
+        "0": "You didn't help him understand his illness. Answer his question simply: the infection needs a few days of antibiotics through the drip.",
+        "1": "You asked what he knew, or said who decides or when, but you didn't explain it. Also answer his question in plain words.",
+        "2": "You helped him understand his illness, honestly and simply."
       },
-      "better_phrase": "The infection needs a few more days of care here so it heals safely.",
+      "better_phrase": "The antibiotics need a few days through the drip to get the infection under control, that's why you stay.",
       "need": "know_why",
       "levels": [
         {
@@ -1767,14 +1783,14 @@
         },
         "case_today": "<b>Today:</b> he is restless and keeps asking about his knee.",
         "opening": {
-          "reply": "Nurse... is something wrong with my knee? Nobody tells me anything.",
+          "reply": "Nurse... the doctor said it's an infection. Is that bad? Could it get worse?",
           "tension": 70,
           "trust": 30,
           "emotion": "Worried",
           "pose": "Engaged"
         },
         "persona": [
-          "You feel anxious and restless: you are afraid that something is badly wrong with your knee, and nobody explains anything to you.",
+          "You feel anxious and restless: the doctor said it is an infection around your new knee, but you do not understand what that means and you are afraid it is badly wrong.",
           "You speak a bit fast, and you ask questions.",
           "You ask worried questions and imagine the worst. You do not feel like doing anything until you feel safe.",
           "You only calm down when the nurse stays calm, takes your fear seriously and explains simply what happens now and next.",
@@ -1920,7 +1936,7 @@
         "examples": [
           {
             "nurse": "Hello, I'm your nurse for today.",
-            "you": "Is something wrong? Nobody tells me anything."
+            "you": "The doctor said infection. What does that even mean for my knee?"
           },
           {
             "nurse": "I can see you're worried.",
@@ -1955,7 +1971,7 @@
         },
         "case_today": "<b>Today:</b> he is fed up with lying here.",
         "opening": {
-          "reply": "Finally someone. I've been lying here for hours and nobody tells me anything.",
+          "reply": "Finally someone. The doctor said a few more days. Why does this take so long?",
           "tension": 75,
           "trust": 20,
           "emotion": "Angry",
