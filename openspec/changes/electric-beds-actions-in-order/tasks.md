@@ -50,10 +50,11 @@
 
 ## 4. Tests and docs
 
-- [ ] 4.1 EditMode tests: bed angle limits and events; asked vs unasked raise; cup refused while flat; reset lowers
-- [ ] 4.2 Play mode smoke test (Prototype1, room 1A): raise with the remote after a yes -> `helped_sit_up`; glass
+- [x] 4.1 EditMode tests: bed angle limits and events; asked vs unasked raise; cup refused while flat; reset lowers
+  (`ElectricBedTests`, 9 tests; all EditMode 87/87)
+- [x] 4.2 Play mode smoke test (Prototype1, room 1A): raise with the remote after a yes -> `helped_sit_up`; glass
   while flat -> `water_while_lying`, after raising -> `gave_water`; debrief smoke test still finds `Furniture/Bed`
-- [ ] 4.3 `ARCHITECTURE.md`: the electric bed (builder, components, events) and the action order; `docs/STATUS.md` line
-- [ ] 4.4 Unity batchmode compile check: 0 errors
+- [x] 4.3 `ARCHITECTURE.md`: the electric bed (builder, components, events) and the action order; `docs/STATUS.md` line
+- [x] 4.4 Unity batchmode compile check: 0 errors
 - [ ] 4.5 Not tested on the Quest 3 by Claude: Liam tests on the Quest (remote in the hand, thumbstick vs locomotion,
   his back following the bed, 72 fps)

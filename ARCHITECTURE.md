@@ -1844,7 +1844,7 @@ van roadmap 4).
 | Object (`Bedside Actions (Room_1A)`) | Wat |
 | --- | --- |
 | `Water Cart` met `Water Cup` (`WaterCup`, `XRGrabInteractable`) | Kar aan het voeteneinde (kant van de stoel). Na een aanvaard aanbod licht er een blauwe ring onder de beker op; vastnemen (grip) en naar zijn rechterhand brengen (30 cm). Hij houdt de beker vast. Elders loslaten: de beker gaat terug naar de kar. |
-| `Sit Up Button` (`SitUpAction`, `XRSimpleInteractable`) | Blauwe knop "Help him sit up" boven het voeteneinde, enkel na een aanvaard aanbod. Trigger: hij gaat rechtop op de rand van zijn bed zitten (kant van het nachtkastje), in de `Sitting`-state; `AiNpc.PoseOverride` houdt die houding tijdens de rest van het gesprek. |
+| `Sit Up Button` (`SitUpAction`, `XRSimpleInteractable`) | Sinds roadmap 34 en 36 (sectie 45h) vervangen door het elektrische bed: `sit_up` is het bed omhoog zetten na zijn ja. Vroeger: blauwe knop "Help him sit up" boven het voeteneinde, enkel na een aanvaard aanbod. Trigger: hij gaat rechtop op de rand van zijn bed zitten (kant van het nachtkastje), in de `Sitting`-state; `AiNpc.PoseOverride` houdt die houding tijdens de rest van het gesprek. |
 | `BedsideActions` | Ontgrendelt een actie bij `accepts`, stuurt het event één keer (`AiNpc.SendEvent`, reactie via `ActionReacted`, niet via `TurnApplied`), en zet bij een nieuw gesprek (Try again) alles terug: beker op de kar, knop weg, patiënt weer liggend. |
 
 ### 25.3 Tests
@@ -3252,3 +3252,39 @@ Alle nieuwe teksten zijn van Claude, na te lezen door de inhoudsexpert. Tests: `
 8 nieuwe labelzinnen (labeltests 54/55, de ene fout is een scheldzin die ook voordien fout ging), `test_needs.py` en
 `test_playtest_2026_12_14.py` volgen het nieuwe gedrag (de afraid-opening is nu een hint van `know_why`). Niet getest op
 de Quest 3.
+
+### 45h. Elektrische bedden en de acties in de juiste volgorde (change `electric-beds-actions-in-order`, roadmap 34 en 36)
+
+Playtest 2026-12-14: hij dronk liggend, vroeg na het drinken opnieuw water, en zei op "I will give you water" (zonder
+water) de reactie van rechtop zitten. En: alle bedden elektrisch, rechtop helpen met een afstandsbediening.
+
+**Server** (`engine.py`, data in `disappointed_patient.json` `rules.bed` en `events`)
+
+| Wat | Hoe |
+| --- | --- |
+| Houding | `Session.posture`: `lying`, `sitting` (rechtop in bed) of `edge` (start `getting_up`). Events zetten ze (`rules.bed.posture_after`: `helped_sit_up` en `bed_raised_unasked` = sitting, `bed_lowered` = lying); `kept_him_safe` op de rand = lying |
+| Gedane acties | `Session.done_actions` (uit `actions.*.event`); weer plat maakt `sit_up` opnieuw mogelijk. Beide in het transcript |
+| Prompt | Eén regel met zijn houding en wat al gedaan is ("Do not ask for these again") |
+| Al gedaan aanbod | `_offer_prompt` en `_accepts`: vriendelijk nee, `accepts` false (ook `sit_up` als hij niet ligt) |
+| Antwoordcontrole | `_bed_problem`: een reactiezin van een event die in dit gesprek gezegd werd, of een vraag om een gedane actie = nieuwe poging, daarna de reservezin |
+| Nieuwe events | `bed_raised_unasked` (spanning +3, vertrouwen -3, "Whoa... warn me first?"), `bed_lowered` (niets), `water_while_lying` ("Can you raise my bed first? I'll spill it.") |
+
+**Unity**
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `ElectricBedBuilder` | `Assets/Hospital/Editor/UWard` | Bed uit primitieven in alle 15 kamers (`UWardBuilder.BuildRoomPrefab`), op de voetafdruk van het Kenney-bed (2,00 x 1,02 m, gemeten met een probe), matras op 0,5 m. `HeadSection` (scharnier op matrashoogte, 0,30 m van het midden naar het hoofdeinde, net voorbij zijn onderrug) met matras en kussen, bedhekken langs het bovenlichaam, `Remote` met knoppen UP/DOWN aan een `Cord` aan de buitenkant van het voeteneinde. `MakeInteractive` (enkel 1A) voegt het motorgeluid en de werkende afstandsbediening toe. Bewegende delen zijn niet static |
+| `ElectricBed` | `Scripts/BedsideActions` | Hoek 0 tot 60 graden, 12 graden per seconde, motorgeluid (`Audio/Bed/BedMotor.wav`, gemaakt met `tools/gen_bed_motor.py`, placeholder). `RaisedPastHalf` en `Lowered` (plat na over de helft), `ResetBed` zonder events |
+| `BedRemote` | idem | Grip = vastnemen, joystick van die hand omhoog/omlaag; of met de laser een knop vasthouden. Losgelaten hangt hij terug; verder dan 1,4 m glipt hij uit de hand. De kabel volgt |
+| `BedPosture` | idem, op de patiënt | Na de Animator (volgorde 40, voor `HeadLookAt`) draaien rug, borst en nek (0,75 / 0,2 / 0,05) rond de as van het scharnier. Niet op de bedrand. `Unrotate` laat `HandToMouthIK` mikken waar zijn mond zonder die draai zou zijn (anders zat het glas 0,29 m naast zijn mond) |
+| `RaiseBedAction` | idem, op de afstandsbediening | Is `sit_up`: na zijn ja gloeit de afstandsbediening; `BedsideActions` voltooit ze als het bed over de helft gaat |
+| `BedsideActions` | idem | Bed over de helft na zijn ja = `helped_sit_up`; zonder ja = `bed_raised_unasked` (één keer tot het weer plat is); weer plat = `bed_lowered` en `sit_up` moet opnieuw. Het glas (`HandOverItem.CanHandOver`) neemt hij niet liggend: het gaat terug, blijft ontgrendeld, `water_while_lying` hoogstens om de 10 s. Try again legt het bed plat en hem terug neer |
+| `SitUpAction` | idem | Geen knop meer; blijft (verborgen, `Sit On Edge (getting_up start)`) voor de start `getting_up` van `PatientPresence` |
+
+De kamerprefabs zitten ook in Prototype1, Prototype1_LOD en `liam_ai_gesprek_test`: die hebben dus ook elektrische
+bedden. Enkel Prototype1 (opnieuw gebouwd) heeft een werkende afstandsbediening in 1A.
+
+Tests: `tests/test_actions_in_order.py`, playthroughs 20/20 (round1 nu met een liggende start), EditMode
+`ElectricBedTests` (9) en `UWardSceneTests` (16), Play mode `RunBedsideActions` (herschreven voor het bed),
+`RunPatientPresence`, `RunScenario1Patient`, `RunBedsideActionsLive` (met de AI-server). Niet getest op de Quest 3:
+de afstandsbediening in de hand, de joystick naast het lopen, zijn rug die het bed volgt, 72 fps.

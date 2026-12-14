@@ -174,3 +174,8 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   de pagina's, een nieuwe stap om iets aan te geven (glas naar de collega), en de tekst op het overdrachtsblad past op het blad.
   Getest: Python-tests, live met Ollama, `RunShiftBriefing` geslaagd, `RunPrototype1` (gekende check van 10 beurten),
   EditMode 64/67. Niet op de Quest 3 getest.
+- 2026-12-14: Liam, `Project_feedback` (`feature/liam/playtest-feedback`, lokaal), roadmap 34 en 36
+  (`electric-beds-actions-in-order`): elektrische bedden in alle kamers, in 1A rechtop helpen met de afstandsbediening
+  na zijn ja (zonder ja kost het vertrouwen), water pas als hij rechtop zit, hij vraagt geen gedane actie opnieuw.
+  Getest: Python-tests en playthroughs 20/20, EditMode 87/87, smoke tests bedside, patient presence, scenario 1 en
+  bedside live. Niet op de Quest 3 getest.

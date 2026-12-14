@@ -67,10 +67,12 @@ namespace ProCommVR.Hospital.BedsideActions
 
         private void OnEnable()
         {
-            if (_npc == null)
-                return;
-            _npc.TurnApplied += OnTurn;
-            _npc.ConversationStarting += ResetAll;
+            // Without an AI patient (tests) the bed and the cup still follow the rules; events are only recorded (Sent).
+            if (_npc != null)
+            {
+                _npc.TurnApplied += OnTurn;
+                _npc.ConversationStarting += ResetAll;
+            }
             foreach (var b in _bindings.Where(b => b.Target != null))
                 b.Target.Completed += OnCompleted;
             if (_bed != null)
@@ -87,10 +89,12 @@ namespace ProCommVR.Hospital.BedsideActions
 
         private void OnDisable()
         {
-            if (_npc == null)
-                return;
-            _npc.TurnApplied -= OnTurn;
-            _npc.ConversationStarting -= ResetAll;
+            // Without an AI patient (tests) the bed and the cup still follow the rules; events are only recorded (Sent).
+            if (_npc != null)
+            {
+                _npc.TurnApplied -= OnTurn;
+                _npc.ConversationStarting -= ResetAll;
+            }
             foreach (var b in _bindings.Where(b => b.Target != null))
                 b.Target.Completed -= OnCompleted;
             if (_bed != null)
