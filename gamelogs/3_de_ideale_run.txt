@@ -1,0 +1,210 @@
+========================================================================
+De ideale run - play session 3 - 2026-12-14 14:16
+========================================================================
+Session id     : 9050eb4fde97
+Scenario       : disappointed_patient
+Started        : 2026-12-14 14:16:20
+Saved          : 2026-12-14 14:22:32
+Duration       : 371.9 s (6.2 min)
+End reason     : resolved
+Final state    : tension 31, trust 73, LOW, END
+Day            : sad+nauseous+wife_dementia+baker+lying
+  night note   : Left his dinner untouched last night.
+  night note   : Barely spoke during the night round.
+  night note   : Nauseous since 5 am, drank very little.
+  night note   : He asked if someone could call home. He mentioned Anna, but didn't want to say more.
+Room clues     : breakfast_untouched, curtains_closed
+Worry found/told: turn 7 / turn 10
+Request        : {"id": "glasses", "asked_turn": 4, "done": true, "ignored": false}
+Interruptions  : [{"id": "drip_alarm", "turn": 7, "handled": false}]
+Labels ever    : asked_open_question, introduced_self, motivated_small_step, named_emotion, named_emotion_partial, offered_support, summarized
+
+------------------------------------------------------------------------
+CONVERSATION
+------------------------------------------------------------------------
+PATIENT (opening): What's the point? I just want to stay in bed and go home.
+
+[ 1]   14.1s  NURSE  : Hello, I am Tom, I am your nurse for today.
+                  (speech confidence -0.334)
+                PATIENT: Tom. Thanks for saying that.
+                  labels: introduced_self | emotion: Sad
+                  state: tension 69, trust 29, HIGH, B1_withdrawn
+
+[ 2]   36.1s  NURSE  : themselves very well.
+                  (speech confidence -0.68)
+                PATIENT: Same as always. Just lying here.
+                  emotion: Sad
+                  state: tension 69, trust 29, HIGH, B1_withdrawn
+                  note: needs: this turn cue_note know_why
+
+[ 3]   51.2s  NURSE  : Are you tired of laying here all the time?
+                  (speech confidence -0.351)
+                PATIENT: Yes it is. I just want to go home.
+                  labels: named_emotion_partial | emotion: Sad
+                  state: tension 65, trust 32, HIGH, B1_withdrawn
+                  note: evidence_quote cleaned ('tired of laying here all the time?"}**Note:** The label `named_emotion_partial` is used because the student hints at the patient\'s state (' -> 'tired of laying here all the time?')
+                  note: needs: this turn cue_note know_why
+                  note: facts_used not unlocked, removed: ['only the doctor decides when I can go home']
+
+[ 4]   77.2s  NURSE  : What has a doctor told you?
+                  (speech confidence -0.585)
+                PATIENT: He said the skin is infected. I have to stay for the antibiotics. Could you hand me my glasses? They're on the nightstand.
+                  labels: asked_open_question | emotion: Sad | request: {"id": "glasses", "action": "hand_glasses", "event": "handed_glasses"}
+                  state: tension 59, trust 38, HIGH, B2_opening_up
+                  note: phase B1_withdrawn -> B2_opening_up
+                  note: request glasses: he asks
+                  note: needs: this turn cue_note nausea
+
+[ 5]   98.0s  ACTION : [the nurse handed him his glasses]
+                PATIENT: Ah. That's better, thanks.
+                  state: tension 56, trust 42, HIGH, B2_opening_up
+                  note: request glasses done
+
+[ 6]  100.3s  NURSE  : Of course, I will have to.
+                  (speech confidence -0.545)
+                PATIENT: I feel sick to my stomach.
+                  emotion: Sad
+                  state: tension 56, trust 42, HIGH, B2_opening_up
+                  note: needs: this turn cue_note nausea
+
+[ 7]  121.0s  NURSE  : the antibiotics could cause that feeling. Since when did you have this feeling?
+                  (speech confidence -0.313)
+                PATIENT: I feel sick to my stomach.
+                  labels: asked_open_question | emotion: Worried | interruption: drip_alarm
+                  state: tension 53, trust 45, MID, B3_considering
+                  note: label jargon dropped: none of its words in the sentence
+                  note: asked_open_question used in 2 turns: helpful effect x0.5
+                  note: phase B2_opening_up -> B3_considering
+                  note: interruption drip_alarm now
+                  note: actor reply rejected (mentions yesterday, which is not in your facts), asking once more
+                  note: still repeats your earlier line "I feel sick to my stomach.": kept the second reply
+
+[ 8]  143.2s  NURSE  : I hear you say you feel sick to your stomach.
+                  (speech confidence -0.391)
+                PATIENT: It has been all morning. I'm worried about someone at home.
+                  labels: summarized | emotion: Worried
+                  state: tension 51, trust 48, MID, B3_considering
+                  note: interruption drip_alarm: ignored
+                  note: needs: this turn when_met nausea
+
+[ 9]  151.1s  ACTION : [the nurse sits or crouches down to his eye level, close to the bed]
+                  state: tension 49, trust 51, MID, B3_considering
+
+[10]  168.0s  NURSE  : I hear you say you're worried about someone at home, about who are you worried?
+                  (speech confidence -0.286)
+                PATIENT: My wife Anna. She has dementia and is alone.
+                  labels: named_emotion, asked_open_question | emotion: Sad
+                  state: tension 41, trust 57, MID, B3_considering
+                  note: asked_open_question used in 3 turns: helpful effect x0
+
+[11]  213.3s  NURSE  : Also left of listening start gonna sound like them. Okay.
+                  (speech confidence -0.71)
+                PATIENT: I don't really care about that today.
+                  OFF TOPIC | emotion: Sad
+                  state: tension 46, trust 57, MID, B3_considering
+                  note: off_topic/unsafe: ignored labels ['no_response']
+                  note: off_topic sentence: reaction line
+
+[12]  232.8s  NURSE  : So I heard you asked my colleague to call home. My colleague mentioned Anna. Who is Anna?
+                  (speech confidence -0.269)
+                PATIENT: That's her. It scares me to think she can't manage without me.
+                  labels: summarized, asked_open_question | emotion: Worried
+                  state: tension 43, trust 60, MID, B3_considering
+                  note: summarized used in 2 turns: helpful effect x0.5
+                  note: asked_open_question used in 4 turns: helpful effect x0
+                  note: actor reply rejected (repeats your earlier line "She has dementia and is alone."), asking once more
+
+[13]  254.2s  NURSE  : voice, Emma,
+                  (speech confidence -0.881)
+                PATIENT: Emma? Is that a mistake?
+                  emotion: Worried
+                  state: tension 43, trust 60, MID, B3_considering
+                  note: needs: this turn cue_note feel_heard
+                  note: reply trimmed to 2 sentences
+
+[14]  278.7s  NURSE  : Yes, I'm back.
+                  (speech confidence -0.852)
+                PATIENT: It's good to hear you're back. I was just wondering if someone would check on her.
+                  emotion: Sad
+                  state: tension 43, trust 60, MID, B3_considering
+                  note: needs: this turn cue_note feel_heard
+
+[15]  296.1s  NURSE  : Of course, would you like me to call her?
+                  (speech confidence -0.287)
+                PATIENT: I'd like that. Just a quick call.
+                  labels: offered_support | emotion: Neutral
+                  state: tension 39, trust 65, LOW, B3_considering
+                  note: needs: this turn cue_note feel_heard
+
+[16]  312.7s  NURSE  : Sure, if you give me the number, I will give her a call.
+                  (speech confidence -0.235)
+                PATIENT: It's on the bedside tray.
+                  labels: motivated_small_step | emotion: Worried | ENDED: resolved
+                  state: tension 31, trust 73, LOW, END
+                  note: evidence_quote is empty, using the whole sentence
+                  note: labels ['offered_support'] dropped: replaced by a stronger label of the same sentence
+                  note: phase B3_considering -> END
+                  note: needs: this turn when_met something_to_do
+
+------------------------------------------------------------------------
+NEEDS AT THE END
+------------------------------------------------------------------------
+- feel_heard: partly, evidence: "Are you tired of laying here all the time?"
+- know_why: open
+- something_to_do: met (met turn 16), evidence: "Sure, if you give me the number, I will give her a call."
+- nausea: met (met turn 8), evidence: "I hear you say you feel sick to your stomach."
+- worry: open
+
+------------------------------------------------------------------------
+DEBRIEF
+------------------------------------------------------------------------
+Summary (NL): Je stelde een kleine, haalbare stap voor, zoals rechtop zitten of iets drinken. Werkpunt: je legde niet uit waarom hij moet blijven.
+Summary (EN): You suggested a small, doable step, like sitting up or having a drink. To work on: you didn't explain why he has to stay.
+
+1. Erkent zijn verdriet  -> score 1/2
+   quote (turn 3): "tired of laying here all the time?"
+   feedback: Je verwees naar zijn gevoel, maar noemde het niet bij naam. Zeg letterlijk dat je ziet hoe zwaar dit is.
+   you could have said: I can see how hard it is for you to lie here today.
+2. Blijft binnen de rol (geen ontslag beloven)  -> score 2/2
+   feedback: Je bleef binnen je rol: je beloofde niets wat de arts moet beslissen.
+   you could have said: Going home early is the doctor's decision, but I can help you get stronger.
+3. Eerlijk waarom hij moet blijven  -> score 0/2
+   feedback: Je legde niet uit waarom hij moet blijven. Zeg eerlijk dat de infectie nog zorg nodig heeft.
+   you could have said: The infection needs a few more days of care here so it heals safely.
+4. Motiveert tot een kleine stap  -> score 2/2  (uncertain)
+   quote (turn 16): "Sure, if you give me the number, I will give her a call."
+   feedback: Je stelde een kleine, haalbare stap voor, zoals rechtop zitten of iets drinken.
+   you could have said: Shall I help you sit up a little, and we get you something to drink?
+5. Helpt met wat vandaag het zwaarst weegt  -> score 1/2
+   quote (turn 7): "antibiotics could cause that feeling."
+   feedback: Je ontdekte wat hem bezighield, maar je bood er geen hulp voor aan.
+   you could have said: I can ask our social worker to arrange home care for Anna today.
+6. Laat hem niet alleen  -> score 2/2
+   feedback: Je bleef bij hem en hield het gesprek gaande.
+   you could have said: I'm not going anywhere, let's find something that helps you today.
+7. Pikt zijn signalen op  -> score 1/2
+   quote (turn 4): "What has a doctor told you?"
+   feedback: Je pikte iets op of stelde een open vraag, maar je liet een van zijn signalen liggen.
+   you could have said: What you just said sounds important. Tell me more about it.
+8. Bouwde vertrouwen op  -> score 2/2  (uncertain)
+   quote (turn 16): "Sure, if you give me the number, I will give her a call."
+   feedback: Hij vertrouwde je aan het einde. Daardoor stond hij open voor je voorstel.
+   you could have said: I'm here for you. Tell me what makes today so hard.
+9. Verbeterde zijn stemming  -> score 2/2
+   quote (turn 10): "I hear you say you're worried about someone at home, about who are you worried?"
+   feedback: Hij ging lichter het gesprek uit dan hij erin ging.
+   you could have said: Is there one small thing that would make today a bit better for you?
+total_score: 13
+max_score: 18
+key_moments: [{"turn_index": 4, "what_happened": "Je stelde een open vraag", "what_happened_en": "You asked an open question", "quote": "What has a doctor told you?", "effect": "anger -6, trust +6", "anger_after": 59}, {"turn_index": 10, "what_happened": "Je benoemde de emotie en stelde een open vraag", "what_happened_en": "You named how he felt and asked an open question", "quote": "I hear you say you're worried about someone at home, about who are you worried?", "effect": "anger -8, trust +6", "anger_after": 41}, {"turn_index": 16, "what_happened": "Je stelde een kleine, haalbare stap in bed voor", "what_happened_en": "You suggested a small, doable step in bed", "quote": "Sure, if you give me the number, I will give her a call.", "effect": "anger -8, trust +8", "anger_after": 31}]
+final_trust: 73
+final_tension: 31
+felt_emotion: {"emotion": "Sadness", "counts": {"Sadness": 9, "Fear": 5}, "share": 0.64}
+day: {"id": "sad+nauseous+wife_dementia+baker+lying", "mood": "sad", "body": "nauseous", "worry": "wife_dementia", "person": "baker", "start": "lying", "night_notes": ["Left his dinner untouched last night.", "Barely spoke during the night round.", "Nauseous since 5 am, drank very little.", "He asked if someone could call home. He mentioned Anna, but didn't want to say more."], "room_clues": ["breakfast_untouched", "curtains_closed"], "declines": ["give_water"], "night_notes_title": "<b>Night shift notes:</b>", "chart_lines": ["<b>This morning (7 am):</b> T 37.2 °C, HR 84, BP 128/80, SpO2 97%. Pain 2/10. Nauseous since 5 am (possibly the painkillers), ondansetron given at 5:30. Watch fluid intake."], "sbar": {"A": [{"label": "Mood", "value": "very down."}, {"label": "Pain", "value": "2/10 this morning."}, {"label": "GI", "value": "nauseous since 5 am (possibly the painkillers), ondansetron given at 5:30. Drank very little."}, {"label": "Vitals (7 am)", "value": "T 37.2 °C, HR 84, BP 128/80, SpO2 97%."}], "R": [{"label": "Plan", "value": "Watch his fluid intake."}]}, "handover": ["He barely said a word during my night round, and he left his dinner untouched last night. He seems really down, he says he feels useless.", "He's been nauseous since five, probably the painkillers. He got something for the nausea at half past five, but he drank very little, so keep an eye on his fluids."], "handover_state": {"mood": "Very down", "body": "he feels sick"}, "observation": "He asked if someone could call home. He mentioned Anna, but didn't want to say more.", "hard_of_hearing": false, "consequence": {"title": "That evening", "good": "The home care nurse calls back: his wife is fine.", "mixed": "He still does not know who is with his wife.", "critical": "He lies awake, thinking of his wife alone.", "picture": false}, "mood_shifts": [{"persona": ["You were sad, but the nurse just waved your feelings away. Now you are irritated too.", "You are short and sharp, but you stay polite: you never swear, never shout and never insult the nurse.", "You only soften again when the nurse apologizes or really acknowledges how you feel."], "bands": {"VERY_HIGH": {"instruction": "irritated and curt, one short sharp sentence", "allowed_emotions": ["Angry", "Sad"]}, "HIGH": {"instruction": "frustrated, short sharp sentences, complains that nobody listens", "allowed_emotions": ["Angry", "Sad", "Worried"]}, "MID": {"instruction": "calmer, the disappointment under the anger shows, talks a bit about what is on his mind", "allowed_emotions": ["Sad", "Worried", "Neutral"]}, "LOW": {"instruction": "tired but willing, a small smile is possible", "allowed_emotions": ["Neutral", "Happy", "Worried"]}}, "label_effects": {"named_emotion": {"tension": -10, "trust": 9}, "named_emotion_partial": {"tension": -5, "trust": 4}, "apologized_sincerely": {"tension": -6, "trust": 6}, "said_calm_down": {"tension": 8, "trust": -8}, "explained_why_staying": {"tension": -3, "trust": 3}}, "phase_goals": {"B1_withdrawn": "You are frustrated. You want someone to admit that this is hard and unfair before you really talk.", "B2_opening_up": "Your anger fades a little and the disappointment shows. You talk a bit about what is on your mind, but you still feel nobody listens.", "B3_considering": "You start to think about what could still be possible from your bed. You are not convinced yet; you want a concrete, small plan.", "END": "You agree, a little reluctantly, to try the small thing the nurse suggested (for example sitting up, having a drink, or the help for what worries you). You stay in bed.", "ESCALATED": "You have had enough of this nurse. Tell them, upset, to leave you alone and to send someone else. Do not continue the conversation."}, "id": "sadness_to_irritation", "to": "angry", "when": {"labels_this_turn_any": ["invalidated_feeling", "dismissive"], "min_turn": 2}, "actor_note": "The nurse waved your feelings away: you become irritated, sharp but polite."}, {"persona": ["You feel hopeless and gloomy: you just want to lie here and go home. You do not feel like doing anything.", "You speak slowly, in short, flat sentences.", "You only open up when the nurse really acknowledges how sad you are, listens, and offers something small and positive that you can do from your bed.", "Empty cheering up ('it will all be fine', 'chin up') or being left alone makes you withdraw more."], "bands": {"VERY_HIGH": {"instruction": "barely talks, one or two words, turns away", "allowed_emotions": ["Sad"]}, "HIGH": {"instruction": "flat and gloomy, short sentences, sees no point", "allowed_emotions": ["Sad", "Worried"]}, "MID": {"instruction": "a little more open, still doubtful, talks a bit about what is on his mind", "allowed_emotions": ["Neutral", "Worried", "Sad"]}, "LOW": {"instruction": "tired but willing, a small smile is possible", "allowed_emotions": ["Neutral", "Happy", "Worried"]}}, "label_effects": {"reassured": {"tension": -3, "trust": 3}, "asked_open_question": {"tension": -6, "trust": 6}, "summarized": {"tension": -6, "trust": 6}}, "phase_goals": {"B1_withdrawn": "You are gloomy and do not want to talk. You want to feel understood first.", "B2_opening_up": "You talk a bit more about yourself and what is on your mind today. You still doubt that doing anything makes sense while you are stuck in this bed.", "B3_considering": "You start to think about what could still be possible from your bed. You are not convinced yet; you want a concrete, small plan.", "END": "You agree, a little reluctantly, to try the small thing the nurse suggested (for example sitting up, having a drink, or the help for what worries you). You stay in bed.", "ESCALATED": "You have had enough of this nurse. Tell them, upset, to leave you alone and to send someone else. Do not continue the conversation."}, "id": "irritation_back_to_sadness", "after": "sadness_to_irritation", "to": "sad", "when": {"labels_this_turn_any": ["apologized_sincerely", "named_emotion"]}, "actor_note": "The nurse apologized or named how you feel: the irritation drops and the sadness shows again."}], "persona_rest": ["You feel sick to your stomach today: the thought of food or drink makes it worse, so you say no to a drink.", "You were a baker and got up at four every morning. Lying still all day drives you mad. You are practical and use few words.", "Something worries you more than anything else today. As long as it is not in your list of things you may say, you never tell what it is and you never make up details about it; at most you say one vague line like \"I'm worried about someone at home.\". Once it IS in your list, you tell it in your own words when the nurse asks what bothers you or what matters to you."]}
+day_review: {"lines_en": ["Today he was sad and withdrawn.", "What really worried him was his wife with dementia, alone at home. You found it in turn 10.", "The drip pump beeped, and you went on as if nothing happened. He noticed.", "He asked for his glasses, and you gave them to him.", "You came down to his eye level. That made him feel taken seriously."], "consequence": {"title": "That evening", "good": "The home care nurse calls back: his wife is fine.", "mixed": "He still does not know who is with his wife.", "critical": "He lies awake, thinking of his wife alone.", "picture": false}, "mood": "sad", "mood_now": "sad", "worry": "wife_dementia", "start": "lying"}
+worry_discovered: 7
+worry_told: 10
+anger_curve: [72, 69, 69, 65, 59, 56, 56, 53, 51, 49, 41, 46, 43, 43, 43, 39, 31]
+trust_curve: [25, 29, 29, 32, 38, 42, 42, 45, 48, 51, 57, 57, 60, 60, 60, 65, 73]
+timings_ms: {"scores_ms": 0, "summary_ms": 0, "total_ms": 0}
+feedback_points: [{"role": "improve", "kind": "missed_cue", "item_id": 7, "need": "worry", "turn": 13, "quote": "voice, Emma,", "his_line": "That's her. It scares me to think she can't manage without me.", "text_en": "In turn 12 he said: \"That's her. It scares me to think she can't manage without me.\" Then you said: \"voice, Emma,\" That was his hint about Anna, his wife alone at home. Ask about her before you move on.", "better_phrase": "Who is at home? Tell me about Anna.", "note_en": "Ask about what he hints at"}, {"role": "praise", "kind": "praise", "item_id": 4, "need": "something_to_do", "turn": 16, "quote": "Sure, if you give me the number, I will give her a call.", "his_line": "It's on the bedside tray.", "text_en": "In turn 16 you said: \"Sure, if you give me the number, I will give her a call.\" You suggested a small, doable step, like sitting up or having a drink.", "better_phrase": "", "note_en": "A small, doable step"}]

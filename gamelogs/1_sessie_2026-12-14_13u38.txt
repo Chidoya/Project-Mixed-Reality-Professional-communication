@@ -1,0 +1,181 @@
+========================================================================
+Play session 1 - 2026-12-14 13:38
+========================================================================
+Session id     : 99b6e8d5ddaf
+Scenario       : disappointed_patient
+Started        : 2026-12-14 13:38:38
+Saved          : 2026-12-14 13:49:42
+Duration       : 664.0 s (11.1 min)
+End reason     : stopped
+Final state    : tension 47, trust 61, MID, B3_considering
+Day            : afraid+fine+birthday+baker+lying
+  night note   : Rang the call bell three times during the night.
+  night note   : Kept the bedside lamp on all night.
+  night note   : Pain 2/10 this morning.
+  night note   : He asked me the date twice and kept looking at his phone.
+Room clues     : lamp_on
+Worry found/told: turn 4 / turn 11
+Request        : {"id": "drink", "asked_turn": 4, "done": true, "ignored": false}
+Interruptions  : [{"id": "phone_ring", "turn": 3, "handled": false}]
+Labels ever    : asked_open_question, gave_concrete_timeline, named_emotion_partial, offered_support, summarized
+
+------------------------------------------------------------------------
+CONVERSATION
+------------------------------------------------------------------------
+PATIENT (opening): Nurse... is something wrong with my knee? Nobody tells me anything.
+
+[ 1]   12.0s  NURSE  : Mariem, what do you feel?
+                  (speech confidence -0.702)
+                PATIENT: This must be a lot, Mariem. I'm just scared it's getting worse.
+                  labels: named_emotion_partial | emotion: Worried
+                  state: tension 66, trust 33, HIGH, B1_withdrawn
+
+[ 2]   30.2s  NURSE  : Does it feel like it's getting worse?
+                  (speech confidence -0.397)
+                PATIENT: What is actually wrong with my leg? It feels hotter than before.
+                  labels: asked_open_question | emotion: Worried
+                  state: tension 62, trust 38, HIGH, B2_opening_up
+                  note: phase B1_withdrawn -> B2_opening_up
+                  note: needs: this turn cue_note know_why
+
+[ 3]   60.7s  NURSE  : Mariem, discharge, baby, Mariem, leg, knee, knee, knee, knee.
+                  (speech confidence -0.834)
+                PATIENT: Can I take a call from my son on the phone?
+                  emotion: Worried | interruption: phone_ring
+                  state: tension 62, trust 38, HIGH, B2_opening_up
+                  note: interruption phone_ring now
+
+[ 4]   74.5s  NURSE  : Yeah, sure. Where is your phone?
+                  (speech confidence -0.575)
+                PATIENT: I don't know where it is. It feels like something big is wrong with my leg and nobody explains anything. Could I have something to drink, please?
+                  labels: offered_support | emotion: Worried | request: {"id": "drink", "action": "give_water", "event": "gave_water"}
+                  state: tension 61, trust 41, HIGH, B2_opening_up
+                  note: worry unlocked: the student asked about it ('your phone')
+                  note: interruption phone_ring: ignored
+                  note: request drink: he asks
+
+[ 5]   91.7s  ACTION : [the nurse gives him a glass of water]
+                PATIENT: Mm. I didn't know I was this thirsty.
+                  state: tension 61, trust 41, HIGH, B2_opening_up
+                  note: request drink done
+
+[ 6]  155.6s  NURSE  : Mariem, take care of yourself.
+                  (speech confidence -0.93)
+                PATIENT: Thank you, Mariem. But I still need to know what is wrong with my leg.
+                  labels: offered_support | emotion: Worried
+                  state: tension 59, trust 43, HIGH, B2_opening_up
+                  note: offered_support used in 2 turns: helpful effect x0.5
+                  note: needs: this turn cue_note know_why
+
+[ 7]  178.1s  NURSE  : Melissa and the doctorate. I'll talk to you.
+                  (speech confidence -0.725)
+                PATIENT: Can we not talk about that? My head is full.
+                  OFF TOPIC | emotion: Worried
+                  state: tension 64, trust 43, HIGH, B2_opening_up
+                  note: off_topic sentence: reaction line
+
+[ 8]  190.1s  NURSE  : A nurse talks to a patient in hospital.
+                  (speech confidence -0.628)
+                PATIENT: Mm. I didn't know I was this thirsty.
+                  emotion: Worried
+                  state: tension 64, trust 43, HIGH, B2_opening_up
+                  note: actor reply rejected (repeats your earlier line "Nurse... is something wrong with my knee? Nobody tells me anything."), asking once more
+                  note: still repeats your earlier line "I didn't know I was this thirsty.": kept the second reply
+
+[ 9]  197.6s  ACTION : [the nurse sits or crouches down to his eye level, close to the bed]
+                  state: tension 62, trust 46, HIGH, B2_opening_up
+
+[10]  219.9s  NURSE  : Okay, Mr. Your right knee is red and swollen.
+                  (speech confidence -0.428)
+                PATIENT: Okay... so my leg is just infected?
+                  labels: summarized | emotion: Worried
+                  state: tension 57, trust 51, HIGH, B2_opening_up
+                  note: label jargon dropped: none of its words in the sentence
+                  note: needs: this turn cue_note feel_heard
+                  note: reply trimmed to 2 sentences
+
+[11]  239.5s  NURSE  : Yeah, and we started antibiotics and we will take them you into office within three days
+                  (speech confidence -0.407)
+                PATIENT: So I stay for a few more days with the drip, Mariem. But can I still call my granddaughter today?
+                  labels: gave_concrete_timeline | emotion: Neutral
+                  state: tension 49, trust 59, MID, B3_considering
+                  note: phase B2_opening_up -> B3_considering
+                  note: needs: this turn cue_note feel_heard
+
+[12]  260.9s  NURSE  : Dr. Dangala.
+                  (speech confidence -0.938)
+                PATIENT: Mm... Dr. Dangala is coming this evening to explain it all.
+                  emotion: Worried
+                  state: tension 49, trust 59, MID, B3_considering
+                  note: needs: this turn cue_note feel_heard
+
+[13]  288.8s  NURSE  : A nurse talks to a patient in hospital.
+                  (speech confidence -0.745)
+                PATIENT: I feel like I'm missing out on something important today, Mariem.
+                  emotion: Sad
+                  state: tension 49, trust 59, MID, B3_considering
+                  note: needs: this turn cue_note feel_heard
+
+[14]  318.7s  NURSE  : What do you mean?
+                  (speech confidence -0.76)
+                PATIENT: It's Emma's birthday and I can't make it, so she'll think I don't care.
+                  labels: asked_open_question | emotion: Sad
+                  state: tension 47, trust 61, MID, B3_considering
+                  note: evidence_quote cleaned ('"What do you mean?"}**Note:** The label `asked_open_question` is applied because the patient is asking an open question (' -> 'What do you mean?')
+                  note: asked_open_question used in 2 turns: helpful effect x0.5
+                  note: needs: this turn cue_note feel_heard
+
+[15]  335.7s  NURSE  : Mariem. Mariem. Mariem.
+                  (speech confidence -0.827)
+                PATIENT: I just feel like everything is wrong with my knee today.
+                  emotion: Sad
+                  state: tension 47, trust 61, MID, B3_considering
+                  note: needs: this turn cue_note feel_heard
+
+[16]  372.2s  NURSE  : A nurse talks to a patient in hospital.
+                  (speech confidence -0.868)
+                PATIENT: I just feel like everything is wrong with my knee today.
+                  emotion: Worried
+                  state: tension 47, trust 61, MID, B3_considering
+                  note: needs: this turn cue_note feel_heard
+                  note: actor reply rejected (repeats your earlier line "I didn't know I was this thirsty."), asking once more
+                  note: still repeats your earlier line "I just feel like everything is wrong with my knee today.": kept the second reply
+
+[17]  420.4s  NURSE  : A nurse talks to a patient in hospital. A nurse talks to a patient in hospital.
+                  (speech confidence -0.57)
+                PATIENT: It feels like everything is wrong, Mariem. I need to know exactly what is happening now.
+                  emotion: Worried
+                  state: tension 47, trust 61, MID, B3_considering
+                  note: needs: this turn cue_note feel_heard
+
+[18]  453.6s  NURSE  : Mariem, discharge, antibiotics, birthdays, birthdays, birthdays, birthdays, birthdays, birthdays, birthdays.
+                  (speech confidence -0.807)
+                PATIENT: I have the antibiotics for a few days, but I still need to go home.
+                  emotion: Worried
+                  state: tension 47, trust 61, MID, B3_considering
+                  note: label jargon dropped: none of its words in the sentence
+                  note: needs: this turn cue_note feel_heard
+                  note: dropped the repeated sentence (repeats your earlier line "What is actually wrong with my leg?"), kept 'I have the antibiotics for a few days, but I still need to go home.'
+                  note: facts_used not unlocked, removed: ['only the doctor decides when I can go home']
+
+[19]  481.1s  NURSE  : I know that's why you feel perfect. You can't see all the biotics at home because you have to be in your veins
+                  (speech confidence -0.469)
+                PATIENT: Oh I see. So when it is finished with the drip, the doctor will come by this evening?
+                  emotion: Neutral
+                  state: tension 47, trust 61, MID, B3_considering
+                  note: label jargon dropped: none of its words in the sentence
+                  note: needs: this turn cue_note feel_heard
+                  note: actor reply rejected (uses the nurse's name Mariem for someone else (only say it to address the nurse)), asking once more
+
+------------------------------------------------------------------------
+NEEDS AT THE END
+------------------------------------------------------------------------
+- feel_heard: partly, evidence: "Mariem, what do you feel?"
+- know_why: partly, evidence: "Yeah, and we started antibiotics and we will take them you into office within three days"
+- something_to_do: met (met turn 5)
+- worry: open
+
+------------------------------------------------------------------------
+DEBRIEF
+------------------------------------------------------------------------
+(no debrief was saved for this session)

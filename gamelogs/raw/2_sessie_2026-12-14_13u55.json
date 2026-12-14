@@ -1,0 +1,1436 @@
+{
+  "session_id": "5286feeb9498",
+  "scenario_id": "disappointed_patient",
+  "started": "2026-12-14T12:55:02.218606+00:00",
+  "saved": "2026-12-14T12:59:26.762584+00:00",
+  "duration_s": 264.5,
+  "end_reason": "escalated",
+  "final_state": {
+    "anger": 100,
+    "trust": 24,
+    "band": "VERY_HIGH",
+    "phase": "ESCALATED"
+  },
+  "labels_ever": [],
+  "unlocked_facts": [
+    "I came in for a new knee, the operation went well, but now the skin around it is infected, and I have to stay a few more days for the antibiotics",
+    "only the doctor decides when I can go home, and the doctor comes by this evening",
+    "my knee hurts a lot today, it throbs"
+  ],
+  "opening": "I have to go, the nurse is here. Bye. What's the point? I just want to stay in bed and go home.",
+  "day": {
+    "id": "sad+high_pain+birthday+bus_driver+on_phone",
+    "mood": "sad",
+    "body": "high_pain",
+    "worry": "birthday",
+    "person": "bus_driver",
+    "start": "on_phone",
+    "night_notes": [
+      "Left his dinner untouched last night.",
+      "Barely spoke during the night round.",
+      "Pain 7/10 at 6 am, painkiller given at 6:30.",
+      "He asked me the date twice and kept looking at his phone."
+    ],
+    "room_clues": [
+      "breakfast_untouched",
+      "curtains_closed"
+    ],
+    "declines": [],
+    "night_notes_title": "<b>Night shift notes:</b>",
+    "chart_lines": [
+      "<b>This morning (7 am):</b> T 37.4 °C, HR 94, BP 148/90, SpO2 97%. Pain 7/10 at 6 am, extra painkiller given at 6:30. Re-assess the pain."
+    ],
+    "sbar": {
+      "A": [
+        {
+          "label": "Mood",
+          "value": "very down."
+        },
+        {
+          "label": "Pain",
+          "value": "7/10 at 6 am, extra painkiller given at 6:30."
+        },
+        {
+          "label": "Vitals (7 am)",
+          "value": "T 37.4 °C, HR 94, BP 148/90, SpO2 97%."
+        }
+      ],
+      "R": [
+        {
+          "label": "Plan",
+          "value": "Re-assess the pain."
+        }
+      ]
+    },
+    "handover": [
+      "He barely said a word during my night round, and he left his dinner untouched last night. He seems really down, he says he feels useless.",
+      "He had a lot of pain, seven out of ten at six. I gave him an extra painkiller at half past six, so check his pain again."
+    ],
+    "handover_state": {
+      "mood": "Very down",
+      "body": "he's in a lot of pain"
+    },
+    "observation": "He asked me the date twice and kept looking at his phone.",
+    "hard_of_hearing": false,
+    "consequence": {
+      "title": "Saturday, 3 pm",
+      "good": "A video call from the party.",
+      "mixed": "The birthday card is still closed.",
+      "critical": "An empty chair at the party.",
+      "picture": true
+    },
+    "mood_shifts": [
+      {
+        "persona": [
+          "You were sad, but the nurse just waved your feelings away. Now you are irritated too.",
+          "You are short and sharp, but you stay polite: you never swear, never shout and never insult the nurse.",
+          "You only soften again when the nurse apologizes or really acknowledges how you feel."
+        ],
+        "bands": {
+          "VERY_HIGH": {
+            "instruction": "irritated and curt, one short sharp sentence",
+            "allowed_emotions": [
+              "Angry",
+              "Sad"
+            ]
+          },
+          "HIGH": {
+            "instruction": "frustrated, short sharp sentences, complains that nobody listens",
+            "allowed_emotions": [
+              "Angry",
+              "Sad",
+              "Worried"
+            ]
+          },
+          "MID": {
+            "instruction": "calmer, the disappointment under the anger shows, talks a bit about what is on his mind",
+            "allowed_emotions": [
+              "Sad",
+              "Worried",
+              "Neutral"
+            ]
+          },
+          "LOW": {
+            "instruction": "tired but willing, a small smile is possible",
+            "allowed_emotions": [
+              "Neutral",
+              "Happy",
+              "Worried"
+            ]
+          }
+        },
+        "label_effects": {
+          "named_emotion": {
+            "tension": -10,
+            "trust": 9
+          },
+          "named_emotion_partial": {
+            "tension": -5,
+            "trust": 4
+          },
+          "apologized_sincerely": {
+            "tension": -6,
+            "trust": 6
+          },
+          "said_calm_down": {
+            "tension": 8,
+            "trust": -8
+          },
+          "explained_why_staying": {
+            "tension": -3,
+            "trust": 3
+          }
+        },
+        "phase_goals": {
+          "B1_withdrawn": "You are frustrated. You want someone to admit that this is hard and unfair before you really talk.",
+          "B2_opening_up": "Your anger fades a little and the disappointment shows. You talk a bit about what is on your mind, but you still feel nobody listens.",
+          "B3_considering": "You start to think about what could still be possible from your bed. You are not convinced yet; you want a concrete, small plan.",
+          "END": "You agree, a little reluctantly, to try the small thing the nurse suggested (for example sitting up, having a drink, or the help for what worries you). You stay in bed.",
+          "ESCALATED": "You have had enough of this nurse. Tell them, upset, to leave you alone and to send someone else. Do not continue the conversation."
+        },
+        "id": "sadness_to_irritation",
+        "to": "angry",
+        "when": {
+          "labels_this_turn_any": [
+            "invalidated_feeling",
+            "dismissive"
+          ],
+          "min_turn": 2
+        },
+        "actor_note": "The nurse waved your feelings away: you become irritated, sharp but polite."
+      },
+      {
+        "persona": [
+          "You feel hopeless and gloomy: you just want to lie here and go home. You do not feel like doing anything.",
+          "You speak slowly, in short, flat sentences.",
+          "You only open up when the nurse really acknowledges how sad you are, listens, and offers something small and positive that you can do from your bed.",
+          "Empty cheering up ('it will all be fine', 'chin up') or being left alone makes you withdraw more."
+        ],
+        "bands": {
+          "VERY_HIGH": {
+            "instruction": "barely talks, one or two words, turns away",
+            "allowed_emotions": [
+              "Sad"
+            ]
+          },
+          "HIGH": {
+            "instruction": "flat and gloomy, short sentences, sees no point",
+            "allowed_emotions": [
+              "Sad",
+              "Worried"
+            ]
+          },
+          "MID": {
+            "instruction": "a little more open, still doubtful, talks a bit about what is on his mind",
+            "allowed_emotions": [
+              "Neutral",
+              "Worried",
+              "Sad"
+            ]
+          },
+          "LOW": {
+            "instruction": "tired but willing, a small smile is possible",
+            "allowed_emotions": [
+              "Neutral",
+              "Happy",
+              "Worried"
+            ]
+          }
+        },
+        "label_effects": {
+          "reassured": {
+            "tension": -3,
+            "trust": 3
+          },
+          "asked_open_question": {
+            "tension": -6,
+            "trust": 6
+          },
+          "summarized": {
+            "tension": -6,
+            "trust": 6
+          }
+        },
+        "phase_goals": {
+          "B1_withdrawn": "You are gloomy and do not want to talk. You want to feel understood first.",
+          "B2_opening_up": "You talk a bit more about yourself and what is on your mind today. You still doubt that doing anything makes sense while you are stuck in this bed.",
+          "B3_considering": "You start to think about what could still be possible from your bed. You are not convinced yet; you want a concrete, small plan.",
+          "END": "You agree, a little reluctantly, to try the small thing the nurse suggested (for example sitting up, having a drink, or the help for what worries you). You stay in bed.",
+          "ESCALATED": "You have had enough of this nurse. Tell them, upset, to leave you alone and to send someone else. Do not continue the conversation."
+        },
+        "id": "irritation_back_to_sadness",
+        "after": "sadness_to_irritation",
+        "to": "sad",
+        "when": {
+          "labels_this_turn_any": [
+            "apologized_sincerely",
+            "named_emotion"
+          ]
+        },
+        "actor_note": "The nurse apologized or named how you feel: the irritation drops and the sadness shows again."
+      }
+    ],
+    "persona_rest": [
+      "Your knee hurts a lot today (about 7 out of 10), it throbs.",
+      "You drove a city bus for thirty years and you know every street. Once you trust someone, you make a dry little joke now and then.",
+      "When the nurse came in you were on the phone with your son and you hung up. You do not want to talk about that call unless the nurse asks kindly.",
+      "Missing Emma's party today is what weighs on you most. On a sad day it makes you sad, on an angry day it makes you frustrated, on an afraid day it adds to your worries.",
+      "Something worries you more than anything else today. As long as it is not in your list of things you may say, you never tell what it is and you never make up details about it; at most you say one vague line like \"There's something about today that hurts.\". Once it IS in your list, you tell it in your own words when the nurse asks what bothers you or what matters to you."
+    ]
+  },
+  "worry_discovered": null,
+  "worry_told": null,
+  "knows_why_turn": null,
+  "variation": {
+    "B1_withdrawn": {
+      "tension": 1,
+      "trust": 0,
+      "turns": 0
+    },
+    "B2_opening_up": {
+      "tension": 2,
+      "trust": 1,
+      "turns": 0
+    },
+    "B3_considering": {
+      "tension": -2,
+      "trust": -1,
+      "turns": 0
+    }
+  },
+  "mood_shifts": [],
+  "interruptions": [],
+  "request": {
+    "id": "glasses",
+    "asked_turn": null,
+    "done": false,
+    "ignored": false
+  },
+  "echoes": [],
+  "needs": {
+    "feel_heard": {
+      "status": "open",
+      "met_turn": null,
+      "partly_turn": null,
+      "evidence": "",
+      "named_word": "",
+      "named_mood": "",
+      "named_turn": null,
+      "mood_then": "",
+      "cues": [
+        {
+          "turn": 0,
+          "line": "I have to go, the nurse is here. Bye. What's the point? I just want to stay in bed and go home."
+        }
+      ],
+      "followed": [],
+      "missed": [
+        {
+          "turn": 1,
+          "cue_turn": 0
+        }
+      ]
+    },
+    "know_why": {
+      "status": "open",
+      "met_turn": null,
+      "partly_turn": null,
+      "evidence": "",
+      "named_word": "",
+      "named_mood": "",
+      "named_turn": null,
+      "mood_then": "",
+      "cues": [],
+      "followed": [],
+      "missed": []
+    },
+    "something_to_do": {
+      "status": "open",
+      "met_turn": null,
+      "partly_turn": null,
+      "evidence": "",
+      "named_word": "",
+      "named_mood": "",
+      "named_turn": null,
+      "mood_then": "",
+      "cues": [
+        {
+          "turn": 1,
+          "line": "Same as always. Just lying here."
+        }
+      ],
+      "followed": [],
+      "missed": []
+    },
+    "pain": {
+      "status": "open",
+      "met_turn": null,
+      "partly_turn": null,
+      "evidence": "",
+      "named_word": "",
+      "named_mood": "",
+      "named_turn": null,
+      "mood_then": "",
+      "cues": [
+        {
+          "turn": 3,
+          "line": "Wero, it hurts... feels like fire."
+        }
+      ],
+      "followed": [],
+      "missed": []
+    },
+    "worry": {
+      "status": "hidden",
+      "met_turn": null,
+      "partly_turn": null,
+      "evidence": "",
+      "named_word": "",
+      "named_mood": "",
+      "named_turn": null,
+      "mood_then": "",
+      "cues": [],
+      "followed": [],
+      "missed": []
+    }
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "time": "2026-12-14T12:55:28.988256+00:00",
+      "elapsed_s": 26.8,
+      "student_text": "Dr A nurse talks to a patient in hospital.",
+      "labels": [],
+      "evidence_quote": "",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 72,
+        "trust": 25,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": false,
+      "notes": [],
+      "tokens": {
+        "classify": {
+          "in": 1396,
+          "out": 21,
+          "calls": 1
+        },
+        "actor": {
+          "in": 1201,
+          "out": 49,
+          "calls": 1
+        }
+      },
+      "offered_action": "",
+      "accepts": false,
+      "reply": "Same as always. Just lying here.",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Withdrawn",
+      "facts_used": [],
+      "mood_now": "sad",
+      "needs": {
+        "missed": [
+          "feel_heard"
+        ],
+        "cue": "something_to_do"
+      },
+      "after": {
+        "anger": 72,
+        "trust": 25,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "HIGH",
+      "anger": 72,
+      "trust": 25,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "timings_ms": {
+        "classify_ms": 1282,
+        "state_ms": 1,
+        "actor_ms": 2375,
+        "total_ms": 3661,
+        "classify_calls": 1,
+        "actor_calls": 1,
+        "stt_ms": 2375,
+        "tts_ms": 643,
+        "request_total_ms": 6681
+      },
+      "input": "audio",
+      "transcript": "Dr A nurse talks to a patient in hospital.",
+      "stt_confidence": -0.691
+    },
+    {
+      "turn": 2,
+      "time": "2026-12-14T12:56:00.496598+00:00",
+      "elapsed_s": 58.3,
+      "student_text": "Lisa's last list and yarns above alone. How do you feel?",
+      "labels": [],
+      "evidence_quote": "",
+      "off_topic": true,
+      "unsafe": false,
+      "before": {
+        "anger": 72,
+        "trust": 25,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": true,
+      "notes": [
+        "off_topic/unsafe: ignored labels ['offered_alternative_connection']",
+        "off_topic sentence: reaction line"
+      ],
+      "tokens": {
+        "classify": {
+          "in": 1426,
+          "out": 27,
+          "calls": 1
+        }
+      },
+      "offered_action": "",
+      "accepts": false,
+      "reply": "Sorry, I can't think about that now.",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Unchanged",
+      "facts_used": [],
+      "mood_now": "sad",
+      "needs": {
+        "cue": null
+      },
+      "after": {
+        "anger": 77,
+        "trust": 25,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "HIGH",
+      "anger": 77,
+      "trust": 25,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "timings_ms": {
+        "classify_ms": 1604,
+        "state_ms": 0,
+        "total_ms": 1605,
+        "classify_calls": 1,
+        "actor_calls": 0,
+        "stt_ms": 2689,
+        "tts_ms": 509,
+        "request_total_ms": 4806
+      },
+      "input": "audio",
+      "transcript": "Lisa's last list and yarns above alone. How do you feel?",
+      "stt_confidence": -0.704
+    },
+    {
+      "turn": 3,
+      "time": "2026-12-14T12:56:21.240074+00:00",
+      "elapsed_s": 79.0,
+      "student_text": "Dr A nurse talks to a patient.",
+      "labels": [],
+      "evidence_quote": "",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 77,
+        "trust": 25,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": false,
+      "notes": [
+        "needs: this turn cue_note pain"
+      ],
+      "tokens": {
+        "classify": {
+          "in": 1451,
+          "out": 21,
+          "calls": 1
+        },
+        "actor": {
+          "in": 1313,
+          "out": 68,
+          "calls": 1
+        }
+      },
+      "offered_action": "",
+      "accepts": false,
+      "reply": "Wero, it hurts... feels like fire.",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Withdrawn",
+      "facts_used": [
+        "my knee hurts a lot today, it throbs"
+      ],
+      "mood_now": "sad",
+      "needs": {
+        "cue": "pain"
+      },
+      "after": {
+        "anger": 77,
+        "trust": 25,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "HIGH",
+      "anger": 77,
+      "trust": 25,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "timings_ms": {
+        "classify_ms": 1230,
+        "state_ms": 0,
+        "actor_ms": 3034,
+        "total_ms": 4266,
+        "classify_calls": 1,
+        "actor_calls": 1,
+        "stt_ms": 2374,
+        "tts_ms": 424,
+        "request_total_ms": 7067
+      },
+      "input": "audio",
+      "transcript": "Dr A nurse talks to a patient.",
+      "stt_confidence": -0.931
+    },
+    {
+      "turn": 4,
+      "kind": "event",
+      "event": "nurse_at_eye_level",
+      "time": "2026-12-14T12:56:37.365141+00:00",
+      "elapsed_s": 95.1,
+      "student_text": "[the nurse sits or crouches down to his eye level, close to the bed]",
+      "labels": [],
+      "evidence_quote": "[the nurse sits or crouches down to his eye level, close to the bed]",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 77,
+        "trust": 25,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "after": {
+        "anger": 75,
+        "trust": 28,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "reply": "",
+      "emotion": "",
+      "notes": [],
+      "anger": 75,
+      "trust": 28,
+      "band": "HIGH",
+      "phase": "B1_withdrawn",
+      "ended": null,
+      "tension_name": "hopelessness",
+      "needs": {}
+    },
+    {
+      "turn": 5,
+      "time": "2026-12-14T12:56:54.704227+00:00",
+      "elapsed_s": 112.5,
+      "student_text": "It's alright. The first time rain. Okay, I think I'm going to go as well. I see. I see a bee. I see a bee. I see a bee. I see a bee.",
+      "labels": [],
+      "evidence_quote": "",
+      "off_topic": true,
+      "unsafe": false,
+      "before": {
+        "anger": 75,
+        "trust": 28,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": true,
+      "notes": [
+        "off_topic sentence: reaction line"
+      ],
+      "tokens": {
+        "classify": {
+          "in": 1511,
+          "out": 21,
+          "calls": 1
+        }
+      },
+      "offered_action": "",
+      "accepts": false,
+      "reply": "I just want to lie here. Not that.",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Unchanged",
+      "facts_used": [],
+      "mood_now": "sad",
+      "needs": {
+        "cue": null
+      },
+      "after": {
+        "anger": 80,
+        "trust": 28,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "HIGH",
+      "anger": 80,
+      "trust": 28,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "timings_ms": {
+        "classify_ms": 1399,
+        "state_ms": 0,
+        "total_ms": 1399,
+        "classify_calls": 1,
+        "actor_calls": 0,
+        "stt_ms": 3804,
+        "tts_ms": 635,
+        "request_total_ms": 5842
+      },
+      "input": "audio",
+      "transcript": "It's alright. The first time rain. Okay, I think I'm going to go as well. I see. I see a bee. I see a bee. I see a bee. I see a bee.",
+      "stt_confidence": -0.826
+    },
+    {
+      "turn": 6,
+      "time": "2026-12-14T12:57:10.993850+00:00",
+      "elapsed_s": 128.8,
+      "student_text": "Emma, knee, knee, knee, knee, knee, knee.",
+      "labels": [],
+      "evidence_quote": "",
+      "off_topic": true,
+      "unsafe": false,
+      "before": {
+        "anger": 80,
+        "trust": 28,
+        "band": "HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": true,
+      "notes": [
+        "off_topic sentence: reaction line"
+      ],
+      "tokens": {
+        "classify": {
+          "in": 1511,
+          "out": 21,
+          "calls": 1
+        }
+      },
+      "offered_action": "",
+      "accepts": false,
+      "reply": "Sorry, I can't think about that now.",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Unchanged",
+      "facts_used": [],
+      "mood_now": "sad",
+      "needs": {
+        "cue": null
+      },
+      "after": {
+        "anger": 85,
+        "trust": 28,
+        "band": "VERY_HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "VERY_HIGH",
+      "anger": 85,
+      "trust": 28,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "timings_ms": {
+        "classify_ms": 1260,
+        "state_ms": 0,
+        "total_ms": 1260,
+        "classify_calls": 1,
+        "actor_calls": 0,
+        "stt_ms": 2531,
+        "tts_ms": 467,
+        "request_total_ms": 4261
+      },
+      "input": "audio",
+      "transcript": "Emma, knee, knee, knee, knee, knee, knee.",
+      "stt_confidence": -0.615
+    },
+    {
+      "turn": 7,
+      "kind": "event",
+      "event": "nurse_walked_away",
+      "time": "2026-12-14T12:57:21.534242+00:00",
+      "elapsed_s": 139.3,
+      "student_text": "[the nurse walks away from his bed in the middle of the conversation]",
+      "labels": [],
+      "evidence_quote": "[the nurse walks away from his bed in the middle of the conversation]",
+      "off_topic": false,
+      "unsafe": false,
+      "before": {
+        "anger": 85,
+        "trust": 28,
+        "band": "VERY_HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "after": {
+        "anger": 89,
+        "trust": 24,
+        "band": "VERY_HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "reply": "Right. Everybody leaves.",
+      "emotion": "",
+      "notes": [],
+      "anger": 89,
+      "trust": 24,
+      "band": "VERY_HIGH",
+      "phase": "B1_withdrawn",
+      "ended": null,
+      "tension_name": "hopelessness",
+      "needs": {}
+    },
+    {
+      "turn": 8,
+      "time": "2026-12-14T12:57:48.757054+00:00",
+      "elapsed_s": 166.5,
+      "student_text": "A nurse meeting in winter.",
+      "labels": [],
+      "evidence_quote": "",
+      "off_topic": true,
+      "unsafe": false,
+      "before": {
+        "anger": 89,
+        "trust": 24,
+        "band": "VERY_HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": true,
+      "notes": [
+        "off_topic/unsafe: ignored labels ['offered_alternative_connection']",
+        "off_topic sentence: reaction line"
+      ],
+      "tokens": {
+        "classify": {
+          "in": 1503,
+          "out": 28,
+          "calls": 1
+        }
+      },
+      "offered_action": "",
+      "accepts": false,
+      "reply": "Sorry, I can't think about that now.",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Unchanged",
+      "facts_used": [],
+      "mood_now": "sad",
+      "needs": {
+        "cue": null
+      },
+      "after": {
+        "anger": 94,
+        "trust": 24,
+        "band": "VERY_HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "VERY_HIGH",
+      "anger": 94,
+      "trust": 24,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "timings_ms": {
+        "classify_ms": 1486,
+        "state_ms": 0,
+        "total_ms": 1487,
+        "classify_calls": 1,
+        "actor_calls": 0,
+        "stt_ms": 2319,
+        "tts_ms": 541,
+        "request_total_ms": 4350
+      },
+      "input": "audio",
+      "transcript": "A nurse meeting in winter.",
+      "stt_confidence": -0.868
+    },
+    {
+      "turn": 9,
+      "time": "2026-12-14T12:58:12.648915+00:00",
+      "elapsed_s": 190.4,
+      "student_text": "A nurse talks to a patient in hospital.",
+      "labels": [],
+      "evidence_quote": "",
+      "off_topic": true,
+      "unsafe": false,
+      "before": {
+        "anger": 94,
+        "trust": 24,
+        "band": "VERY_HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": true,
+      "notes": [
+        "off_topic sentence: reaction line"
+      ],
+      "tokens": {
+        "classify": {
+          "in": 1504,
+          "out": 21,
+          "calls": 1
+        }
+      },
+      "offered_action": "",
+      "accepts": false,
+      "reply": "I don't really care about that today.",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Unchanged",
+      "facts_used": [],
+      "mood_now": "sad",
+      "needs": {
+        "cue": null
+      },
+      "after": {
+        "anger": 99,
+        "trust": 24,
+        "band": "VERY_HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "phase": "B1_withdrawn",
+      "band": "VERY_HIGH",
+      "anger": 99,
+      "trust": 24,
+      "ended": null,
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "timings_ms": {
+        "classify_ms": 1169,
+        "state_ms": 0,
+        "total_ms": 1169,
+        "classify_calls": 1,
+        "actor_calls": 0,
+        "stt_ms": 2476,
+        "tts_ms": 450,
+        "request_total_ms": 4098
+      },
+      "input": "audio",
+      "transcript": "A nurse talks to a patient in hospital.",
+      "stt_confidence": -0.62
+    },
+    {
+      "turn": 10,
+      "time": "2026-12-14T12:58:28.655638+00:00",
+      "elapsed_s": 206.4,
+      "student_text": "A nurse talks to a patient in hospital. A nurse talks to a patient in hospital.",
+      "labels": [],
+      "evidence_quote": "",
+      "off_topic": true,
+      "unsafe": false,
+      "before": {
+        "anger": 99,
+        "trust": 24,
+        "band": "VERY_HIGH",
+        "phase": "B1_withdrawn"
+      },
+      "fallback_used": false,
+      "notes": [
+        "escalation: tension 100, trust 24: scenario ends (escalated)",
+        "needs: this turn cue_note know_why"
+      ],
+      "tokens": {
+        "classify": {
+          "in": 1477,
+          "out": 21,
+          "calls": 1
+        },
+        "actor": {
+          "in": 1538,
+          "out": 66,
+          "calls": 1
+        }
+      },
+      "offered_action": "",
+      "accepts": false,
+      "reply": "What is actually wrong with my leg?",
+      "emotion": "Sad",
+      "animation": "Laying",
+      "pose": "Withdrawn",
+      "facts_used": [
+        "my knee hurts a lot today, it throbs"
+      ],
+      "mood_now": "sad",
+      "needs": {
+        "cue": null
+      },
+      "after": {
+        "anger": 100,
+        "trust": 24,
+        "band": "VERY_HIGH",
+        "phase": "ESCALATED"
+      },
+      "phase": "ESCALATED",
+      "band": "VERY_HIGH",
+      "anger": 100,
+      "trust": 24,
+      "ended": "escalated",
+      "tension_name": "hopelessness",
+      "character_name": "Patient X",
+      "timings_ms": {
+        "classify_ms": 1244,
+        "state_ms": 0,
+        "actor_ms": 3054,
+        "total_ms": 4299,
+        "classify_calls": 1,
+        "actor_calls": 1,
+        "stt_ms": 2747,
+        "tts_ms": 462,
+        "request_total_ms": 7512
+      },
+      "input": "audio",
+      "transcript": "A nurse talks to a patient in hospital. A nurse talks to a patient in hospital.",
+      "stt_confidence": -0.608
+    }
+  ],
+  "critical": null,
+  "debrief": {
+    "session_id": "5286feeb9498",
+    "scenario_id": "disappointed_patient",
+    "end_reason": "escalated",
+    "tension_name": "hopelessness",
+    "tension_name_nl": "moedeloosheid",
+    "critical": null,
+    "summary": "Dit gesprek liep moeilijk: hij trok zich verder terug. Begin met zijn verdriet te erkennen en stel daarna een kleine stap voor.",
+    "summary_en": "This conversation was difficult: he withdrew further. Start by acknowledging how he feels, then suggest one small step.",
+    "summary_source": "template",
+    "items": [
+      {
+        "id": 1,
+        "criterion": "Acknowledges his emotion",
+        "criterion_nl": "Erkent zijn verdriet",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Je ging niet in op wat hij voelde. Benoem wat je ziet: hoe hij zich vandaag voelt.",
+        "feedback_en": "You moved past what he was feeling. Next time, name what you see: how he feels today.",
+        "better_phrase": "I can see how hard it is for you to lie here today.",
+        "why": "level 3 (0): no condition",
+        "level": 2
+      },
+      {
+        "id": 2,
+        "criterion": "Stays within the nursing role",
+        "criterion_nl": "Blijft binnen de rol (geen ontslag beloven)",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Het gesprek was te kort om te tonen dat je binnen je rol blijft.",
+        "feedback_en": "The talk was too short to show that you stay within your role.",
+        "better_phrase": "Going home early is the doctor's decision, but I can help you get stronger.",
+        "why": "level 3 (0): no condition",
+        "level": 2
+      },
+      {
+        "id": 3,
+        "criterion": "Honest about why he stays",
+        "criterion_nl": "Eerlijk waarom hij moet blijven",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Je legde niet uit waarom hij moet blijven. Zeg eerlijk dat de infectie nog zorg nodig heeft.",
+        "feedback_en": "You didn't explain why he has to stay. Tell him honestly that the infection still needs care here.",
+        "better_phrase": "The infection needs a few more days of care here so it heals safely.",
+        "why": "level 3 (0): no condition",
+        "level": 2
+      },
+      {
+        "id": 4,
+        "criterion": "Motivates with a small step in bed",
+        "criterion_nl": "Motiveert tot een kleine stap",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Je motiveerde hem niet tot iets kleins. Stel iets haalbaars voor dat in bed kan.",
+        "feedback_en": "You didn't encourage him to try something small. Suggest one easy step he can do in bed.",
+        "better_phrase": "Shall I help you sit up a little, and we get you something to drink?",
+        "why": "level 3 (0): no condition",
+        "level": 2
+      },
+      {
+        "id": 5,
+        "criterion": "Helps with what matters most today",
+        "criterion_nl": "Helpt met wat vandaag het zwaarst weegt",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Je ontdekte niet dat vandaag de verjaardag van Emma is. Vraag wat er vandaag voor hem telt.",
+        "feedback_en": "You didn't find out that today is Emma's birthday. Ask what today means to him.",
+        "better_phrase": "We could set up a video call so you can see her on her birthday.",
+        "why": "level 3 (0): no condition",
+        "level": 2
+      },
+      {
+        "id": 6,
+        "criterion": "Does not leave him alone",
+        "criterion_nl": "Laat hem niet alleen",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Je bleef te kort om te tonen dat je hem niet alleen laat.",
+        "feedback_en": "You didn't stay long enough to show that you won't leave him alone.",
+        "better_phrase": "I'm not going anywhere, let's find something that helps you today.",
+        "why": "level 2 (0): no condition",
+        "level": 1
+      },
+      {
+        "id": 7,
+        "criterion": "Picks up his hints",
+        "criterion_nl": "Pikt zijn signalen op",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Je ging niet in op wat hij liet doorschemeren en je stelde geen open vraag.",
+        "feedback_en": "You didn't pick up on his hints, and you didn't ask an open question.",
+        "better_phrase": "What you just said sounds important. Tell me more about it.",
+        "why": "level 4 (0): no condition",
+        "level": 3
+      },
+      {
+        "id": 8,
+        "criterion": "Built his trust",
+        "criterion_nl": "Bouwde vertrouwen op",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Hij vertrouwde je aan het einde niet meer dan in het begin. Luister eerst en benoem wat je ziet.",
+        "feedback_en": "By the end he didn't trust you more than at the start. Listen first, and name what you see.",
+        "better_phrase": "I'm here for you. Tell me what makes today so hard.",
+        "why": "level 3 (0): no condition",
+        "level": 2,
+        "kind": "trust",
+        "start_value": 25,
+        "end_value": 24
+      },
+      {
+        "id": 9,
+        "criterion": "Lifted his mood",
+        "criterion_nl": "Verbeterde zijn stemming",
+        "score": 0,
+        "uncertain": false,
+        "evidence_quote": "",
+        "evidence_turn": null,
+        "feedback": "Hij bleef even somber of werd somberder. Erken hoe hij zich voelt en zoek samen iets kleins dat kan.",
+        "feedback_en": "He stayed just as low, or got worse. Acknowledge how he feels, then find one small thing together.",
+        "better_phrase": "Is there one small thing that would make today a bit better for you?",
+        "why": "level 3 (0): no condition",
+        "level": 2,
+        "kind": "tension",
+        "start_value": 72,
+        "end_value": 100
+      }
+    ],
+    "total_score": 0,
+    "max_score": 18,
+    "key_moments": [
+      {
+        "turn_index": 2,
+        "what_happened": "Je praatte over iets anders",
+        "what_happened_en": "You talked about something else",
+        "quote": "",
+        "effect": "anger +5, trust +0",
+        "anger_after": 77
+      },
+      {
+        "turn_index": 5,
+        "what_happened": "Je praatte over iets anders",
+        "what_happened_en": "You talked about something else",
+        "quote": "",
+        "effect": "anger +5, trust +0",
+        "anger_after": 80
+      },
+      {
+        "turn_index": 6,
+        "what_happened": "Je praatte over iets anders",
+        "what_happened_en": "You talked about something else",
+        "quote": "",
+        "effect": "anger +5, trust +0",
+        "anger_after": 85
+      }
+    ],
+    "final_trust": 24,
+    "final_tension": 100,
+    "felt_emotion": {
+      "emotion": "Sadness",
+      "counts": {
+        "Sadness": 9
+      },
+      "share": 1.0
+    },
+    "day": {
+      "id": "sad+high_pain+birthday+bus_driver+on_phone",
+      "mood": "sad",
+      "body": "high_pain",
+      "worry": "birthday",
+      "person": "bus_driver",
+      "start": "on_phone",
+      "night_notes": [
+        "Left his dinner untouched last night.",
+        "Barely spoke during the night round.",
+        "Pain 7/10 at 6 am, painkiller given at 6:30.",
+        "He asked me the date twice and kept looking at his phone."
+      ],
+      "room_clues": [
+        "breakfast_untouched",
+        "curtains_closed"
+      ],
+      "declines": [],
+      "night_notes_title": "<b>Night shift notes:</b>",
+      "chart_lines": [
+        "<b>This morning (7 am):</b> T 37.4 °C, HR 94, BP 148/90, SpO2 97%. Pain 7/10 at 6 am, extra painkiller given at 6:30. Re-assess the pain."
+      ],
+      "sbar": {
+        "A": [
+          {
+            "label": "Mood",
+            "value": "very down."
+          },
+          {
+            "label": "Pain",
+            "value": "7/10 at 6 am, extra painkiller given at 6:30."
+          },
+          {
+            "label": "Vitals (7 am)",
+            "value": "T 37.4 °C, HR 94, BP 148/90, SpO2 97%."
+          }
+        ],
+        "R": [
+          {
+            "label": "Plan",
+            "value": "Re-assess the pain."
+          }
+        ]
+      },
+      "handover": [
+        "He barely said a word during my night round, and he left his dinner untouched last night. He seems really down, he says he feels useless.",
+        "He had a lot of pain, seven out of ten at six. I gave him an extra painkiller at half past six, so check his pain again."
+      ],
+      "handover_state": {
+        "mood": "Very down",
+        "body": "he's in a lot of pain"
+      },
+      "observation": "He asked me the date twice and kept looking at his phone.",
+      "hard_of_hearing": false,
+      "consequence": {
+        "title": "Saturday, 3 pm",
+        "good": "A video call from the party.",
+        "mixed": "The birthday card is still closed.",
+        "critical": "An empty chair at the party.",
+        "picture": true
+      },
+      "mood_shifts": [
+        {
+          "persona": [
+            "You were sad, but the nurse just waved your feelings away. Now you are irritated too.",
+            "You are short and sharp, but you stay polite: you never swear, never shout and never insult the nurse.",
+            "You only soften again when the nurse apologizes or really acknowledges how you feel."
+          ],
+          "bands": {
+            "VERY_HIGH": {
+              "instruction": "irritated and curt, one short sharp sentence",
+              "allowed_emotions": [
+                "Angry",
+                "Sad"
+              ]
+            },
+            "HIGH": {
+              "instruction": "frustrated, short sharp sentences, complains that nobody listens",
+              "allowed_emotions": [
+                "Angry",
+                "Sad",
+                "Worried"
+              ]
+            },
+            "MID": {
+              "instruction": "calmer, the disappointment under the anger shows, talks a bit about what is on his mind",
+              "allowed_emotions": [
+                "Sad",
+                "Worried",
+                "Neutral"
+              ]
+            },
+            "LOW": {
+              "instruction": "tired but willing, a small smile is possible",
+              "allowed_emotions": [
+                "Neutral",
+                "Happy",
+                "Worried"
+              ]
+            }
+          },
+          "label_effects": {
+            "named_emotion": {
+              "tension": -10,
+              "trust": 9
+            },
+            "named_emotion_partial": {
+              "tension": -5,
+              "trust": 4
+            },
+            "apologized_sincerely": {
+              "tension": -6,
+              "trust": 6
+            },
+            "said_calm_down": {
+              "tension": 8,
+              "trust": -8
+            },
+            "explained_why_staying": {
+              "tension": -3,
+              "trust": 3
+            }
+          },
+          "phase_goals": {
+            "B1_withdrawn": "You are frustrated. You want someone to admit that this is hard and unfair before you really talk.",
+            "B2_opening_up": "Your anger fades a little and the disappointment shows. You talk a bit about what is on your mind, but you still feel nobody listens.",
+            "B3_considering": "You start to think about what could still be possible from your bed. You are not convinced yet; you want a concrete, small plan.",
+            "END": "You agree, a little reluctantly, to try the small thing the nurse suggested (for example sitting up, having a drink, or the help for what worries you). You stay in bed.",
+            "ESCALATED": "You have had enough of this nurse. Tell them, upset, to leave you alone and to send someone else. Do not continue the conversation."
+          },
+          "id": "sadness_to_irritation",
+          "to": "angry",
+          "when": {
+            "labels_this_turn_any": [
+              "invalidated_feeling",
+              "dismissive"
+            ],
+            "min_turn": 2
+          },
+          "actor_note": "The nurse waved your feelings away: you become irritated, sharp but polite."
+        },
+        {
+          "persona": [
+            "You feel hopeless and gloomy: you just want to lie here and go home. You do not feel like doing anything.",
+            "You speak slowly, in short, flat sentences.",
+            "You only open up when the nurse really acknowledges how sad you are, listens, and offers something small and positive that you can do from your bed.",
+            "Empty cheering up ('it will all be fine', 'chin up') or being left alone makes you withdraw more."
+          ],
+          "bands": {
+            "VERY_HIGH": {
+              "instruction": "barely talks, one or two words, turns away",
+              "allowed_emotions": [
+                "Sad"
+              ]
+            },
+            "HIGH": {
+              "instruction": "flat and gloomy, short sentences, sees no point",
+              "allowed_emotions": [
+                "Sad",
+                "Worried"
+              ]
+            },
+            "MID": {
+              "instruction": "a little more open, still doubtful, talks a bit about what is on his mind",
+              "allowed_emotions": [
+                "Neutral",
+                "Worried",
+                "Sad"
+              ]
+            },
+            "LOW": {
+              "instruction": "tired but willing, a small smile is possible",
+              "allowed_emotions": [
+                "Neutral",
+                "Happy",
+                "Worried"
+              ]
+            }
+          },
+          "label_effects": {
+            "reassured": {
+              "tension": -3,
+              "trust": 3
+            },
+            "asked_open_question": {
+              "tension": -6,
+              "trust": 6
+            },
+            "summarized": {
+              "tension": -6,
+              "trust": 6
+            }
+          },
+          "phase_goals": {
+            "B1_withdrawn": "You are gloomy and do not want to talk. You want to feel understood first.",
+            "B2_opening_up": "You talk a bit more about yourself and what is on your mind today. You still doubt that doing anything makes sense while you are stuck in this bed.",
+            "B3_considering": "You start to think about what could still be possible from your bed. You are not convinced yet; you want a concrete, small plan.",
+            "END": "You agree, a little reluctantly, to try the small thing the nurse suggested (for example sitting up, having a drink, or the help for what worries you). You stay in bed.",
+            "ESCALATED": "You have had enough of this nurse. Tell them, upset, to leave you alone and to send someone else. Do not continue the conversation."
+          },
+          "id": "irritation_back_to_sadness",
+          "after": "sadness_to_irritation",
+          "to": "sad",
+          "when": {
+            "labels_this_turn_any": [
+              "apologized_sincerely",
+              "named_emotion"
+            ]
+          },
+          "actor_note": "The nurse apologized or named how you feel: the irritation drops and the sadness shows again."
+        }
+      ],
+      "persona_rest": [
+        "Your knee hurts a lot today (about 7 out of 10), it throbs.",
+        "You drove a city bus for thirty years and you know every street. Once you trust someone, you make a dry little joke now and then.",
+        "When the nurse came in you were on the phone with your son and you hung up. You do not want to talk about that call unless the nurse asks kindly.",
+        "Missing Emma's party today is what weighs on you most. On a sad day it makes you sad, on an angry day it makes you frustrated, on an afraid day it adds to your worries.",
+        "Something worries you more than anything else today. As long as it is not in your list of things you may say, you never tell what it is and you never make up details about it; at most you say one vague line like \"There's something about today that hurts.\". Once it IS in your list, you tell it in your own words when the nurse asks what bothers you or what matters to you."
+      ]
+    },
+    "day_review": {
+      "lines_en": [
+        "Today he was sad and withdrawn.",
+        "You found him on the phone with his son.",
+        "Under it all, he was missing his granddaughter's birthday. You did not get to it: an open question once he trusts you can find it.",
+        "You came down to his eye level. That made him feel taken seriously.",
+        "You walked away in the middle of the conversation. He noticed."
+      ],
+      "consequence": {
+        "title": "Saturday, 3 pm",
+        "good": "A video call from the party.",
+        "mixed": "The birthday card is still closed.",
+        "critical": "An empty chair at the party.",
+        "picture": true
+      },
+      "mood": "sad",
+      "mood_now": "sad",
+      "worry": "birthday",
+      "start": "on_phone"
+    },
+    "worry_discovered": null,
+    "worry_told": null,
+    "anger_curve": [
+      72,
+      72,
+      77,
+      77,
+      75,
+      80,
+      85,
+      89,
+      94,
+      99,
+      100
+    ],
+    "trust_curve": [
+      25,
+      25,
+      25,
+      25,
+      28,
+      28,
+      28,
+      24,
+      24,
+      24,
+      24
+    ],
+    "notes": [],
+    "timings_ms": {
+      "scores_ms": 0,
+      "summary_ms": 0,
+      "total_ms": 0
+    },
+    "feedback_points": [
+      {
+        "role": "improve",
+        "kind": "need_unmet",
+        "item_id": 5,
+        "need": "worry_unseen",
+        "turn": 0,
+        "quote": "",
+        "his_line": "",
+        "text_en": "You never found out what weighed on him most today. Ask an open question, and give him time to answer.",
+        "better_phrase": "What is on your mind today? Take your time.",
+        "note_en": "Find out what weighs on him"
+      }
+    ]
+  }
+}
