@@ -5,7 +5,7 @@
       "name": "round1 sad day: clipboard, water, sit up, debrief",
       "checklist": "ronde 1 (1-4, 6, 8, 12)",
       "what": "A sad day with the birthday worry. The night notes are on the clipboard, he opens sadly, accepts sitting up and a drink once he trusts the nurse, and the debrief calls item 1 'Erkent zijn verdriet'. The offers come once trust is about 50 (below that he may say no, by design).",
-      "day": "sad+fine+birthday",
+      "day": "sad+fine+birthday+baker+lying",
       "lines": [
         "Hello, I'm Sam, one of the nurses.",
         "I can see you're really sad today.",

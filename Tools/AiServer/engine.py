@@ -445,6 +445,10 @@ class Session:
     # playtest 2026-12-14: the need whose cue the actor was asked to show this turn (his reply counts for it first)
     asked_need: str = ""
     needs_turn: dict[str, Any] = field(default_factory=dict)
+    # electric-beds-actions-in-order (roadmap 34): how he is in his bed ("lying", "sitting" up in bed, on the "edge")
+    # and the bedside actions already done (action ids), so he never asks for them again
+    posture: str = "lying"
+    done_actions: list[str] = field(default_factory=list)
 
     def snapshot(self) -> dict[str, Any]:
         return {
@@ -496,6 +500,8 @@ def _norm(text: str) -> str:
 SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bMrs\.)\s+")
 
 REPEAT_THRESHOLD = 0.8  # similarity above this = a repeated line
+# electric-beds-actions-in-order: reply problems about the bedside actions (the retry, then a fallback line)
+BED_PROBLEMS = ("copies the reaction to an action", "asks again for")
 
 
 def is_goodbye(sc: "Scenario", text: str) -> str:
@@ -754,6 +760,7 @@ class Engine:
             nurse_name=re.sub(r"[^A-Za-z' -]", "", nurse_name or "").strip().title()[:30],
             day=sc.data.get("day"),
         )
+        session.posture = "edge" if (session.day or {}).get("start") == "getting_up" else "lying"
         if self.vary:
             session.variation = self.draw_variation(sc)
             self.plan_extras(session)
@@ -1391,6 +1398,10 @@ class Engine:
         day's mood) marks as too early in this phase has no effect and is not remembered; a label used again gets only
         a part of its helpful effect (rules.repeat_factors). Returns (labels that had their effect, too early labels)."""
         sc, rules = session.scenario, session.scenario.rules
+        bed = rules.get("bed") or {}
+        if session.posture == "edge" and set(labels) & set(bed.get("lie_back_labels", [])):
+            session.posture = "lying"  # roadmap 34: the nurse got him back into bed (getting_up start)
+            notes.append("bed: he lies back in bed")
         too_early_map = rules.get("too_early", {})
         early = [l for l in labels if session.phase in too_early_map.get(l, [])]
         help_label = (sc.data.get("days") or {}).get("worry_label", "helped_with_worry")
@@ -1685,6 +1696,69 @@ class Engine:
             return ""
         return Engine.offered_action(sc, his_last)
 
+    # -- electric-beds-actions-in-order (roadmap 34): his posture in bed and the bedside actions already done
+
+    @staticmethod
+    def _bed_after_event(session: Session, name: str, notes: list[str]) -> None:
+        """Keeps posture and done actions in step with a bedside event (rules.bed.posture_after, actions.*.event)."""
+        sc = session.scenario
+        bed = sc.rules.get("bed") or {}
+        posture = bed.get("posture_after", {}).get(name)
+        if posture and posture != session.posture:
+            session.posture = posture
+            notes.append(f"bed: posture {posture}")
+        for action_id, action in (sc.data.get("actions") or {}).items():
+            if action.get("event") == name and action_id not in session.done_actions:
+                session.done_actions.append(action_id)
+                notes.append(f"bed: {action_id} done")
+        if posture == "lying" and "sit_up" in session.done_actions:
+            session.done_actions.remove("sit_up")  # flat again: sitting up can be offered again
+
+    @staticmethod
+    def _already_done(session: Session, action_id: str) -> str:
+        """Why an action is already done ("you already had a drink a moment ago"), or '' when it can still be done."""
+        bed = session.scenario.rules.get("bed") or {}
+        lines = bed.get("already_done_lines", {})
+        if action_id == "sit_up" and session.posture != "lying":
+            return lines.get("sit_up", "you are already sitting up")
+        if action_id in session.done_actions and action_id in lines:
+            return lines[action_id]
+        return ""
+
+    @staticmethod
+    def _bed_prompt(session: Session) -> str:
+        """One line for the actor: how he is in his bed now and what was already done (only with rules.bed)."""
+        bed = session.scenario.rules.get("bed") or {}
+        if not bed:
+            return ""
+        line = bed.get("posture_lines", {}).get(session.posture, "")
+        done = [bed.get("done_lines", {}).get(a, "") for a in session.done_actions]
+        done = [d for d in done if d]
+        if done:
+            line += " Already done at your bed: " + "; ".join(done) + ". Do not ask for these again."
+        return (line.strip() + "\n") if line.strip() else ""
+
+    _ASKS = re.compile(r"\?|\b(could|can|may) (i|you)\b|\bi'?d like\b|\bi want\b|\bplease\b", re.I)
+
+    def _bed_problem(self, session: Session, reply: str) -> str:
+        """'' or why the reply is wrong about the bedside actions: it copies the reaction line of an action (said when it
+        happened), or it asks for an action that was already done."""
+        sc = session.scenario
+        if not sc.rules.get("bed"):
+            return ""
+        parts = [reply] + [x for x in SENTENCE_END.split(reply.strip()) if len(x.split()) >= 3]
+        said = [t["reply"] for t in session.turns if t.get("kind") == "event" and t.get("reply")]
+        for line in said:  # only reactions that were said when the action happened (no false alarm on a normal thanks)
+            if any(_similarity(part, line) > REPEAT_THRESHOLD for part in parts):
+                return f"{BED_PROBLEMS[0]} \"{line}\" (that only fits when it happens)"
+        for part in [x for x in SENTENCE_END.split(reply.strip()) if x.strip()] or [reply]:
+            if not self._ASKS.search(part):
+                continue
+            for action_id, action in (sc.data.get("actions") or {}).items():
+                if Engine._already_done(session, action_id) and any(_has_word(part, w) for w in action.get("offer_any", [])):
+                    return f"{BED_PROBLEMS[1]} {action_id.replace('_', ' ')}, which was already done"
+        return ""
+
     @staticmethod
     def _offer_prompt(session: Session) -> str:
         name = session.offered_action
@@ -1692,6 +1766,10 @@ class Engine:
             return ""
         action = session.scenario.data["actions"][name]
         what = action.get("offer_text", name.replace("_", " "))
+        done = Engine._already_done(session, name)
+        if done:  # roadmap 34: offered again, but it was done a moment ago
+            return (f"The nurse offers to {what}, but {done}. Say so kindly, in a few words, and do not ask for it. "
+                    "accepts: false.\n")
         declines = (session.scenario.data.get("day") or {}).get("declines", [])
         if name in declines:
             return (f"The nurse offers to {what}. Today you say no to that, politely but clearly, and you may say why "
@@ -1711,6 +1789,10 @@ class Engine:
         if not name:
             return False
         sc = session.scenario
+        if Engine._already_done(session, name):
+            if actor.accepts:
+                notes.append(f"accepts {name} overruled: already done")
+            return False
         if name in (sc.data.get("day") or {}).get("declines", []):
             if actor.accepts:
                 notes.append(f"accepts {name} overruled: the patient declines it today")
@@ -1785,6 +1867,7 @@ class Engine:
                "You do not know the nurse's name: call the nurse \"nurse\", never X or a made-up name.\n") +
             f"Your last lines were:\n{last_own}\n"
             f"Do not repeat any earlier line of yours and do not repeat the nurse's question back; say something new.\n"
+            + self._bed_prompt(session)
             + self._offer_prompt(session) +
             "\nAnswer as JSON:\n"
             "- reply: what you say out loud, at most 2 short sentences, spoken English, no swearing.\n"
@@ -1825,7 +1908,7 @@ class Engine:
                 problem2 = self._content_problem(session, second.reply, own_lines, last_student)
                 if not problem2:
                     out = second
-                elif "not in your facts" in problem2 or "name" in problem2:
+                elif "not in your facts" in problem2 or "name" in problem2 or problem2.startswith(BED_PROBLEMS):
                     notes.append(f"still {problem2}: fallback line")
                     return None
                 elif problem2.startswith("repeats your earlier line"):
@@ -1890,6 +1973,9 @@ class Engine:
         """'' if the reply is fine; otherwise why not (a repeated line, or a time/number not in the facts)."""
         def sentences(text: str) -> list[str]:  # only real sentences (4+ words) count as a repetition
             return [x for x in SENTENCE_END.split(text.strip()) if len(x.split()) >= 4]
+        bed_problem = self._bed_problem(session, reply)
+        if bed_problem:
+            return bed_problem
         earlier = [x for line in own_lines for x in sentences(line)] + own_lines
         for part in [reply] + sentences(reply):
             for line in earlier:
@@ -2051,6 +2137,7 @@ class Engine:
             req["done"] = True  # patient-interrupts: the nurse did what he asked
             notes.append(f"request {req['id']} done" + (" (late)" if req["ignored"] else ""))
         self._advance_phase(session, labels, notes)
+        self._bed_after_event(session, name, notes)
         reply = ""
         reactions = ev.get("reactions", [])
         if reactions:
@@ -2116,6 +2203,8 @@ class Engine:
             "phantoms": session.phantoms,
             "settled_turn": session.settled_turn,
             "goodbye_turn": session.goodbye_turn,
+            "posture": session.posture,
+            "done_actions": session.done_actions,
             **({"needs": session.needs} if session.needs else {}),  # patient-needs-debrief
             "turns": session.turns,
             "critical": session.critical,

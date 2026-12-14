@@ -386,6 +386,30 @@
       0.5,
       0
     ],
+    "bed": {
+      "note": "electric-beds-actions-in-order (roadmap 34, 36): how he is in his bed and what was already done go into his prompt each turn; he never asks for a done action again or copies an action's reaction later. Lines by Claude, to be reviewed by the content expert.",
+      "posture_lines": {
+        "lying": "Right now you are lying flat in your bed. You cannot drink lying flat.",
+        "sitting": "Right now you are sitting up in your bed (the head of the bed is raised).",
+        "edge": "Right now you are sitting on the edge of your bed."
+      },
+      "posture_after": {
+        "helped_sit_up": "sitting",
+        "bed_raised_unasked": "sitting",
+        "bed_lowered": "lying"
+      },
+      "lie_back_labels": ["kept_him_safe"],
+      "done_lines": {
+        "give_water": "you had a drink of water",
+        "sit_up": "your bed was raised so you sit up",
+        "video_call": "you had a video call with your family"
+      },
+      "already_done_lines": {
+        "give_water": "you just had a drink a moment ago",
+        "sit_up": "you are already sitting up",
+        "video_call": "you already had the video call"
+      }
+    },
     "understood": {
       "note": "patient-accepts-reason: the first honest explanation of why he stays (label) makes him understand it once. Texts by Claude, to be reviewed by the content expert.",
       "label": "explained_why_staying",
@@ -3049,6 +3073,33 @@
     }
   },
   "events": {
+    "bed_raised_unasked": {
+      "description": "the nurse raises the head of his bed without asking him first",
+      "note": "electric-beds-actions-in-order (roadmap 36): the remote always works, but raising him without his yes startles him a little. By Claude, to be reviewed by the content expert.",
+      "tension": 3,
+      "trust": -3,
+      "emotion": "Surprised",
+      "reactions": [
+        "Whoa... warn me first?",
+        "Hey, easy. You could have asked.",
+        "Oh! A bit of warning next time, please."
+      ]
+    },
+    "bed_lowered": {
+      "description": "the nurse lowers the head of his bed flat again",
+      "tension": 0,
+      "trust": 0
+    },
+    "water_while_lying": {
+      "description": "the nurse hands him a glass of water while he lies flat",
+      "note": "electric-beds-actions-in-order (roadmap 34): he cannot drink lying flat; no effect, the glass goes back. By Claude, to be reviewed by the content expert.",
+      "tension": 0,
+      "trust": 0,
+      "reactions": [
+        "Can you raise my bed first? I'll spill it.",
+        "Lying like this? I'd pour it all over me. Can you sit me up first?"
+      ]
+    },
     "gave_water": {
       "description": "the nurse gives him a glass of water",
       "tension": 0,

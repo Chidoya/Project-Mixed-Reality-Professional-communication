@@ -2,16 +2,17 @@
 
 ## 1. Server (roadmap 34)
 
-- [ ] 1.1 `engine.py` `Session`: `posture` from the day's start (`getting_up` = edge, else lying) and `done_actions`;
+- [x] 1.1 `engine.py` `Session`: `posture` from the day's start (`getting_up` = edge, else lying) and `done_actions`;
   `apply_event` updates both (`helped_sit_up`, `bed_raised_unasked` -> sitting, `bed_lowered` -> lying); saved in the
-  transcript
-- [ ] 1.2 Actor prompt: one line with posture and done actions (`rules.posture_lines`, `rules.already_done_lines`)
-- [ ] 1.3 `_offer_prompt` / `_accepts`: a done action, or `sit_up` while not lying, is answered as done, `accepts` false
-- [ ] 1.4 `_content_problem`: reject a reply that contains an event reaction line, or asks for a done action; retry,
-  then the reserve line (as `patient-no-repeats`)
-- [ ] 1.5 Scenario JSON: events `bed_raised_unasked`, `bed_lowered`, `water_while_lying` with reactions; the posture
+  transcript (also: `kept_him_safe` on the edge -> lying, `rules.bed.lie_back_labels`; flat again makes `sit_up` offerable)
+- [x] 1.2 Actor prompt: one line with posture and done actions (`rules.posture_lines`, `rules.already_done_lines`)
+- [x] 1.3 `_offer_prompt` / `_accepts`: a done action, or `sit_up` while not lying, is answered as done, `accepts` false
+- [x] 1.4 `_content_problem`: reject a reply that contains an event reaction line, or asks for a done action; retry,
+  then the reserve line (as `patient-no-repeats`) (only reactions said in this conversation, so a normal "Thank you,
+  that's better" is not refused)
+- [x] 1.5 Scenario JSON: events `bed_raised_unasked`, `bed_lowered`, `water_while_lying` with reactions; the posture
   and already-done lines
-- [ ] 1.6 New `tests/test_actions_in_order.py` (no Ollama, stub actor): session `53c5` replayed: no "I can see more of
+- [x] 1.6 New `tests/test_actions_in_order.py` (no Ollama, stub actor): session `53c5` replayed: no "I can see more of
   the room now" on the water offer, no new ask for water after `gave_water`, water offered after the drink gives
   `accepts` false; `bed_raised_unasked` costs trust; run the existing server tests and the playthroughs
 
