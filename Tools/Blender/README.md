@@ -271,3 +271,29 @@ hinge axis, the slab edge nearest the model's origin) and logs `RESULT split`.
 scene) with a vision panel (the material called `Frame` is the frame of the glass, inside the leaf), the glass and four
 handle parts, and the hinge at the edge opposite the handle. Nothing is exported; Unity turns the whole model around the
 hinge (`WardDoorSetup`, design decision 5). See `ARCHITECTURE.md` section 30.6.
+
+## gps_sign.py
+
+Makes the GPS sign for the top of the view (`GpsSign`, 2026-12-15): a round blue road sign with a white rim and a white
+arrow, after a reference picture from Jalil. Everything is built from code (no download).
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/gps_sign.py -- `
+  Assets/_Project/Art/Generated/Navigation `
+  docs/Screenshots/gps_sign
+```
+
+| Argument | What |
+| --- | --- |
+| 1 | The output folder. |
+| 2 (optional) | A folder for two check images (PNG, 800 x 800): the sign from the front in flat colours (to compare with the picture) and at three quarters with the arrow turned 40 degrees to the right. The copies in the repo are `docs/Screenshots/gps_sign/blender_gps_sign_*.png`. |
+
+Output: `GpsSign.fbx` with three meshes, 1 m across (Unity scales it to 64 mm): `Disc` (the blue plate, 3 cm thick),
+`Rim` (the white ring, 6 mm proud, bevelled) and `Arrow` (6 mm proud, bevelled, its origin in the middle of the sign so
+Unity can turn it around the centre). Front towards -Y in Blender, exported with Apply Transform (Y-up mesh data, no
+rotation on the objects). 2,704 triangles, flat normals. The shape is measured from the picture in units of the outer
+radius R: rim 0.046 R; arrow tip 0.70 R up; barbs 0.38 R to each side with rounded tips; shaft 0.248 R wide, 0.70 R down.
+Blue #1F429F.
+
+Unity side: `GpsSignSetup` (called by `WardNavigationSetup.AddToScene`) imports only the meshes and gives them the
+overlay materials. See `ARCHITECTURE.md` section 36.5.

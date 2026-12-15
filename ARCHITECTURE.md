@@ -2444,7 +2444,7 @@ ScriptableObject, bij elke rebuild van Prototype1 opnieuw (verandert Liam de afd
 | `WardRoute` | Dijkstra één keer per doel, vanaf het doel (elke knoop kent zijn afstand en de volgende knoop). Tijdens het wandelen enkel de beste eerste knoop (in de ruimte van de speler, rechte lijn zonder balie of lift, plus de afstand tot het doel); de routepunten worden enkel herbouwd als die knoop wisselt. Alle buffers bij de start gemaakt: geen allocaties per frame. |
 | `WardPlanDrawing` | Tekent het plan als UI-rechthoeken (geen textuur, scherp in VR), voor de muurkaart en de minimap. |
 | `WardMap` | De live punten van de muurkaart: oranje *You are here* volgt de speler met `Vector2.SmoothDamp` (0,15 s; een sprong van meer dan 4 m, zoals een teleport, springt mee), het groene doelpunt en de naam van het doel in de legende wisselen met het doel. |
-| `GpsMinimap` | De GPS bovenaan het zicht (hieronder). |
+| `GpsSign` | De GPS bovenaan het zicht: een rond blauw verkeersbord met een witte pijl die de richting aangeeft (hieronder). Verving `GpsMinimap` op 2026-12-15. |
 
 **Muurkaart** (`WardMapAndAmbienceSetup.AddMap`, zelfde plek in de builder). World-space canvas van 1,6 x 1,1 m (1 eenheid =
 1 mm) op dezelfde muur, midden op 1,62 m: donker paneel met afgeronde hoeken, titel *WARD MAP*, het plan op 28 eenheden per
@@ -2454,20 +2454,34 @@ namen op 30. Legende rechts: oranje *You are here*, groen *Your target:* met de 
 *Corridors*. De punten staan in een eigen canvas, zodat bewegen het plan niet opnieuw opbouwt. "TASK 1" staat nu in het
 groen onder het doelpunt in kamer 1A en is nog altijd enkel zichtbaar zolang de taak loopt (`AiShift`).
 
-**GPS** (`GpsMinimap`, gebouwd door `WardNavigationSetup.AddToScene`). World-space canvas van 150 x 112 mm op 1,1 m, met de
-overlay-materialen van de emotie-HUD (tekent boven de wereld). Donker afgerond paneel, een venster van 142 x 86 mm met het
-plan op 9 eenheden per meter (ongeveer 16 m breed), heading-up: het plan draait onder de speler, de oranje pijl wijst naar
-boven. De route als dunne groene lijnstukken; ligt het doel buiten het venster, dan wijst een groene chevron op de rand ernaar.
-De naam van het doel staat onder het venster.
+**GPS: het bord** (`GpsSign`, gebouwd door `GpsSignSetup.AddToScene`, aangeroepen door `WardNavigationSetup.AddToScene`).
+Sinds 2026-12-15 (vraag van Jalil) geen minikaart meer, maar een rond blauw verkeersbord met een witte rand en een witte pijl
+(het bord "verplichte rijrichting rechtdoor", naar een referentiebeeld van Jalil). De pijl geeft enkel een richting aan.
+- Het model komt uit Blender: `Tools/Blender/gps_sign.py` (uitleg in `Tools/Blender/README.md`) maakt
+  `Art/Generated/Navigation/GpsSign.fbx` met drie meshes: `Disc` (de blauwe plaat), `Rim` (de witte rand, 6 mm verheven) en
+  `Arrow` (de pijl, 6 mm verheven, oorsprong in het midden van het bord). 2.704 driehoeken. Controlebeelden:
+  `docs/Screenshots/gps_sign/blender_gps_sign_*.png`.
+- In Unity: een world-space canvas van 110 x 88 mm op 1,1 m (1 eenheid = 1 mm) met daarin het bord (64 mm doorsnede, ongeveer
+  3,3 graden) en eronder de naam van het doel op een donker pilletje (overlay-materialen van de emotie-HUD). De drie delen zijn
+  gewone `MeshRenderer`s met de shader `ProCommVR/Mesh Overlay` (`Shaders/MeshOverlay.shader`): ZTest Always zoals de andere
+  HUD's, vlakke kleur met wat donkerder schuine kantjes (geen licht nodig); de volgorde komt uit de render queue
+  (`Materials/UI/GpsSign_Blue.mat` 4000, `GpsSign_White.mat` 4001). De setup meet aan welke kant van de plaat de pijl staat
+  en draait het model zodat de voorkant naar het oog wijst.
+- De pijl: richt op het eerste punt van de route (`WardNavigation.Route`) dat meer dan 0,8 m (plan) van de speler ligt, zodat
+  hij niet ronddraait als de speler over een knoop loopt. De hoek tussen de kijkrichting en dat punt, op de vloer
+  (`GpsSign.TurnTo`, + is rechts), draait de pijl in het vlak van het bord: omhoog is rechtdoor, rechts is rechtsaf, onder is
+  omkeren. Afgevlakt met 0,12 s. Kijkt de speler recht naar beneden, dan telt de bovenkant van het hoofd als kijkrichting.
 - Plaats: zolang de statuslijn (`TalkStatusHud`) zichtbaar is, hangt de GPS er vast onder (zelfde oriëntatie, 14 mm
-  tussenruimte), zodat ze nooit overlappen. Anders volgt hij het hoofd zelf op 13 graden boven het midden (onderrand
-  ongeveer 10 graden boven het midden, het gezicht van de patiënt blijft vrij).
-- Verborgen zolang het keuzepaneel Regular/Dev toont (hij zou op de titel ervan staan), in de patient view, tijdens een fade
-  of het zwarte eindscherm en tijdens de nabespreking (`GpsMinimap.ShouldShow`). Terwijl de patiënt spreekt: 40% alpha.
-- Knippen: de overlay-shader heeft geen `_ClipRect` (RectMask2D werkt niet), wel stencil. Het venster is daarom een gewone
-  `Mask` (stencil), dat ook met het draaiende plan werkt.
-- Per frame enkel transforms (draaien en verschuiven van het plan, het eerste lijnstuk vanaf de speler, de randpijl); teksten
-  enkel bij een nieuw doel.
+  tussenruimte), zodat ze nooit overlappen. Anders volgt hij het hoofd zelf op 13 graden boven het midden.
+- Verborgen zolang het keuzepaneel Regular/Dev toont, in de patient view, tijdens een fade of het zwarte eindscherm en tijdens
+  de nabespreking (`GpsSign.ShouldShow`). Terwijl de patiënt spreekt: 40% alpha (canvas via `CanvasGroup`, het bord via een
+  property block op `_Alpha`).
+- Per frame enkel de plaats van het paneel en de draaiing van de pijl, geen allocaties; de tekst enkel bij een nieuw doel.
+- De bestaande scenes (Prototype1 en Prototype1_LOD) kregen het bord met een eenmalige wissel van het GPS-object (zelfde
+  verwijzingen), zonder de scenes opnieuw te bouwen. `GpsMinimap` is verwijderd.
+
+*Tot 2026-12-15* was de GPS een minikaart (`GpsMinimap`): een donker paneel van 150 x 112 mm met het plan heading-up, de route
+als groene lijnstukken en een chevron op de rand naar het doel. Zie de git-geschiedenis voor de code.
 
 **Afwijkingen van het design (en waarom).**
 - 60 routeknopen in plaats van ongeveer 30: elke deur krijgt twee knopen, zodat de route vanuit elke kamer klopt. Dijkstra
@@ -2493,6 +2507,15 @@ editor alloceert Prototype1 stilstaand al een mediaan van 208.584 B per frame, e
 oorzaak is nog niet onderzocht: het kan de testomgeving zijn (gesimuleerd wandelen, editor) of de kaart en de GPS. Op de
 screenshot in de lobby ligt de GPS over de tekst van de knop *Start shift* (*point at ... trigger*).
 **Niet getest** op de Quest 3 of via Quest Link: de leesbaarheid van de GPS in de headset en of de stencil-mask er goed knipt.
+
+*Het bord (2026-12-15).* `RunWardNavigation` controleert nu het bord in plaats van de minikaart, en in de gang ook de pijl:
+na de start wijst hij langs de route; naar de route gedraaid wijst hij recht omhoog (0,0 graden); 60 graden naar rechts
+gedraaid wijst hij 60 graden naar links (-60,0), 60 graden naar links gedraaid 60 graden naar rechts (60,0), weggekeken
+naar achteren (-120,0). Screenshots `gps-sign-*` en een overzicht `docs/Screenshots/gps_sign/gps_sign_overview.png`.
+Gedraaid zonder AI-server: alle checks slagen behalve de bekende GC-check (stilstaand mediaan 347.672 B per frame, wandelend
+360.684 B, dus 13 KB meer; met de minikaart op 2026-12-10 was dat 252 KB meer). `GpsSign` zelf alloceert per frame niets
+(nagelezen), de oorzaak van de rest is nog niet onderzocht. **Niet getest** op de Quest 3 of via Quest Link: de grootte en
+leesbaarheid van het bord in de headset.
 
 ### 36.6 Werkende deuren op het pad van Prototype1 (change `working-doors`)
 

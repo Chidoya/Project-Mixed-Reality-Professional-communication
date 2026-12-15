@@ -6,7 +6,6 @@ using ProCommVR.Navigation;
 using ProCommVR.Pov;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace ProCommVR.Editor
 {
@@ -18,15 +17,14 @@ namespace ProCommVR.Editor
     /// the lifts, the doors), the world-to-plan mapping, the targets of the shift and a route graph (a node in front of and
     /// behind every door that opens, on the corridor centre lines, around the reception desk and at the passage from the
     /// hall to the corridor; straight edges between the nodes of one area that do not cross the desk or the lifts).</item>
-    /// <item><see cref="AddToScene"/> adds <see cref="WardNavigation"/> and the <see cref="GpsMinimap"/>, and hooks the
-    /// wall map (<see cref="WardMap"/>) to it.</item>
+    /// <item><see cref="AddToScene"/> adds <see cref="WardNavigation"/> and the GPS sign (<see cref="GpsSign"/>, built by
+    /// <see cref="GpsSignSetup"/>), and hooks the wall map (<see cref="WardMap"/>) to it.</item>
     /// </list>
     /// Run again after Liam changes the ward: the asset is rewritten from the layout.
     /// </summary>
     internal static class WardNavigationSetup
     {
         internal const string DataPath = "Assets/_Project/Settings/Navigation/WardNavigation.asset";
-        private const float PixelSize = 0.001f; // 1 unit = 1 mm, like the other HUDs
 
         private const float DoorInside = 0.8f;      // a node this far into a room behind its door
         private const float DoorOutside = 1.2f;     // and in front of the door: the centre line of a 2.4 m corridor
@@ -174,7 +172,7 @@ namespace ProCommVR.Editor
         }
 
         /// <summary>
-        /// Adds the navigation (targets, route) and the GPS minimap to the scene, and hooks the wall map to it.
+        /// Adds the navigation (targets, route) and the GPS sign to the scene, and hooks the wall map to it.
         /// </summary>
         internal static WardNavigation AddToScene(Transform parent, WardNavigationData data, WardMap wallMap, AiShift shift,
             PrototypeFlow flow, PovController pov, Camera camera, ScreenFade fade, EndingCard endingCard, AiNpc npc, TalkStatusHud status,
@@ -196,30 +194,7 @@ namespace ProCommVR.Editor
                 serializedMap.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            var root = new GameObject("GPS Minimap", typeof(RectTransform));
-            root.transform.SetParent(parent, false);
-            root.transform.localScale = Vector3.one * PixelSize;
-            var canvas = root.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.sortingOrder = 12; // above the talk status HUD (11) and the emotion HUD (10)
-            root.AddComponent<CanvasScaler>();
-            root.AddComponent<CanvasGroup>();
-            var minimap = root.AddComponent<GpsMinimap>();
-            var serializedMinimap = new SerializedObject(minimap);
-            serializedMinimap.FindProperty("_navigation").objectReferenceValue = navigation;
-            serializedMinimap.FindProperty("_camera").objectReferenceValue = camera.transform;
-            serializedMinimap.FindProperty("_pov").objectReferenceValue = pov;
-            serializedMinimap.FindProperty("_fade").objectReferenceValue = fade;
-            serializedMinimap.FindProperty("_endingCard").objectReferenceValue = endingCard;
-            serializedMinimap.FindProperty("_flow").objectReferenceValue = flow;
-            serializedMinimap.FindProperty("_npc").objectReferenceValue = npc;
-            serializedMinimap.FindProperty("_statusHud").objectReferenceValue = status;
-            serializedMinimap.FindProperty("_modeMenu").objectReferenceValue = modeMenu;
-            serializedMinimap.FindProperty("_imageMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(EmotionHudSetup.ImageMaterialPath);
-            serializedMinimap.FindProperty("_textMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(EmotionHudSetup.TextMaterialPath);
-            serializedMinimap.FindProperty("_circle").objectReferenceValue = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            serializedMinimap.FindProperty("_rounded").objectReferenceValue = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-            serializedMinimap.ApplyModifiedPropertiesWithoutUndo();
+            GpsSignSetup.AddToScene(parent, navigation, camera, pov, fade, endingCard, flow, npc, status, modeMenu);
             return navigation;
         }
 

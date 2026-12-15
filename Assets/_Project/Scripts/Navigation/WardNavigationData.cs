@@ -60,7 +60,7 @@ namespace ProCommVR.Navigation
     }
 
     /// <summary>
-    /// The ward as data for the live floor plan and the GPS minimap: the plan rectangles (rooms, corridors, doors), the
+    /// The ward as data for the live floor plan and the GPS sign: the plan rectangles (rooms, corridors, doors), the
     /// targets of the shift, the route graph and the world-to-plan mapping. Made by the editor setup
     /// (<c>WardNavigationSetup</c>) from Liam's <c>UWardLayout</c>, because runtime code cannot read that editor class.
     /// Nothing here is per frame; the runtime components keep their own buffers.

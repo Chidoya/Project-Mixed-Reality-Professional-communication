@@ -174,3 +174,7 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   de pagina's, een nieuwe stap om iets aan te geven (glas naar de collega), en de tekst op het overdrachtsblad past op het blad.
   Getest: Python-tests, live met Ollama, `RunShiftBriefing` geslaagd, `RunPrototype1` (gekende check van 10 beurten),
   EditMode 64/67. Niet op de Quest 3 getest.
+- 2026-12-15: Jalil (met Claude), op `jalil`: Liam's `gameplay/feedback` ingevoegd (fast-forward). De GPS-minikaart is
+  vervangen door een rond blauw verkeersbord met een witte pijl (Blender-model `Tools/Blender/gps_sign.py`, `GpsSign`): de
+  pijl wijst naar het volgende punt van de route. `RunWardNavigation` slaagt behalve de bekende GC-check; screenshots in
+  `docs/Screenshots/gps_sign/`. Niet op de Quest 3 getest.

@@ -6,7 +6,7 @@ namespace ProCommVR.Navigation
 {
     /// <summary>
     /// Where the player is on the ward plan and where the shift wants the player to go, for the live wall map
-    /// (<see cref="WardMap"/>) and the GPS minimap (<see cref="GpsMinimap"/>). One per scene.
+    /// (<see cref="WardMap"/>) and the GPS sign (<see cref="GpsSign"/>). One per scene.
     /// <list type="bullet">
     /// <item>Target: before the shift the reception desk; while the task runs the room of the task
     /// (<c>room_&lt;Room&gt;</c>, e.g. room_1A); after the conversation (to the doctor, debrief) the doctor; after the

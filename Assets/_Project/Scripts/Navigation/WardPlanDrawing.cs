@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace ProCommVR.Navigation
 {
-    /// <summary>How a ward plan is drawn (colours, scale, labels). The wall map and the GPS minimap each have their own.</summary>
+    /// <summary>How a ward plan is drawn (colours, scale, labels).</summary>
     public struct WardPlanStyle
     {
         /// <summary>Canvas units per plan metre.</summary>
@@ -16,7 +16,7 @@ namespace ProCommVR.Navigation
         public Color Corridor;
         public Color Fixture;
         public Color Door;
-        /// <summary>Labels (room numbers and names) on the plan; off for the minimap (it turns with the head).</summary>
+        /// <summary>Labels (room numbers and names) on the plan.</summary>
         public bool Labels;
         public float RoomLabelSize;
         public float OtherLabelSize;
@@ -31,8 +31,8 @@ namespace ProCommVR.Navigation
     /// <summary>
     /// Draws the ward plan of <see cref="WardNavigationData"/> as UI rectangles (no texture, so it stays crisp in VR) in a
     /// RectTransform whose origin is the middle of the plan: plan x to the right, plan y (down on the plan) downwards, north
-    /// on top. Used by the scene builder for the wall map (edit mode, saved in the scene) and by <see cref="GpsMinimap"/>
-    /// when it builds itself (once, in Awake).
+    /// on top. Used by the scene builder for the wall map (edit mode, saved in the scene); <see cref="Box"/> and
+    /// <see cref="Label"/> also by <see cref="GpsSign"/> for the target's name (once, in Awake).
     /// </summary>
     public static class WardPlanDrawing
     {

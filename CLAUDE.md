@@ -220,6 +220,7 @@ Het statuslogboek per datum staat in `docs/STATUS.md`. Lees het wanneer je de ge
 | 2026-12-12 | Rubric per niveau met voorwaarden als data; items met `scoring` houden de oude berekening | De echte rubric (roadmap 4) wordt dan enkel JSON; de andere vier scenario's scoren ongewijzigd |
 | 2026-12-12 | Nabespreking: hoogstens drie punten (kritiek, werkpunt, compliment) die de beurt en zijn zin noemen, met een betere zin, live in de stem van de dokter | De feedback was te algemeen; feed back en feed forward (Hattie en Timperley) op het echte moment |
 | 2026-12-12 | De animatie volgt uit de emotie, het taalmodel kiest ze niet meer | Het model koos in 94 van 102 beurten een animatie die gecorrigeerd moest worden |
+| 2026-12-15 | De GPS is een rond blauw verkeersbord (Blender-model) waarvan de witte pijl enkel de richting van de route aangeeft, geen minikaart meer | Gevraagd door Jalil, met een referentiebeeld van het bord |
 
 
 ## Open vragen
