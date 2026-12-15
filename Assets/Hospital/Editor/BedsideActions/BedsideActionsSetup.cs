@@ -101,8 +101,10 @@ namespace ProCommVR.Hospital.BedsideActions.Editor
             if (electric != null)
             {
                 var remote = ProCommVR.Editor.ElectricBedBuilder.MakeInteractive(bed.gameObject);
-                var remoteHint = PatientDayCluesSetup.Part("Hint (he said yes: raise the bed)", remote.transform, new Vector3(0f, -0.07f, -0.016f),
-                    new Vector3(0.085f, 0.17f, 0.004f), PatientDayCluesSetup.EmissiveOf("CupHint", new Color(0.5f, 0.85f, 1f), 1.5f)).gameObject;
+                // A glowing frame around the remote: the plate is larger than the body (0.06 x 0.14) and sits just in front of the
+                // footboard (the body's back is at z -0.0125), so its rim shows while the remote hangs there
+                var remoteHint = PatientDayCluesSetup.Part("Hint (he said yes: raise the bed)", remote.transform, new Vector3(0f, -0.07f, -0.0105f),
+                    new Vector3(0.12f, 0.21f, 0.004f), PatientDayCluesSetup.EmissiveOf("CupHint", new Color(0.5f, 0.85f, 1f), 1.5f)).gameObject;
                 Object.DestroyImmediate(remoteHint.GetComponent<Collider>());
                 remoteHint.SetActive(false);
                 raise = remote.gameObject.AddComponent<RaiseBedAction>();
