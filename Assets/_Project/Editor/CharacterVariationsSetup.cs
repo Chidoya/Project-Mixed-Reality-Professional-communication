@@ -333,6 +333,11 @@ namespace ProCommVR.Editor
             const CharacterPoses staff = CharacterPoses.Standing | CharacterPoses.Sitting;
             const CharacterPoses patient = CharacterPoses.Standing | CharacterPoses.Sitting | CharacterPoses.Lying;
             var greyingDark = Rgb(0.30f, 0.28f, 0.26f);
+            // lod-patient (2026-12-16): Mr. X is the LOD patient (PatientLodSetup) when it is there. His greying hair is
+            // painted in his skin texture: no Hair slot to colour.
+            var lodPatient = AssetDatabase.LoadAssetAtPath<GameObject>(PatientLodSetup.PrefabPath);
+            var mrX = lodPatient != null ? lodPatient : patientX;
+            SlotColor[] MrXHair() => lodPatient != null ? new SlotColor[0] : new[] { new SlotColor("Hair", greyingDark) };
 
             var variations = new List<CharacterVariation>
             {
@@ -370,17 +375,17 @@ namespace ProCommVR.Editor
                         new SlotColor("Bottom", Rgb(0.24f, 0.50f, 0.41f)) },
                     new string[0], staff, false),
 
-                // Mr. X (51) in room 1A: Liam's PatientX_Scenario1 (the old man with the bandaged leg) made younger with
-                // greying dark hair and a heavier build. Height stays within 5% so he fits the bed.
-                Variation("MrX_51", "Mr. X, 51, Scenario 1 (infected leg). Greying dark hair, a little heavier than Liam's base.",
-                    patientX, CharacterCategory.Patient, CharacterAgeGroup.Adult, CharacterGender.Male, 1f, 1.05f,
-                    new[] { new SlotColor("Hair", greyingDark) }, new string[0], patient, true),
+                // Mr. X (51) in room 1A: the LOD patient (or else Liam's PatientX_Scenario1, the old man with the bandaged
+                // leg, made younger with greying dark hair) with a heavier build. Height stays within 5% so he fits the bed.
+                Variation("MrX_51", "Mr. X, 51, Scenario 1 (infected leg). Greying dark hair, a little heavier than the base.",
+                    mrX, CharacterCategory.Patient, CharacterAgeGroup.Adult, CharacterGender.Male, 1f, 1.05f,
+                    MrXHair(), new string[0], patient, true),
                 Variation("MrX_51_Heavier", "Mr. X, 51, a heavier build.",
-                    patientX, CharacterCategory.Patient, CharacterAgeGroup.Adult, CharacterGender.Male, 1f, 1.12f,
-                    new[] { new SlotColor("Hair", greyingDark) }, new string[0], patient, true),
+                    mrX, CharacterCategory.Patient, CharacterAgeGroup.Adult, CharacterGender.Male, 1f, 1.12f,
+                    MrXHair(), new string[0], patient, true),
                 Variation("MrX_51_Taller", "Mr. X, 51, taller.",
-                    patientX, CharacterCategory.Patient, CharacterAgeGroup.Adult, CharacterGender.Male, 1.05f, 1f,
-                    new[] { new SlotColor("Hair", greyingDark) }, new string[0], patient, true),
+                    mrX, CharacterCategory.Patient, CharacterAgeGroup.Adult, CharacterGender.Male, 1.05f, 1f,
+                    MrXHair(), new string[0], patient, true),
 
                 // Two patients that may not be Mr. X (other age and gender): the catalog filters them out of room 1A.
                 Variation("Patient_OlderWoman", "An older woman (about 75), grey-white hair, lilac top. Not Mr. X.",

@@ -10,13 +10,16 @@ using Object = UnityEngine.Object;
 namespace ProCommVR.Editor.Testing
 {
     /// <summary>
-    /// The working doors of Prototype1 (change working-doors), without the AI server. For every door of the door list
-    /// (WardDoors.asset; at least room 1A and both doors of the briefing room): closed at the start with the blocker on,
-    /// a button on both faces of the wall; the swing area is clear; a simulated controller points the laser at the corridor
-    /// button and pulls the trigger; the door opens fully within 1.5 s, the open sound plays in 3D, the blocker is off; the
-    /// player's CharacterController walks through the doorway; standing in the doorway past the close delay, the door
-    /// stays open; out of the doorway it closes by itself with the close sound, the blocker is on and the player cannot
-    /// walk through; a second press closes an open door early. Screenshot door-open (room 1A, from the corridor).
+    /// The working doors of Prototype1 (change working-doors, door-click), without the AI server. For every door of the
+    /// door list (WardDoors.asset; at least room 1A and both doors of the briefing room): closed at the start with the
+    /// blocker on, no button on the wall, a hint sign on both faces of the leaf ("Pull the trigger to open" and the
+    /// controller picture) at eye height; the swing area is clear; a simulated controller points the laser at the door
+    /// (the corridor sign) and the sign lights up, then pulls the trigger; the door opens fully within 1.5 s, the open sound
+    /// plays in 3D, the blocker is off, the signs swung with the leaf; the player's CharacterController walks through the
+    /// doorway; standing in the doorway past the close delay, the door stays open; out of the doorway it closes by itself
+    /// with the close sound, the blocker is on and the player cannot walk through; the laser on the open leaf and a second
+    /// press close it early. Screenshots door-hint-&lt;door&gt; (every door, closed, from 1.2 m in the corridor) and door-open
+    /// (room 1A).
     /// Batchmode, without -quit (add -smokeTestScreenshots &lt;folder&gt; for the screenshot):
     ///   -executeMethod ProCommVR.Editor.Testing.PlayModeSmokeTest.RunWardDoors
     /// </summary>
@@ -85,15 +88,30 @@ namespace ProCommVR.Editor.Testing
             var name = door.name;
             var holder = door.transform;
             var forward = Flat(holder.forward).normalized;   // into the room
-            var buttons = Object.FindObjectsByType<DoorButton>(FindObjectsSortMode.None).Where(b => b.Door == door).ToList();
-            var outside = buttons.FirstOrDefault(b => Vector3.Dot(b.transform.position - holder.position, forward) < 0f);
-            var inside = buttons.FirstOrDefault(b => Vector3.Dot(b.transform.position - holder.position, forward) > 0f);
-            var entry = AssetDatabase.LoadAssetAtPath<WardDoorList>(WardDoorSetup.ListPath).Doors
-                .FirstOrDefault(d => d.Path.EndsWith("/" + name));
-            Check(outside != null && (inside != null || (entry != null && !entry.ButtonsBothSides)),
-                $"{name}: a button on the corridor side{(inside != null ? " and one in the room" : "")} ({buttons.Count} buttons)");
+            var clickable = door.GetComponent<ClickableDoor>();
+            var oldButtons = holder.GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Door Button"));
+            Check(clickable != null && oldButtons == 0, $"{name}: opens with the ray on the door itself, no button on the wall " +
+                                                        $"({(clickable != null ? "ClickableDoor" : "no ClickableDoor")}, {oldButtons} wall buttons)");
+            if (clickable == null)
+                yield break;
+            var plates = clickable.SignPlates.Where(p => p != null).ToList();
+            var outside = plates.FirstOrDefault(p => Vector3.Dot(p.transform.position - holder.position, forward) < 0f);
+            var inside = plates.FirstOrDefault(p => Vector3.Dot(p.transform.position - holder.position, forward) > 0f);
+            Check(outside != null && inside != null && plates.All(p => p.transform.IsChildOf(door.Leaf)),
+                $"{name}: a hint sign on both faces of the leaf, hanging on the leaf ({plates.Count} signs)");
             if (outside == null)
                 yield break;
+            foreach (var plate in plates)
+            {
+                var sign = plate.transform.parent;
+                var text = sign.GetComponentInChildren<TMPro.TMP_Text>(true);
+                var picture = sign.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r != plate);
+                var height = plate.transform.position.y - holder.position.y;
+                var reads = text != null && text.text.Replace("\n", " ") == WardDoorSetup.HintText.Replace("\n", " ");
+                var shows = picture != null && picture.sharedMaterial != null && picture.sharedMaterial.GetTexture("_BaseMap") != null;
+                Check(reads && shows && height > 1.2f && height < 1.7f,
+                    $"{name}: the {sign.name} reads \"{text?.text.Replace("\n", " ")}\", shows {(shows ? picture.sharedMaterial.GetTexture("_BaseMap").name : "no picture")}, at {height:0.00} m");
+            }
             SetPrivateField(door, "_autoCloseSeconds", TestAutoClose);
 
             // 1. Closed at the start, the blocker on; the swing area is clear (Liam's DoorSwingIsClear, while closed).
@@ -105,18 +123,31 @@ namespace ProCommVR.Editor.Testing
                 .Select(c => c.name).Distinct().ToList();
             Check(blocking.Count == 0, $"{name}: the open leaf swings free ({(blocking.Count == 0 ? "nothing in the swing area" : string.Join(", ", blocking))})");
 
-            // 2. The laser on the corridor button, trigger: the door opens within 1.5 s with the open sound in 3D.
-            var buttonPoint = outside.transform.position;
-            var stand = Flat(buttonPoint - forward * 1.2f);
-            Teleport(origin, stand, buttonPoint - Vector3.up * 1.2f);
+            // 2. The laser on the door (at the corridor sign): the sign lights up; the trigger opens the door within 1.5 s
+            // with the open sound in 3D.
+            var signPoint = outside.transform.position;
+            var closedSignPoint = signPoint;
+            var stand = Flat(signPoint - forward * 1.2f);
+            Teleport(origin, stand, signPoint - Vector3.up * 1.2f);
+            _aimTarget = signPoint + Vector3.up * 2.5f;   // the laser on the ceiling: the sign as it looks without it
             yield return 0.3f;
-            var pressesBefore = outside.Presses;
+            Check(!clickable.IsHovered, $"{name}: with the laser elsewhere the door is not hovered");
+            Screenshot($"door-hint-{name}");
+            _aimTarget = signPoint;
+            yield return 0.4f;
+            var block = new MaterialPropertyBlock();
+            outside.GetPropertyBlock(block);
+            var lit = block.GetColor("_BaseColor");
+            Check(clickable.IsHovered && lit.b < 0.8f, $"{name}: with the laser on the door the sign lights up (hovered {clickable.IsHovered}, plate {lit})");
+            if (screenshot)
+                Screenshot($"door-hint-hover-{name}");
+            var pressesBefore = clickable.Presses;
             var pressedAt = -1f;
-            foreach (var step in Click(buttonPoint, () => door.State != SwingDoor.DoorState.Closed))
+            foreach (var step in Click(signPoint, () => door.State != SwingDoor.DoorState.Closed))
                 yield return step;
             if (door.State != SwingDoor.DoorState.Closed)
                 pressedAt = Time.time - 0.05f;
-            Check(outside.Presses == pressesBefore + 1, $"{name}: the laser and the trigger press the corridor button ({outside.Presses - pressesBefore} press)");
+            Check(clickable.Presses == pressesBefore + 1, $"{name}: the laser on the door and the trigger open it ({clickable.Presses - pressesBefore} press)");
             var audio = door.Audio;
             Check(audio != null && audio.isPlaying && audio.clip == door.OpenClip && audio.clip != null && audio.spatialBlend >= 0.99f,
                 $"{name}: the open sound plays in 3D ({(audio != null && audio.clip != null ? audio.clip.name : "none")}, spatial blend {(audio != null ? audio.spatialBlend : 0f):0.0})");
@@ -127,6 +158,8 @@ namespace ProCommVR.Editor.Testing
             Check(door.IsFullyOpen && openIn <= DoorOpenLimit + 0.1f,
                 $"{name}: fully open {openIn:0.00} s after the press (at most {DoorOpenLimit} s, swing {door.OpenSeconds} s), {door.Angle:0} degrees");
             Check(!door.IsBlocking, $"{name}: open, the blocker is off");
+            var swung = Vector3.Distance(outside.transform.position, closedSignPoint);
+            Check(swung > 0.3f, $"{name}: the signs swung with the leaf ({swung:0.00} m)");
             if (screenshot)
             {
                 Teleport(origin, Flat(holder.position - forward * 2.2f), holder.position + forward * 1.5f);
@@ -147,7 +180,7 @@ namespace ProCommVR.Editor.Testing
             Check(door.DoorwayOccupied() && door.IsFullyOpen, $"{name}: with the player in the doorway the door stays open after the delay");
 
             // 5. Out of the doorway: it closes by itself with the close sound; the blocker is on.
-            Teleport(origin, stand, buttonPoint - Vector3.up * 1.2f);
+            Teleport(origin, stand, signPoint - Vector3.up * 1.2f);
             yield return 0.2f;
             waitUntil = Time.time + TestAutoClose + 2f;
             while (door.State != SwingDoor.DoorState.Closing && !door.IsFullyClosed && Time.time < waitUntil)
@@ -167,20 +200,23 @@ namespace ProCommVR.Editor.Testing
             var past = Vector3.Dot(origin.transform.position - holder.position, forward);
             Check(past < 0f, $"{name}: the closed door blocks the player ({past:0.00} m from the wall line)");
 
-            // 7. A second press closes early (the delay set long for this part).
+            // 7. The laser on the open leaf and a second press close it early (the delay set long for this part).
             SetPrivateField(door, "_autoCloseSeconds", 30f);
-            Teleport(origin, stand, buttonPoint - Vector3.up * 1.2f);
+            Teleport(origin, stand, signPoint - Vector3.up * 1.2f);
             yield return 0.3f;
-            foreach (var step in Click(buttonPoint, () => door.State != SwingDoor.DoorState.Closed))
+            foreach (var step in Click(signPoint, () => door.State != SwingDoor.DoorState.Closed))
                 yield return step;
             waitUntil = Time.time + 3f;
             while (!door.IsFullyOpen && Time.time < waitUntil)
                 yield return null;
             var left = door.TimeUntilClose;
-            foreach (var step in Click(buttonPoint, () => door.State == SwingDoor.DoorState.Closing || door.IsFullyClosed))
+            var openLeafPoint = outside.transform.position;  // the corridor sign, now on the open leaf in the room
+            Teleport(origin, stand, openLeafPoint - Vector3.up * 1.2f);
+            yield return 0.3f;
+            foreach (var step in Click(openLeafPoint, () => door.State == SwingDoor.DoorState.Closing || door.IsFullyClosed))
                 yield return step;
             Check(left > 20f && (door.State == SwingDoor.DoorState.Closing || door.IsFullyClosed),
-                $"{name}: a second press closes it early ({left:0} s of the delay were left)");
+                $"{name}: the laser on the open leaf and a second press close it early ({left:0} s of the delay were left)");
             waitUntil = Time.time + door.OpenSeconds + 1.5f;
             while (!door.IsFullyClosed && Time.time < waitUntil)
                 yield return null;

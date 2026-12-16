@@ -9,19 +9,19 @@ using Object = UnityEngine.Object;
 namespace ProCommVR.Editor
 {
     /// <summary>
-    /// nurse-lod-variants: a copy of Prototype1 (Assets/_Project/Scenes/Prototype1_LOD.unity) in which the nursing staff
-    /// of the lobby wear the surgical nurse with three levels of detail (<see cref="NurseLodVariantsSetup"/>): women and
-    /// men of three ages with other skin and hair colours. lod-doctors: the two doctors of the lobby and the head doctor
-    /// of the debrief wear the LOD doctors (<see cref="DoctorLodSetup"/>); the head doctor keeps her name, voice,
-    /// pointing and head turn. Prototype1.unity itself is opened, changed in memory and saved under the new name only: it
-    /// does not change. Everything else (the AI patient, the debrief) is the same as in Prototype1. Not added to the Build
-    /// Settings. Safe to run again (the copy is made anew from the saved Prototype1). Batchmode:
-    ///   -executeMethod ProCommVR.Editor.Prototype1LodSceneBuilder.BuildScene -quit
+    /// nurse-lod-variants: the nursing staff of the lobby wear the surgical nurse with three levels of detail
+    /// (<see cref="NurseLodVariantsSetup"/>): women and men of three ages with other skin and hair colours. lod-doctors:
+    /// the two doctors of the lobby and the head doctor of the debrief wear the LOD doctors (<see cref="DoctorLodSetup"/>);
+    /// the head doctor keeps her name, voice, pointing and head turn.
+    /// Until 2026-12-16 this made a copy (Prototype1_LOD.unity) and left Prototype1 as it was. Since then (Jalil's choice)
+    /// <see cref="Prototype1SceneBuilder.BuildScene"/> calls <see cref="ApplyToOpenScene"/> itself, so Prototype1 has the
+    /// LOD people and the copy is gone.
     /// </summary>
     public static class Prototype1LodSceneBuilder
     {
-        internal const string ScenePath = "Assets/_Project/Scenes/Prototype1_LOD.unity";
-        private const string LogPrefix = "[ProCommVR] Prototype1 LOD: ";
+        /// <summary>The scene the LOD people are in (for the previews).</summary>
+        internal const string ScenePath = Prototype1SceneBuilder.ScenePath;
+        private const string LogPrefix = "[ProCommVR] Prototype1 LOD people: ";
         private const string HeadDoctorName = "HeadDoctor";
 
         /// <summary>
@@ -49,13 +49,12 @@ namespace ProCommVR.Editor
             (HeadDoctorName, DoctorLodSetup.VariationPrefix + "F"),               // the debrief in the briefing room
         };
 
-        [MenuItem("ProCommVR/Setup/13. Build Prototype 1 LOD (copy with the LOD nurses and doctors)")]
-        public static void BuildScene()
+        /// <summary>
+        /// Swaps the lobby staff and the doctors of the open scene (Prototype1 while it is being built, after
+        /// <see cref="Prototype1CharacterSetup"/>) for the LOD people. Does not save.
+        /// </summary>
+        internal static void ApplyToOpenScene()
         {
-            if (!System.IO.File.Exists(Prototype1SceneBuilder.ScenePath))
-                throw new InvalidOperationException($"{LogPrefix}{Prototype1SceneBuilder.ScenePath} not found: build Prototype1 first.");
-            // The scene first: opening it unloads assets loaded before, the variations too.
-            var scene = EditorSceneManager.OpenScene(Prototype1SceneBuilder.ScenePath, OpenSceneMode.Single);
             var catalog = CharacterVariationsSetup.LoadCatalog();
             if (catalog == null)
                 throw new InvalidOperationException(LogPrefix + "no catalog. Run 'ProCommVR > Setup > Character Variations' first.");
@@ -79,11 +78,7 @@ namespace ProCommVR.Editor
                     FitHeadDoctor(fresh);
             }
 
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            AssetDatabase.SaveAssets();
-            Debug.Log($"{LogPrefix}{nurses} of {LobbyStaff.Length} lobby staff wear a LOD nurse, {doctors} of {Doctors.Length} doctors a LOD doctor; " +
-                      $"saved as {ScenePath} (Prototype1.unity unchanged).");
+            Debug.Log($"{LogPrefix}{nurses} of {LobbyStaff.Length} lobby staff wear a LOD nurse, {doctors} of {Doctors.Length} doctors a LOD doctor.");
         }
 
         /// <summary>Swaps the character with this name for the variation (feet on the floor, components and references

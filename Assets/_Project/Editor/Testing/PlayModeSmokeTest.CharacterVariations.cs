@@ -96,11 +96,12 @@ namespace ProCommVR.Editor.Testing
                 else
                     Add(false, "Prototype1: Room_1A with Anchor_Laying found");
 
-                // The lobby staff.
+                // The lobby staff: since 2026-12-16 the LOD nurses (Prototype1LodSceneBuilder) over the variations of
+                // Prototype1CharacterSetup.
                 var doctor = GameObject.Find("Lobby_Doctor_Male");
                 var floor = doctor != null ? FeetOf(doctor, null) : 0f;
                 var lobby = new List<(GameObject Go, CharacterVariation Variation)>();
-                foreach (var (oldName, id) in Prototype1CharacterSetup.LobbyStaff)
+                foreach (var (oldName, id) in Prototype1LodSceneBuilder.LobbyStaff)
                 {
                     var variation = catalog != null ? catalog.Find(id) : null;
                     var go = Object.FindObjectsByType<AppliedCharacterVariation>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -114,10 +115,9 @@ namespace ProCommVR.Editor.Testing
                     Add(Mathf.Abs(feet - floor) < 0.03f, $"Prototype1 lobby: {go.name} stands on the floor (feet {(feet - floor) * 1000f:0} mm from Liam's doctor's)");
                     lobby.Add((go, variation));
                 }
-                var nurse = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterVariationsSetup.NursePrefabPath);
-                var nurses = lobby.Where(s => s.Variation.BasePrefab == nurse).ToList();
+                var nurses = lobby.Where(s => s.Variation.Id.StartsWith(NurseLodVariantsSetup.VariationPrefix, System.StringComparison.Ordinal)).ToList();
                 Add(nurses.Count >= 3 && nurses.Select(s => s.Variation.Id).Distinct().Count() == nurses.Count,
-                    $"Prototype1 lobby: {nurses.Count} female staff are new nurse variations, all different ({string.Join(", ", nurses.Select(s => s.Variation.Id))})");
+                    $"Prototype1 lobby: {nurses.Count} staff are LOD nurses, all different ({string.Join(", ", nurses.Select(s => s.Variation.Id))})");
                 Add(lobby.Select(s => s.Variation.Id).Distinct().Count() == lobby.Count, "Prototype1 lobby: no two staff members wear the same variation");
                 foreach (var gone in new[] { "Lobby_Surgeon_Female", "Lobby_Nurse_Female_Scrubs", "Lobby_Nurse_Female_White" })
                     Add(GameObject.Find(gone) == null, $"Prototype1 lobby: Liam's {gone} was replaced");

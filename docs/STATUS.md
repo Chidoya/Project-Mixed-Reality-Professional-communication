@@ -189,3 +189,9 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   `docs/Screenshots/gps_sign/`. Niet op de Quest 3 getest.
 - 2026-12-16: Jalil (met Claude), op `jalil`: Liam's nieuwste `gameplay/feedback` (14 commits, o.a. de elektrische
   bedden) ingevoegd met een merge-commit; `Prototype1.unity` van Liam overgenomen en daarna opnieuw gebouwd.
+- 2026-12-16: Jalil (met Claude), op `jalil`: de LOD-verpleegkundigen en LOD-dokters staan nu in Prototype1 zelf
+  (`Prototype1_LOD` verwijderd). Nieuwe LOD-patiënt Mr. X (51) uit de oudere LOD-verpleegkundige
+  (`Tools/Blender/patient_lod.py`, `PatientLodSetup`, `PatientX_LOD.prefab`): kort grijsbruin haar, stoppels, pyjama,
+  opgerolde broekspijp met een verbonden knie, Liam's 14 gezichtsvormen; Prototype1 gebruikt hem voor Patient_1A. Deuren
+  gaan open door met de laser op de deur te klikken, met een bordje (plaatje van de trigger + "Pull the trigger to open")
+  op beide kanten; de knoppen op de muur zijn weg. Tests: zie ARCHITECTURE 46. Niet op de Quest 3 getest.

@@ -1,0 +1,182 @@
+{
+  "source": "NurseLOD_Male_Older.fbx (nurse_lod_variants.py)",
+  "case": "Mr. X, 51 (Case_1A)",
+  "triangles_before": {
+    "LOD0": 17668,
+    "LOD1": 7239,
+    "LOD2": 2708
+  },
+  "removed": {
+    "NurseLOD_Male_Older_LOD0": {
+      "Hat": 1306,
+      "Mask": 926,
+      "Hair": 1171,
+      "HandSkin": 2132
+    },
+    "NurseLOD_Male_Older_LOD1": {
+      "Hat": 588,
+      "Mask": 440,
+      "Hair": 0,
+      "HandSkin": 1281
+    },
+    "NurseLOD_Male_Older_LOD2": {
+      "Hat": 245,
+      "Mask": 196,
+      "Hair": 0,
+      "HandSkin": 533
+    }
+  },
+  "glove_cuffs": {
+    "NurseLOD_Male_Older_LOD0": 49,
+    "NurseLOD_Male_Older_LOD1": 22,
+    "NurseLOD_Male_Older_LOD2": 6
+  },
+  "bandage": {
+    "NurseLOD_Male_Older_LOD0": {
+      "trouser_faces": 296,
+      "trouser_radius": 0.0992
+    },
+    "NurseLOD_Male_Older_LOD1": {
+      "trouser_faces": 153,
+      "trouser_radius": 0.1012
+    },
+    "NurseLOD_Male_Older_LOD2": {
+      "trouser_faces": 61,
+      "trouser_radius": 0.1043
+    },
+    "sock_top": 0.1077,
+    "sock_radius": 0.0539,
+    "triangles": 384
+  },
+  "landmarks": {
+    "cx": 0.002,
+    "top_z": 1.717,
+    "eye_z": 1.6079,
+    "brow_z": 1.6379,
+    "front_y": -0.1275,
+    "back_y": 0.0798,
+    "axis_y": -0.0014,
+    "nose_z": 1.5712,
+    "mouth_z": 1.5419,
+    "mouth_y": -0.1136,
+    "mouth_half": 0.0203,
+    "chin_z": 1.4985,
+    "lips": 60,
+    "ear_x": 0.0795,
+    "ear_y": -0.0008,
+    "ear_z0": 1.5804,
+    "ear_z1": 1.6243
+  },
+  "skin": {
+    "hair_texels": 181777,
+    "stubble_texels": 129673
+  },
+  "materials": [
+    "PatientLOD_Clothes",
+    "PatientLOD_Lashes",
+    "PatientLOD_Skin"
+  ],
+  "face": {
+    "eye_distance_mm": 293.9,
+    "eye_radius_mm": 594.0,
+    "mouth_z": 1.5419,
+    "mouth_half_width_mm": 20.3,
+    "lip_vertices": 60,
+    "nose": [
+      -0.0001,
+      -0.1275,
+      1.5712
+    ],
+    "shapes": {
+      "Blink": {
+        "max_mm": 150.5,
+        "vertices": 2150
+      },
+      "EyesWide": {
+        "max_mm": 225.1,
+        "vertices": 2148
+      },
+      "EyesNarrow": {
+        "max_mm": 81.4,
+        "vertices": 2150
+      },
+      "LookDown": {
+        "max_mm": 79.7,
+        "vertices": 2077
+      },
+      "BrowsAngry": {
+        "max_mm": 7.0,
+        "vertices": 777
+      },
+      "BrowsSad": {
+        "max_mm": 5.9,
+        "vertices": 773
+      },
+      "BrowsRaise": {
+        "max_mm": 11.1,
+        "vertices": 779
+      },
+      "Smile": {
+        "max_mm": 114.0,
+        "vertices": 724
+      },
+      "Frown": {
+        "max_mm": 7.1,
+        "vertices": 322
+      },
+      "MouthOpen": {
+        "max_mm": 9.1,
+        "vertices": 233
+      },
+      "MouthTight": {
+        "max_mm": 4.1,
+        "vertices": 234
+      },
+      "Tears": {
+        "max_mm": 1.5,
+        "vertices": 626
+      },
+      "EyesSqueeze": {
+        "max_mm": 162.8,
+        "vertices": 2150
+      },
+      "Grimace": {
+        "max_mm": 7.6,
+        "vertices": 377
+      }
+    }
+  },
+  "triangles": {
+    "LOD0": 11837,
+    "LOD1": 4777,
+    "LOD2": 1673
+  },
+  "height": 1.722,
+  "bones": [
+    "mixamorig:Hips",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2",
+    "mixamorig:Neck",
+    "mixamorig:Head",
+    "mixamorig:HeadTop_End",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftHand",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightHand",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftFoot",
+    "mixamorig:LeftToeBase",
+    "mixamorig:LeftToe_End",
+    "mixamorig:RightUpLeg",
+    "mixamorig:RightLeg",
+    "mixamorig:RightFoot",
+    "mixamorig:RightToeBase",
+    "mixamorig:RightToe_End"
+  ]
+}

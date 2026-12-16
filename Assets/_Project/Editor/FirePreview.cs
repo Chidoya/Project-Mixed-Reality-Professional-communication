@@ -25,8 +25,6 @@ namespace ProCommVR.Editor
 
         public static void RenderAfter() => Render(Prototype1SceneBuilder.ScenePath, "after");
 
-        public static void RenderLodCopy() => Render(Prototype1LodSceneBuilder.ScenePath, "lod");
-
         private static void Render(string scenePath, string prefix)
         {
             EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);

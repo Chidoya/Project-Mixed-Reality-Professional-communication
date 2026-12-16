@@ -14,20 +14,18 @@ namespace ProCommVR.Navigation
         [Range(30f, 120f)] public float OpenAngle = 90f;
         [Tooltip("Seconds the door stays open before it closes by itself (0: until the next press).")]
         [Min(0f)] public float AutoCloseSeconds = 6f;
-        [Tooltip("A button on both faces of the wall (off: only on the corridor side, outside the room).")]
-        public bool ButtonsBothSides = true;
         [Tooltip("The door is open when the scene starts.")]
         public bool StartsOpen;
-        [Tooltip("Height of the middle of the button above the floor (m).")]
-        [Range(0.8f, 1.4f)] public float ButtonHeight = 1.1f;
+        [Tooltip("Height of the middle of the hint sign on the door (\"Pull the trigger to open\") above the floor (m).")]
+        [Range(1.1f, 1.7f)] public float SignHeight = 1.45f;
         [Tooltip("Why this door is in the list (for the team, not shown in the game).")]
         public string Note;
     }
 
     /// <summary>
     /// Which doors of the ward work and how (change working-doors). Read by the editor setup WardDoorSetup, which the
-    /// scene builder calls: adding the path of another door here and rebuilding the scene gives that door its buttons,
-    /// collider and sounds without new code.
+    /// scene builder calls: adding the path of another door here and rebuilding the scene makes that door open with the
+    /// ray and the trigger, with its hint signs, colliders and sounds, without new code.
     /// </summary>
     [CreateAssetMenu(menuName = "ProCommVR/Navigation/Ward Door List", fileName = "WardDoors")]
     public class WardDoorList : ScriptableObject

@@ -297,3 +297,59 @@ Blue #1F429F.
 
 Unity side: `GpsSignSetup` (called by `WardNavigationSetup.AddToScene`) imports only the meshes and gives them the
 overlay materials. See `ARCHITECTURE.md` section 36.5.
+
+## door_trigger_hint.py
+
+Makes the picture on the door hint signs (2026-12-16): a generic VR controller from the side with its trigger in orange
+and a curved arrow that pulls the trigger. Built from code (no download, no brand), rendered flat (Workbench, flat
+colours, an outline) on a transparent background.
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/door_trigger_hint.py -- `
+  Assets/_Project/Art/Generated/Navigation/DoorHint_Trigger.png `
+  docs/Screenshots/door_click/blender_door_hint.png
+```
+
+| Argument | What |
+| --- | --- |
+| 1 | The PNG to write (512 x 512, alpha). |
+| 2 (optional) | A check image on a grey background. |
+
+Checks (exit code 1 and `FAILED` when one fails): the drawing covers enough of the picture, the orange trigger is
+visible, and there is a margin all around. Last run: covers 32 %, orange 4.6 %, margin 27 px. Unity side:
+`WardDoorSetup` puts the picture next to the text "Pull the trigger to open" on both faces of every working door. See
+`ARCHITECTURE.md` section 36.6 (update 2026-12-16).
+
+## patient_lod.py
+
+Makes Patient X of Scenario 1 (Mr. X, 51, the infected knee replacement of `Case_1A`) with three levels of detail, from
+the older man of the LOD nurse (the output of `nurse_lod_variants.py`; the nurse download is not needed).
+
+```powershell
+& "<blender>\blender.exe" --background --factory-startup --python Tools/Blender/patient_lod.py -- `
+  Assets/_Project/Art/Generated/Characters/NurseLOD `
+  Assets/_Project/Art/Generated/Characters/PatientLOD `
+  docs/Screenshots/patient_lod
+```
+
+| Argument | What |
+| --- | --- |
+| 1 | The LOD nurse folder (`NurseLOD_Male_Older.fbx` and its textures; only read). |
+| 2 | The output folder. |
+| 3 (optional) | A folder for check images: the whole body, the face (front, three quarters, back), a hand, the bandaged knee and the three LODs side by side. |
+
+What it changes: off with the cap, the mask, the hair cards (the lashes stay) and the skin of the hands (the gloves become
+the hands, in the colour of his forearms, their cuffs under the forearm's skin); short brown-grey hair and a day's
+stubble painted in the skin texture from the 3D position of every texel; the scrubs recoloured to pale blue pyjamas, the
+shoes to grey socks; the right trouser leg rolled up above the knee with a skinned, bandaged leg under it (the bandage
+texture on the free mask tile, a stain of wound fluid and blood on the knee); Liam's 14 face shapes on LOD0.
+
+Output: `PatientLOD.fbx` (rig `PatientLOD_Rig`, meshes `PatientLOD_LOD0/1/2` and `Bandage (infected knee)`, materials
+`PatientLOD_Clothes`, `PatientLOD_Skin`, `PatientLOD_Lashes`), the textures (`PatientLOD_Clothes_Albedo.jpg`, `_Normal`,
+`_SpecGloss`, `PatientLOD_Skin.jpg`, `_Normal`, `_SpecGloss`, `PatientLOD_Lashes.png`) and `PatientLOD.json` (what was
+removed, the landmarks of the head, the bandage, triangles per LOD). Triangles: LOD0 12,221, LOD1 5,161, LOD2 2,057
+(bandage included). Exit code 1 and `FAILED` lines when a check fails (too little hair or stubble, lips not found, face
+shapes missing, LODs not in order).
+
+Unity side: `PatientLodSetup` (menu *ProCommVR > Setup > Patient LOD*) makes `PatientX_LOD.prefab`; Prototype1 uses it
+for Patient_1A. See `ARCHITECTURE.md` section 46.

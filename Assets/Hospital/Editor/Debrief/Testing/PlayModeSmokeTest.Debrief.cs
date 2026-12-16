@@ -331,7 +331,7 @@ namespace ProCommVR.Editor.Testing
                 Check(director.FeedbackPoints == 3 && notes.Count == 3, $"the doctor goes through 3 points with a note each ({notes.Count})");
                 Check(notes.Count == 3 && notes[0].text.Contains("Never promise") && notes[0].text.Contains("\""),
                     $"note 1: the critical error with a better phrase in quotes ({(notes.Count > 0 ? notes[0].text : "")})");
-                Check(notes.Count == 3 && notes[1].text.Contains("small step") && notes[2].text.Contains("named his sadness"),
+                Check(notes.Count == 3 && notes[1].text.Contains("small step") && notes[2].text.Contains("named his feeling"),
                     $"note 2 the lowest item, note 3 the praise ({(notes.Count > 2 ? notes[1].text + " | " + notes[2].text : "")})");
                 var boardFront = director.BoardVisuals.Notes.Count > 0 ? director.BoardVisuals.Notes[0].transform.position : Vector3.zero;
                 var boardDistance = Vector3.Distance(camera.position, boardFront);
@@ -573,8 +573,11 @@ namespace ProCommVR.Editor.Testing
             Check(head.y > hips.y && head.y - hips.y < 0.25f, $"he lies straight, head a little up (head {head.y - hips.y:+0.00;-0.00} m vs hips)");
             Check(lowest > mattressTop - 0.03f, $"no part of him is inside the mattress (lowest {lowest - mattressTop:+0.000;-0.000} m)");
             var bandage = npc.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Bandage (infected knee)");
-            Check(bandage != null && bandage.GetComponentInChildren<MeshFilter>()?.sharedMesh?.name == "BandageTube_Fitted"
-                  && bandage.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Blood stain"),
+            // lod-patient: the LOD patient has his bandaged leg (with the stain) in his model, skinned; Liam's patient a fitted tube.
+            var skinnedBandage = bandage != null ? bandage.GetComponent<SkinnedMeshRenderer>() : null;
+            Check(bandage != null && ((bandage.GetComponentInChildren<MeshFilter>()?.sharedMesh?.name == "BandageTube_Fitted"
+                  && bandage.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Blood stain"))
+                  || (skinnedBandage != null && skinnedBandage.sharedMesh != null && skinnedBandage.enabled)),
                 "the bandage is fitted around his knee and has a blood stain");
             // patient-view-follows-day: no birthday card, photo, balloon or party clock in room 1A (they hinted at one worry)
             Check(Object.FindAnyObjectByType<ProCommVR.Hospital.PatientPov.StoryProps>() == null

@@ -29,8 +29,9 @@ namespace ProCommVR.Editor
     /// emotions, the trust (reputation) and the AI bridge; Y switches to his eyes (patient view, emotion HUD with the
     /// trust meter, the room reacts to his emotion: plants, sun, fire, darkness, rain inside and puddles).</item>
     /// <item>After the conversation: to the doctor in the briefing room, who opens Liam's debrief panel (PrototypeFlow).</item>
-    /// <item>The doors on the path (room 1A, both doors of the briefing room) open with a button next to them
-    /// (WardDoorSetup, list in Settings/Navigation/WardDoors.asset).</item>
+    /// <item>The doors on the path (room 1A, both doors of the briefing room) open with the ray on the door and the
+    /// trigger, a hint sign on the door says so (WardDoorSetup, list in Settings/Navigation/WardDoors.asset).</item>
+    /// <item>The lobby staff and the doctors wear the LOD nurses and doctors (Prototype1LodSceneBuilder.ApplyToOpenScene).</item>
     /// </list>
     /// Only works in the Editor or over Quest Link: the AI server runs on the laptop (Tools/AiServer). Batchmode:
     ///   -executeMethod ProCommVR.Editor.Prototype1SceneBuilder.BuildScene
@@ -105,7 +106,7 @@ namespace ProCommVR.Editor
             foreach (var camera in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 Object.DestroyImmediate(camera.gameObject);
             AddTeleportAreas(hospital);
-            // The door of 1A stays closed: it works with a button since working-doors (WardDoorSetup, below).
+            // The door of 1A stays closed: it opens with the ray and the trigger (WardDoorSetup, below).
 
             var room = RequireChild(hospital, $"Floor1/Room_{RoomLabel}");
             var patient = RequireChild(hospital, $"Characters/Patient_{RoomLabel}");
@@ -188,7 +189,7 @@ namespace ProCommVR.Editor
             // Under the target dot in room 1A, shown while the task runs (AiShift).
             var mapTask = WardMapAndAmbienceSetup.AddMapNote(map, ToPlan(patientSpotPoint) + new Vector2(0f, 1.75f), "TASK 1");
 
-            // ---- Working doors (working-doors): the doors on the path open with a button next to them. The list is data;
+            // ---- Working doors (working-doors, door-click): the ray on the door and the trigger open it. The list is data;
             // the route check adds any other door the walk from the lobby to room 1A and the doctor goes through.
             var doorList = WardDoorSetup.EnsureList();
             foreach (var leg in WardDoorSetup.AddDoorsOnRoute(doorList, navData,
@@ -362,6 +363,8 @@ namespace ProCommVR.Editor
             ProCommVR.Hospital.Prototype1.Editor.LiamPrototype1Setup.AddToScene(prototype); // Liam: patient X with the infected leg, patient POV plus, doctor-led debrief
             // character-variations: task 1's patient look (MrX_51) on Patient X, the lobby staff as variations (after Liam's swap).
             Prototype1CharacterSetup.AddToScene(shift);
+            // 2026-12-16 (Jalil): the lobby staff and the doctors wear the LOD nurses and doctors here, not in a copy.
+            Prototype1LodSceneBuilder.ApplyToOpenScene();
 
             // Saved under a new path, last in the Build Settings: a headset build still starts with the shift.
             ScenarioTestSceneBuilder.SaveSceneInBuild(scene, ScenePath);

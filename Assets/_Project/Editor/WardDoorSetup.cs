@@ -5,6 +5,7 @@ using ProCommVR.Navigation;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace ProCommVR.Editor
@@ -18,8 +19,10 @@ namespace ProCommVR.Editor
     /// door the route crosses that is not in the list yet.</item>
     /// <item><see cref="MakeWorking"/>: for every entry, Liam's door holder gets a hinge pivot that turns the door model
     /// (his model is one leaf without a frame, see Tools/Blender/door_split.py: the whole model swings), a
-    /// <see cref="SwingDoor"/>, a blocker collider over the opening, a 3D audio source with the generated sounds, and a
-    /// <see cref="DoorButton"/> on the handle side of the opening, on both faces of the wall.</item>
+    /// <see cref="SwingDoor"/>, a blocker collider over the opening, a 3D audio source with the generated sounds, and
+    /// (door-click, 2026-12-16, replaces the wall buttons) a <see cref="ClickableDoor"/>: the ray on the door itself and the
+    /// trigger open it. A collider on the leaf swings with it; a hint sign on both faces of the leaf shows the controller
+    /// with its trigger (Tools/Blender/door_trigger_hint.py) and "Pull the trigger to open".</item>
     /// </list>
     /// Liam's door model and builder are only read. Menu: ProCommVR &gt; Setup &gt; Ward Doors (list and sounds).
     /// </summary>
@@ -28,17 +31,21 @@ namespace ProCommVR.Editor
         internal const string ListPath = "Assets/_Project/Settings/Navigation/WardDoors.asset";
         internal const string OpenClipPath = "Assets/_Project/Audio/Placeholder/Door_Open.wav";
         internal const string CloseClipPath = "Assets/_Project/Audio/Placeholder/Door_Close.wav";
+        internal const string HintPicturePath = "Assets/_Project/Art/Generated/Navigation/DoorHint_Trigger.png";
+        internal const string HintText = "Pull the\ntrigger\nto open"; // short lines: bigger letters on the narrow sign
         private const string MaterialFolder = "Assets/_Project/Materials/Doors";
         private const string LogPrefix = "[ProCommVR] Ward doors: ";
 
-        // Button: a surface-mounted box on the wall, the handle side of the opening.
-        internal const float ButtonOffset = 0.25f;     // from the edge of the opening to the middle of the button
-        private const float PlateWidth = 0.12f;
-        private const float PlateHeight = 0.2f;
-        private const float PlateDepth = 0.035f;       // in front of the accent stripe on the corridor side (2 cm)
-        private const float ButtonSize = 0.075f;
-        private const float ButtonDepth = 0.015f;
-        private const float ButtonDrop = 0.03f;        // the button sits under the middle of the plate, the label above it
+        // Hint sign on the leaf: a white plate with the controller picture on the left and the text on the right.
+        private const float SignWidth = 0.36f;
+        private const float SignHeight = 0.15f;
+        private const float SignDepth = 0.006f;
+        private const float SignPicture = 0.13f;       // the picture is square
+        private const float SignPadding = 0.01f;
+        private const float SignToHinge = 0.14f;       // the middle of the sign from the middle of the leaf, to the hinge
+                                                       // side: Liam's leaf has a raised panel on the handle side
+        private const float SignGlow = 0.3f;           // a little emission, so the sign reads in a dim room too
+        private const float LeafColliderMargin = 0.005f;
 
         // Door
         private const float OpenSeconds = 1.2f;
@@ -186,8 +193,9 @@ namespace ProCommVR.Editor
         internal static List<SwingDoor> MakeWorking(Transform hospital, WardDoorList list)
         {
             var (openClip, closeClip) = EnsureSounds();
-            var plateMaterial = EnsureMaterial("DoorButtonPlate", new Color(0.78f, 0.8f, 0.82f), 0.6f, 0.5f);
-            var buttonMaterial = EnsureMaterial("DoorButton", Color.white, 0f, 0.45f);
+            var plateMaterial = EnsureMaterial("DoorHintPlate", new Color(0.96f, 0.97f, 0.98f), 0f, 0.3f);
+            SetGlow(plateMaterial, null);
+            var pictureMaterial = EnsurePictureMaterial();
             var made = new List<SwingDoor>();
             foreach (var entry in list.Doors)
             {
@@ -209,14 +217,14 @@ namespace ProCommVR.Editor
                     made.Add(holder.GetComponent<SwingDoor>());
                     continue;
                 }
-                made.Add(Make(holder, entry, openClip, closeClip, plateMaterial, buttonMaterial));
+                made.Add(Make(holder, entry, openClip, closeClip, plateMaterial, pictureMaterial));
             }
             Physics.SyncTransforms();
             return made;
         }
 
         private static SwingDoor Make(Transform holder, WardDoorEntry entry, AudioClip openClip, AudioClip closeClip,
-            Material plateMaterial, Material buttonMaterial)
+            Material plateMaterial, Material pictureMaterial)
         {
             ClearStatic(holder);
             var model = holder.Find("Fit");
@@ -279,142 +287,218 @@ namespace ProCommVR.Editor
             serialized.FindProperty("_openClip").objectReferenceValue = openClip;
             serialized.FindProperty("_closeClip").objectReferenceValue = closeClip;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            // door-click: the ray on the door itself and the trigger open it. The blocker catches the ray on the closed
+            // door; a box on the leaf swings with it, so an open door can be closed early the same way. Both are the
+            // colliders of one interactable on the holder. Built with the leaf closed (the sign and the box follow it).
+            door.SetOpenImmediate(0f);
+            var middle = (min.x + max.x) / 2f;
+            var signHeight = Mathf.Clamp(entry.SignHeight, min.y + SignHeight, max.y - SignHeight);
+            var signX = middle - handleSide * SignToHinge;
+            var (corridorZ, roomZ, measured) = FaceZ(holder, renderers, signX, signHeight, min, max);
+            var leafBox = new GameObject("Click Area (leaf)").AddComponent<BoxCollider>();
+            leafBox.transform.SetParent(holder, false);
+            leafBox.transform.localPosition = new Vector3(middle, (min.y + max.y) / 2f, (corridorZ + roomZ) / 2f);
+            leafBox.size = new Vector3(max.x - min.x, max.y - min.y, roomZ - corridorZ + 2f * LeafColliderMargin);
+            leafBox.transform.SetParent(leaf, true);
+
+            var interactable = holder.gameObject.AddComponent<XRSimpleInteractable>();
+            var serializedInteractable = new SerializedObject(interactable);
+            var colliders = serializedInteractable.FindProperty("m_Colliders")
+                            ?? throw new System.InvalidOperationException("[ProCommVR] XRSimpleInteractable has no m_Colliders (XR Interaction Toolkit changed).");
+            colliders.arraySize = 2;
+            colliders.GetArrayElementAtIndex(0).objectReferenceValue = blocker;
+            colliders.GetArrayElementAtIndex(1).objectReferenceValue = leafBox;
+            serializedInteractable.ApplyModifiedPropertiesWithoutUndo();
+
+            // The hint sign on both faces of the leaf at eye height: the corridor face first, then the room face.
+            var plates = new List<Renderer>
+            {
+                BuildSign(holder, leaf, "corridor side", new Vector3(signX, signHeight, corridorZ), -1f, plateMaterial, pictureMaterial),
+                BuildSign(holder, leaf, "room side", new Vector3(signX, signHeight, roomZ), 1f, plateMaterial, pictureMaterial),
+            };
+            var clickable = holder.gameObject.AddComponent<ClickableDoor>();
+            var serializedClickable = new SerializedObject(clickable);
+            var platesProperty = serializedClickable.FindProperty("_signPlates");
+            platesProperty.arraySize = plates.Count;
+            for (var i = 0; i < plates.Count; i++)
+                platesProperty.GetArrayElementAtIndex(i).objectReferenceValue = plates[i];
+            serializedClickable.ApplyModifiedPropertiesWithoutUndo();
             door.SetOpenImmediate(entry.StartsOpen ? 1f : 0f);
 
-            // Buttons outside the room (-z) and, if asked, inside (+z): on the handle side, closer to the opening when a
-            // wall or a sign is in the way, else on the hinge side (the first free spot wins, see ButtonSpot).
-            var middle = (min.x + max.x) / 2f;
-            var faces = entry.ButtonsBothSides ? new[] { -1f, 1f } : new[] { -1f };
-            var notes = new List<string>();
-            foreach (var face in faces)
-            {
-                var side = face < 0f ? "corridor side" : "room side";
-                var wallZ = face * (UWardLayout.InnerWall / 2f + 0.001f);
-                var (x, where) = ButtonSpot(holder, middle, width, handleSide, entry.ButtonHeight, wallZ, face);
-                BuildButton(holder, door, side, new Vector3(x, entry.ButtonHeight, wallZ), face, plateMaterial, buttonMaterial);
-                notes.Add($"{side} {where}");
-            }
             Debug.Log($"{LogPrefix}{entry.Path}: width {width:0.00} m, hinge at x {hinge.x:+0.00;-0.00}, handle at x " +
                       $"{(handleX.HasValue ? handleX.Value.ToString("+0.00;-0.00") : "unknown")}, opens {entry.OpenAngle:0} degrees into the room in " +
-                      $"{OpenSeconds:0.0} s, closes after {entry.AutoCloseSeconds:0.#} s, buttons at {entry.ButtonHeight:0.00} m: {string.Join("; ", notes)}.");
+                      $"{OpenSeconds:0.0} s, closes after {entry.AutoCloseSeconds:0.#} s; leaf faces at z {corridorZ:+0.000;-0.000} and " +
+                      $"{roomZ:+0.000;-0.000} ({(measured ? "measured on the leaf" : "the model's bounds")}), hint signs at {signHeight:0.00} m on both faces.");
             return door;
         }
 
         /// <summary>
-        /// A surface-mounted button box on the wall: a steel plate, the push button (lights up on hover, the whole plate
-        /// catches the laser) and the label "Door" above it. face -1: the corridor side (-z), +1: the room side.
+        /// The two faces of the leaf (z in the holder's frame, closed) where the sign goes. Liam's model is one mesh with the
+        /// frame (as deep as the wall) and a thinner leaf, so its bounds are the frame, not the leaf. Measured on the mesh:
+        /// a line along z through the middle and the corners of the sign meets the triangles of the door model; the first
+        /// surface from each side is that face there, and the outermost of the points wins, so the sign never sinks into a
+        /// moulding. A point where the line meets nothing (a window) is left out; with no point at all, the bounds.
         /// </summary>
-        private static GameObject BuildButton(Transform holder, SwingDoor door, string side, Vector3 wallPoint, float face,
-            Material plateMaterial, Material buttonMaterial)
+        private static (float Corridor, float Room, bool Measured) FaceZ(Transform holder, Renderer[] renderers, float middle,
+            float height, Vector3 min, Vector3 max)
         {
-            var root = new GameObject($"Door Button ({side})").transform;
+            var corridor = float.PositiveInfinity;
+            var room = float.NegativeInfinity;
+            var points = 0;
+            foreach (var dx in new[] { 0f, -SignWidth / 2f, SignWidth / 2f })
+            foreach (var dy in new[] { 0f, -SignHeight / 2f, SignHeight / 2f })
+            {
+                var at = new Vector2(middle + dx, height + dy);
+                var front = float.PositiveInfinity;
+                var back = float.NegativeInfinity;
+                foreach (var renderer in renderers)
+                {
+                    var mesh = renderer.GetComponent<MeshFilter>()?.sharedMesh;
+                    if (mesh == null)
+                        continue;
+                    var toHolder = holder.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
+                    var vertices = mesh.vertices;
+                    for (var i = 0; i < vertices.Length; i++)
+                        vertices[i] = toHolder.MultiplyPoint3x4(vertices[i]);
+                    var triangles = mesh.triangles;
+                    for (var t = 0; t < triangles.Length; t += 3)
+                    {
+                        if (!DepthAt(vertices[triangles[t]], vertices[triangles[t + 1]], vertices[triangles[t + 2]], at, out var z))
+                            continue;
+                        front = Mathf.Min(front, z);
+                        back = Mathf.Max(back, z);
+                    }
+                }
+                if (float.IsInfinity(front) || back - front < 0.005f)
+                    continue;
+                points++;
+                corridor = Mathf.Min(corridor, front);
+                room = Mathf.Max(room, back);
+            }
+            return points == 0 ? (min.z, max.z, false) : (corridor, room, true);
+        }
+
+        /// <summary>The z of a triangle at (x, y), if the triangle covers that point seen along z.</summary>
+        private static bool DepthAt(Vector3 a, Vector3 b, Vector3 c, Vector2 at, out float z)
+        {
+            z = 0f;
+            var d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+            if (Mathf.Abs(d) < 1e-9f)
+                return false; // edge-on
+            var u = ((b.y - c.y) * (at.x - c.x) + (c.x - b.x) * (at.y - c.y)) / d;
+            var v = ((c.y - a.y) * (at.x - c.x) + (a.x - c.x) * (at.y - c.y)) / d;
+            var w = 1f - u - v;
+            if (u < 0f || v < 0f || w < 0f)
+                return false;
+            z = u * a.z + v * b.z + w * c.z;
+            return true;
+        }
+
+        /// <summary>
+        /// The hint sign on one face of the leaf: a white plate (lights up while the ray is on the door, see
+        /// <see cref="ClickableDoor"/>), the controller picture on the left and the text on the right, as the player reads
+        /// it. face -1: the corridor face (-z), +1: the room face. Made in the holder's frame, then hung on the leaf.
+        /// Returns the plate.
+        /// </summary>
+        private static Renderer BuildSign(Transform holder, Transform leaf, string side, Vector3 facePoint, float face,
+            Material plateMaterial, Material pictureMaterial)
+        {
+            var root = new GameObject($"Door Hint ({side})").transform;
             root.SetParent(holder, false);
-            root.localPosition = wallPoint;
-            // Forward points away from the wall, toward the player.
+            root.localPosition = facePoint;
+            // Forward points out of the door, toward the player; the player's right is the root's -x.
             root.localRotation = Quaternion.LookRotation(new Vector3(0f, 0f, face));
 
             var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
             plate.name = "Plate";
             Object.DestroyImmediate(plate.GetComponent<Collider>());
             plate.transform.SetParent(root, false);
-            plate.transform.localPosition = new Vector3(0f, 0f, PlateDepth / 2f);
-            plate.transform.localScale = new Vector3(PlateWidth, PlateHeight, PlateDepth);
-            plate.GetComponent<MeshRenderer>().sharedMaterial = plateMaterial;
+            plate.transform.localPosition = new Vector3(0f, 0f, SignDepth / 2f);
+            plate.transform.localScale = new Vector3(SignWidth, SignHeight, SignDepth);
+            var plateRenderer = plate.GetComponent<MeshRenderer>();
+            plateRenderer.sharedMaterial = plateMaterial;
+            plateRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            var button = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            button.name = "Button";
-            button.transform.SetParent(root, false);
-            button.transform.localPosition = new Vector3(0f, -ButtonDrop, PlateDepth + ButtonDepth / 2f);
-            button.transform.localScale = new Vector3(ButtonSize, ButtonSize, ButtonDepth);
-            var renderer = button.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = buttonMaterial;
-            // The whole front of the plate catches the laser (easier to hit than the 7.5 cm button).
-            var collider = button.GetComponent<BoxCollider>();
-            collider.size = new Vector3(PlateWidth / ButtonSize, PlateHeight / ButtonSize, 1f);
-            collider.center = new Vector3(0f, ButtonDrop / ButtonSize, 0f);
-            button.AddComponent<XRSimpleInteractable>();
+            // Quads and TextMeshPro are seen from their -z side: their forward points into the door.
+            var picture = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            picture.name = "Picture (controller, trigger)";
+            Object.DestroyImmediate(picture.GetComponent<Collider>());
+            picture.transform.SetParent(root, false);
+            picture.transform.localPosition = new Vector3(SignWidth / 2f - SignPadding - SignPicture / 2f, 0f, SignDepth + 0.001f);
+            picture.transform.localRotation = Quaternion.LookRotation(Vector3.back);
+            picture.transform.localScale = new Vector3(SignPicture, SignPicture, 1f);
+            var pictureRenderer = picture.GetComponent<MeshRenderer>();
+            pictureRenderer.sharedMaterial = pictureMaterial;
+            pictureRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            var label = new GameObject("Label").AddComponent<TextMeshPro>();
-            label.transform.SetParent(root, false);
-            label.transform.localPosition = new Vector3(0f, 0.055f, PlateDepth + 0.002f);
-            // TextMeshPro is read from its back side: its forward points into the wall.
-            label.transform.localRotation = Quaternion.LookRotation(Vector3.back);
-            label.rectTransform.sizeDelta = new Vector2(PlateWidth - 0.01f, 0.045f);
-            label.text = "Door";
-            label.fontSize = 0.3f;
-            // Never wider than the plate (about 3 cm high letters).
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 0.1f;
-            label.fontSizeMax = 0.3f;
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.color = new Color(0.12f, 0.12f, 0.14f);
+            var textWidth = SignWidth - 3f * SignPadding - SignPicture;
+            var text = new GameObject("Text").AddComponent<TextMeshPro>();
+            text.transform.SetParent(root, false);
+            text.transform.localPosition = new Vector3(-(SignPadding + SignPicture) / 2f, 0f, SignDepth + 0.001f);
+            text.transform.localRotation = Quaternion.LookRotation(Vector3.back);
+            text.rectTransform.sizeDelta = new Vector2(textWidth, SignHeight - 2f * SignPadding);
+            text.text = HintText;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 0.1f;
+            text.fontSizeMax = 0.6f;
+            text.fontStyle = FontStyles.Bold;
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.NoWrap; // the lines as written: the size shrinks to fit the box
+            text.lineSpacing = -8f;
+            text.color = new Color(0.12f, 0.12f, 0.14f);
 
-            var doorButton = button.AddComponent<DoorButton>();
-            var serialized = new SerializedObject(doorButton);
-            serialized.FindProperty("_door").objectReferenceValue = door;
-            serialized.FindProperty("_renderer").objectReferenceValue = renderer;
-            serialized.FindProperty("_label").objectReferenceValue = label;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            return root.gameObject;
+            root.SetParent(leaf, true);
+            return plateRenderer;
         }
 
-        /// <summary>
-        /// Where the button goes along the wall (x in the holder's frame): the first free spot of the handle side at
-        /// <see cref="ButtonOffset"/>, then closer to the opening (down to 4 cm between the plate and the opening), then the
-        /// hinge side at <see cref="ButtonOffset"/>. Free: the box of the plate and the button touches no collider (a
-        /// partition wall, Liam's patient card) and no renderer other than walls and floors (a sign without a collider),
-        /// outside this door. The accent stripe on the wall is not in the way (the plate stands in front of it).
-        /// </summary>
-        private static (float X, string Where) ButtonSpot(Transform holder, float middle, float width, float handleSide,
-            float height, float wallZ, float face)
+        /// <summary>The picture of the hint sign (Tools/Blender/door_trigger_hint.py) on URP Lit with alpha clipping.</summary>
+        private static Material EnsurePictureMaterial()
         {
-            var candidates = new List<(float Offset, float Side, string Where)>();
-            foreach (var offset in new[] { ButtonOffset, 0.18f, 0.14f, 0.12f, PlateWidth / 2f + 0.04f })
-                candidates.Add((offset, handleSide, offset == ButtonOffset ? "handle side" : $"handle side, {offset:0.00} m from the opening"));
-            candidates.Add((ButtonOffset, -handleSide, "hinge side (no room on the handle side)"));
-            var blockers = new List<string>();
-            foreach (var (offset, side, where) in candidates)
+            if (!(AssetImporter.GetAtPath(HintPicturePath) is TextureImporter importer))
+                throw new System.IO.FileNotFoundException("[ProCommVR] Door hint picture missing: run Tools/Blender/door_trigger_hint.py.", HintPicturePath);
+            if (!importer.alphaIsTransparency || importer.wrapMode != TextureWrapMode.Clamp || !importer.mipmapEnabled || importer.maxTextureSize != 512)
             {
-                var x = middle + side * (width / 2f + offset);
-                var hits = InTheWay(holder, new Vector3(x, height, wallZ), face);
-                if (hits.Count == 0)
-                    return (x, where + ", free");
-                blockers.AddRange(hits);
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+                importer.alphaSource = TextureImporterAlphaSource.FromInput;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.mipmapEnabled = true;
+                importer.maxTextureSize = 512;
+                importer.SaveAndReimport();
             }
-            Debug.LogWarning($"{LogPrefix}{holder.name}: no free spot for the button ({string.Join(", ", blockers.Distinct())}): placed on the handle side anyway.");
-            return (middle + handleSide * (width / 2f + ButtonOffset), $"handle side, overlaps {string.Join(", ", blockers.Distinct())}");
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(HintPicturePath);
+            XRTestSceneBuilder.EnsureFolder(MaterialFolder);
+            var path = $"{MaterialFolder}/DoorHintPicture.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var created = material == null;
+            if (created)
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "DoorHintPicture" };
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", 0.3f);
+            material.SetFloat("_AlphaClip", 1f);
+            material.SetFloat("_Cutoff", 0.5f);
+            material.EnableKeyword("_ALPHATEST_ON");
+            material.SetOverrideTag("RenderType", "TransparentCutout");
+            material.renderQueue = (int)RenderQueue.AlphaTest;
+            material.enableInstancing = true;
+            if (created)
+                AssetDatabase.CreateAsset(material, path);
+            SetGlow(material, texture);
+            return material;
         }
 
-        private static List<string> InTheWay(Transform holder, Vector3 wallPoint, float face)
+        /// <summary>A little emission (the base colour times <see cref="SignGlow"/>), so the sign reads in a dim room.</summary>
+        private static void SetGlow(Material material, Texture map)
         {
-            Physics.SyncTransforms();
-            const float margin = 0.005f;
-            var depth = PlateDepth + ButtonDepth;
-            var center = holder.TransformPoint(wallPoint + new Vector3(0f, 0f, face * depth / 2f));
-            var half = new Vector3(PlateWidth / 2f + margin, PlateHeight / 2f + margin, depth / 2f - 0.002f);
-            var hits = Physics.OverlapBox(center, half, holder.rotation, ~0, QueryTriggerInteraction.Ignore)
-                .Where(c => !c.transform.IsChildOf(holder) && !c.name.StartsWith("Accent"))
-                .Select(c => $"{c.transform.parent?.name}/{c.name}").ToList();
-            var box = new Bounds(center, holder.rotation * (half * 2f));
-            box.size = new Vector3(Mathf.Abs(box.size.x), Mathf.Abs(box.size.y), Mathf.Abs(box.size.z));
-            hits.AddRange(Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)
-                .Where(r => r.enabled && !r.transform.IsChildOf(holder) && !IsWallLike(r) && r.GetComponent<Collider>() == null
-                            && r.bounds.Intersects(box))
-                .Select(r => $"{r.transform.parent?.name}/{r.name}"));
-            return hits.Distinct().ToList();
-        }
-
-        /// <summary>Walls, accent stripes, floors and ceilings: large in two directions, or named so by Liam's builder.</summary>
-        private static bool IsWallLike(Renderer renderer)
-        {
-            var name = renderer.name;
-            if (name.StartsWith("Wall") || name.StartsWith("Accent") || name.StartsWith("Floor") || name.StartsWith("Ceiling"))
-                return true;
-            var size = renderer.bounds.size;
-            var large = (size.x > 1.5f ? 1 : 0) + (size.y > 1.5f ? 1 : 0) + (size.z > 1.5f ? 1 : 0);
-            return large >= 2;
+            material.EnableKeyword("_EMISSION");
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            material.SetColor("_EmissionColor", material.GetColor("_BaseColor") * SignGlow);
+            material.SetTexture("_EmissionMap", map);
+            EditorUtility.SetDirty(material);
         }
 
         /// <summary>The handle's x in the holder's frame, from the submesh with the material "Handle" (Liam's model).</summary>

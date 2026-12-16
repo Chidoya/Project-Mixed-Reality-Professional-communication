@@ -2546,8 +2546,8 @@ Gegenereerd, dus geen auteursrecht. Import (door `WardDoorSetup.EnsureSounds`): 
 | Component | Wat |
 | --- | --- |
 | `SwingDoor` | Op Liam's deurhouder. Toestanden *Closed*, *Opening*, *Open*, *Closing*; `Open()`, `Close()`, `Toggle()`. Het blad (een draaipunt op de scharnieras met het model erin) draait in 1,2 s naar 90 graden de kamer in, met ease in en out. Na 6 s gaat de deur vanzelf dicht, behalve als de `CharacterController` van de speler in de deuropening staat (opening plus de zwaaizone, 0,35 m de gang in): dan begint de wachttijd opnieuw. Stapt de speler erin terwijl de deur sluit, dan gaat ze weer open. Een tweede druk sluit eerder (niet als de speler in de opening staat). De blocker (box-collider over de opening, 0,2 m diep) staat enkel aan zolang het blad minder dan 12 graden open staat: een open deur houdt de speler en de teleportstraal nooit tegen, een dichte altijd. Eén `AudioSource` (3D, spatial blend 1, 1 tot 12 m, logaritmisch) speelt het open- of sluitgeluid. Events `Opened`, `Closed`. Geen allocaties per frame (`OverlapBoxNonAlloc` met een vaste buffer). |
-| `DoorButton` | `XRSimpleInteractable` zoals `LiftButton`: laser + trigger roept `Toggle()` op. Lichtblauw, lichter zolang de straal erop staat, kort groen bij een druk (property block, het gedeelde materiaal verandert niet). `Press()` ook voor tests. |
-| `WardDoorList` | ScriptableObject `Settings/Navigation/WardDoors.asset`: per deur het pad onder `Hospital` (bv. `Floor1/Door_1A`), openingshoek, seconden tot het sluiten, knoppen aan beide kanten, open bij de start, hoogte van de knop, notitie. |
+| `ClickableDoor` | (sinds 2026-12-16, vervangt `DoorButton`) Op de deurhouder, naast een `XRSimpleInteractable` met twee colliders: de blocker en een box rond het blad (`Click Area (leaf)`, draait mee). Laser op de deur + trigger roept `Toggle()` op. De twee hintbordjes op het blad worden geel zolang de straal op de deur staat en kort groen bij een druk (property block). `Press()`, `Presses`, `IsHovered` ook voor tests. |
+| `WardDoorList` | ScriptableObject `Settings/Navigation/WardDoors.asset`: per deur het pad onder `Hospital` (bv. `Floor1/Door_1A`), openingshoek, seconden tot het sluiten, open bij de start, hoogte van het hintbordje (`SignHeight`, 1,1 tot 1,7 m, standaard 1,45), notitie. |
 
 **Setup** (`Editor/WardDoorSetup.cs`, menu *ProCommVR > Setup > Ward Doors (list and sounds)*):
 - `EnsureList` maakt de lijst als ze ontbreekt, met de deuren op het pad: `Floor1/Door_1A`, `Core/Door_Briefing_Hall`,
@@ -2565,6 +2565,23 @@ Gegenereerd, dus geen auteursrecht. Import (door `WardDoorSetup.EnsureSounds`): 
   opening (tot 4 cm ertussen) en anders naar de kant van het scharnier. In kamer 1A staat de tussenmuur met 1B 17 cm
   naast de opening: de knop binnen hangt daar 0,10 m van de opening. Liam's statische vlaggen gaan van de deur af.
 - Een andere builder gebruikt hetzelfde: `WardDoorSetup.MakeWorking(hospital, WardDoorSetup.EnsureList())`.
+
+**Update 2026-12-16 (Jalil): klikken op de deur zelf.** Gevraagd door Jalil: de deur gaat open door erop te klikken,
+met een tekst en een plaatje van de knop op de deur. De knoppen op de muur (`DoorButton`, `DoorButton.mat`,
+`DoorButtonPlate.mat`) zijn weg. `MakeWorking` geeft elke deur nu:
+- Een `XRSimpleInteractable` op de houder met de blocker en een box rond het blad als colliders (de box hangt aan het
+  blad: ook een open deur vang je met de laser, een tweede klik sluit ze vroeger).
+- Twee hintbordjes, één op elke kant van het blad (`Door Hint (corridor side)`, `(room side)`), op de hoogte uit de
+  lijst (1,45 m) aan de kant van het scharnier, 14 cm van de rand: vrij van het paneel en de klink. Elk bordje: een
+  plaatje van een controller met de trigger in oranje en een pijl "trek" (`Art/Generated/Navigation/DoorHint_Trigger.png`,
+  gemaakt door `Tools/Blender/door_trigger_hint.py`) en de tekst "Pull the / trigger / to open" (TextMeshPro, drie
+  regels). Het vlak van het blad wordt gemeten met een straal tegen de driehoeken van Liam's deurmodel (het model heeft
+  ook een kozijn zo diep als de muur: de randen van de bounds zouden het bordje voor de deur laten zweven). Licht
+  emissief, zodat het ook in een donkere kamer leesbaar is.
+- `ClickableDoor` (zie de tabel). `RunWardDoors` test nu: geen `Door Button` meer, twee bordjes op het blad met de juiste
+  tekst en het plaatje, hover kleurt het bordje, een klik op het bordje opent, de bordjes draaien mee met het blad, en
+  verder alles van hierboven (open binnen 1,5 s, geluid, blocker, doorlopen, wachten in de opening, vanzelf dicht).
+  Screenshots in `docs/Screenshots/door_click/`.
 
 **Prototype1.** `Prototype1SceneBuilder` roept `OpenDoor` niet meer aan (verwijderd): de deur van 1A is bij de start
 dicht. Na het bakken van de navigatiedata komen de routecheck en `MakeWorking`. Tijdens het plaatsen van de
@@ -2689,7 +2706,7 @@ niet in Blender: dat is de schaal van de root in Unity (`HeightScale`).
 | `LOD_Nurse_M_Adult_Dark` | `Male_Adult` | donker, zwart, 1,07 |
 | `LOD_Nurse_M_Older` | `Male_Older` | licht, grijzend, 1,04 |
 
-**De scene: een kopie van Prototype1** (`ProCommVR > Setup > 13. Build Prototype 1 LOD`, batchmode
+**De scene: een kopie van Prototype1** (tot 2026-12-16: sindsdien staan de LOD-mensen in Prototype1 zelf en is de kopie weg, zie 46) (`ProCommVR > Setup > 13. Build Prototype 1 LOD`, batchmode
 `ProCommVR.Editor.Prototype1LodSceneBuilder.BuildScene`). De builder opent de opgeslagen `Prototype1.unity`, verandert
 ze in het geheugen en bewaart ze als `Assets/_Project/Scenes/Prototype1_LOD.unity`; Prototype1 zelf verandert niet. De
 vijf verpleegkundigen in de lobby worden vervangen met `CharacterVariationEditorTools.SwapToVariation` (zelfde plek, pose
@@ -3332,3 +3349,61 @@ Tests: EditMode `PatientViewReminderTests` (11: de regels van de herinnering en 
 `RunPatientViewReminder` (Prototype1, zonder AI-server: Goal bij de start en bij de start van de shift, de herinnering
 bekabeld, uit zolang wisselen niet kan, Y licht op na 3 beurten, weg bij een wissel). Niet getest op de Quest 3:
 zichtbaarheid en hinder van het label, de trilling, 72 fps.
+
+## 46. LOD-mensen in Prototype1, de LOD-patiënt en klikbare deuren (2026-12-16, Jalil)
+
+**Waarom.** Bij het testen zag Jalil in Prototype1 nog de oude patiënt en de oude dokters: de LOD-verpleegkundigen (39)
+en de LOD-dokters (41) stonden enkel in de kopie `Prototype1_LOD`. Keuzes van Jalil: de LOD-mensen in Prototype1 zelf,
+de patiënt ook in drie LOD's (één look, naar de casus), het hele hospital bijwerken, en deuren die je opent door erop te
+klikken (36.6, update 2026-12-16).
+
+**Liam's nieuwste werk.** Eerst `origin/gameplay/feedback` (14 commits, o.a. de elektrische bedden in elke kamer van de
+U-afdeling, 45h) in `jalil` gemerged. Prototype1 wordt gebouwd vanuit Liam's U-afdeling, dus de nieuwe bedden staan er
+vanzelf in; er staan geen losse oude bed-assets meer in de scene.
+
+**LOD-mensen in Prototype1.** `Prototype1SceneBuilder.BuildScene` roept na `Prototype1CharacterSetup.AddToScene` nu
+`Prototype1LodSceneBuilder.ApplyToOpenScene()` op: dezelfde wissels als vroeger in de kopie (vijf lobbyverpleegkundigen,
+drie dokters, de hoofddokter inbegrepen). `Prototype1_LOD.unity` en menu 13 zijn weg; de previews van
+`Prototype1LodSceneBuilder` openen nu Prototype1.
+
+**De LOD-patiënt** (change `lod-patient`). Mr. X uit Case_1A: 51 jaar, nieuwe rechterknie, de huid rond de knie
+ontstoken, antibiotica, bedrust. De download van de verpleegkundige staat niet meer op deze pc, dus vertrekt
+`Tools/Blender/patient_lod.py` van de gegenereerde oudere man van de LOD-verpleegkundige (`NurseLOD_Male_Older.fbx`, de
+25 Mixamo-botten van Liam's personages, drie LOD's):
+- Weg: muts, mondmasker, de haarkaarten (de wimpers blijven) en de huid van de handen (de pipeline van de verpleegkundige
+  had de vingers onder de handschoenen grotendeels weggeknipt). De handschoenen worden de handen: hun tegel in de kleur
+  van zijn onderarm (gemeten in de huidtextuur), mat; de manchet gaat net onder de huid van de onderarm.
+- Haar en baard in de huidtextuur, vanuit de 3D-positie van elke texel (een positiekaart van LOD0): kort, bruin met
+  grijs (ruis in 3D, zodat de twee UV-helften van het hoofd gelijk zijn), een wat hoge haarlijn, over de oren, iets dunner
+  op de kruin; stoppels van een dag op kin, kaak en bovenlip, niet op de lippen. Kost geen driehoeken en is op elke LOD
+  hetzelfde.
+- Kleren: de scrubs worden een lichtblauwe ziekenhuispyjama (de schaduw van de stof blijft), de schoenen grijze sokken.
+  De roze rand van de oogbollen is lichter gemaakt (las als eyeliner).
+- Zijn been: de rechterbroekspijp is 13 cm boven de knie opgerold (een zoom in pyjamastof), daaronder een verbonden been
+  (crêpeverband van boven de knie tot in de sok, 384 driehoeken, geskind op dij en onderbeen) met een vlek van wondvocht
+  en wat bloed op de knie. Het verband staat op de tegel van het weggevallen mondmasker. Liam's buis rond de knie
+  (`PatientPovSetup.AddBandage`) paste niet: ze meet de wijde broekspijp en werd een grote witte cilinder over de broek.
+- De 14 gezichtsvormen van Liam op LOD0 (`nurse_face.py`).
+
+Driehoeken: LOD0 12.221, LOD1 5.161, LOD2 2.057 (verband inbegrepen). Unity: `PatientLodSetup` (menu *ProCommVR >
+Setup > Patient LOD*) zet de materialen (URP Lit specular, zoals de LOD-verpleegkundige), de FBX als Humanoid met de
+mapping van Liam's verpleegkundige, en maakt `Prefabs/Characters/PatientLOD/PatientX_LOD.prefab`: Liam's
+`Patient_Male_Old.controller`, een LODGroup (het verband in alle drie de LOD's), Liam's gezichtscomponenten op LOD0.
+Daarna schrijft het de catalogus opnieuw: de variaties `MrX_51*` zijn nu voor `PatientX_LOD` (zonder haarkleur, zijn haar
+zit in de textuur). `LiamPrototype1Setup` vraagt de patiënt aan `PatientLodSetup.ScenarioOnePatient()` (de LOD-patiënt
+als zijn FBX er is, anders `PatientX_Scenario1`); de rest (ligpose, aan het bed, presence, debrief) loopt ongewijzigd op
+hem. Previews: `PatientLodSetup.RenderPreviews` en de Blender-beelden in `docs/Screenshots/patient_lod/`.
+
+**Tests** (2026-12-16, Prototype1 opnieuw gebouwd): `RunScenario1Patient`, `RunBedsideActions`, `RunPatientPresence`,
+`RunDebriefFeedback`, `RunCharacterVariations`, `RunPatientViewReminder`, `RunWardDoors`, `RunPrototype1DevMode` en
+`RunTalkStatusHud` geslaagd; `RunWardNavigation` enkel op de bekende GC-check na. De Animator van de patiënt animeert
+altijd (zoals bij Liam's patiënt): met `CullUpdateTransforms` mat `SitUpAction` de botten van een patiënt buiten beeld
+en faalde het opzitten op de bedrand. `RunCharacterVariations` kijkt nu naar de LOD-verpleegkundigen in de lobby.
+Screenshots van de LOD-patiënt in de kamer in
+`docs/Screenshots/patient_lod/scene/`. De controle op het verband in `RunScenario1Patient` aanvaardt nu ook het geskinde
+verband van de LOD-patiënt. In `RunDebriefFeedback` verwachtte de test nog "named his sadness"; sinds 43 (2026-12-12) is
+het compliment algemener ("You named his feeling"): de verwachting is aangepast.
+
+**Bekend.** Het rig heeft geen vingerbotten (zoals de LOD-verpleegkundigen): een hand die tegen het lichaam rust, kan wat
+gekreukt ogen. Niet getest op de Quest 3 (72 fps met de LOD-mensen en de patiënt, hoe het verband en de bordjes op de
+deuren er in de headset uitzien).

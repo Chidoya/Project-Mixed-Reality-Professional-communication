@@ -221,6 +221,9 @@ Het statuslogboek per datum staat in `docs/STATUS.md`. Lees het wanneer je de ge
 | 2026-12-12 | Nabespreking: hoogstens drie punten (kritiek, werkpunt, compliment) die de beurt en zijn zin noemen, met een betere zin, live in de stem van de dokter | De feedback was te algemeen; feed back en feed forward (Hattie en Timperley) op het echte moment |
 | 2026-12-12 | De animatie volgt uit de emotie, het taalmodel kiest ze niet meer | Het model koos in 94 van 102 beurten een animatie die gecorrigeerd moest worden |
 | 2026-12-15 | De GPS is een rond blauw verkeersbord (Blender-model) waarvan de witte pijl enkel de richting van de route aangeeft, geen minikaart meer | Gevraagd door Jalil, met een referentiebeeld van het bord |
+| 2026-12-16 | De LOD-verpleegkundigen en LOD-dokters in Prototype1 zelf, de kopie `Prototype1_LOD` is weg (vervangt 2026-12-10) | Keuze van Jalil: in de geteste scene stonden nog de oude personages |
+| 2026-12-16 | De patiënt van Scenario 1 is een LOD-patiënt (één look) gemaakt van de oudere LOD-verpleegkundige, haar en baard in de textuur, het verband in het model | Gevraagd door Jalil; de download van de verpleegkundige staat niet meer op de pc, Liam's verbandbuis paste niet op een broekspijp |
+| 2026-12-16 | Deuren gaan open met de laser op de deur zelf, met een bordje (plaatje van de trigger + tekst) op beide kanten; geen knoppen op de muur meer | Gevraagd door Jalil; het bordje hangt altijd op de deur (keuze van Jalil) |
 
 
 ## Open vragen

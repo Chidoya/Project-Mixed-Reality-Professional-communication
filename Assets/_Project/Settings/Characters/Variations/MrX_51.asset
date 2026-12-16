@@ -14,17 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProCommVR.Characters.CharacterVariation
   _id: MrX_51
   _notes: Mr. X, 51, Scenario 1 (infected leg). Greying dark hair, a little heavier
-    than Liam's base.
-  _basePrefab: {fileID: 5416288390100525372, guid: 7a2d7757e40a5ed49b023b504d344196, type: 3}
+    than the base.
+  _basePrefab: {fileID: 3813521186396801110, guid: cdc150e163818fb4c97f5676610509a6, type: 3}
   _category: 0
   _ageGroup: 2
   _gender: 1
   _heightScale: 1
   _weight: 1.05
   _blendShapes: []
-  _colors:
-  - Slot: Hair
-    Color: {r: 0.3, g: 0.28, b: 0.26, a: 1}
+  _colors: []
   _hiddenParts: []
   _allowedPoses: 7
   _allowedInRoom1A: 1

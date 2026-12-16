@@ -16,21 +16,18 @@ MonoBehaviour:
   - Path: Floor1/Door_1A
     OpenAngle: 90
     AutoCloseSeconds: 6
-    ButtonsBothSides: 1
     StartsOpen: 0
-    ButtonHeight: 1.1
+    SignHeight: 1.45
     Note: Room 1A, the patient of task 1.
   - Path: Core/Door_Briefing_Hall
     OpenAngle: 90
     AutoCloseSeconds: 6
-    ButtonsBothSides: 1
     StartsOpen: 0
-    ButtonHeight: 1.1
+    SignHeight: 1.45
     Note: Briefing room (the doctor), from the lobby.
   - Path: Core/Door_Briefing_Corridor
     OpenAngle: 90
     AutoCloseSeconds: 6
-    ButtonsBothSides: 1
     StartsOpen: 0
-    ButtonHeight: 1.1
+    SignHeight: 1.45
     Note: Briefing room (the doctor), from the bottom corridor.

@@ -33,8 +33,10 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             if (npc == null)
                 throw new System.InvalidOperationException(LogPrefix + "no AI patient in the scene.");
 
-            // 1. The man with the infected leg.
-            var patient = SwapCharacter(npc.transform, PatientPovSetup.EnsurePatientPrefab());
+            // 1. The man with the infected leg. lod-patient (Jalil, 2026-12-16): the LOD patient (Mr. X, 51, made from the
+            // LOD nurse) when it is there, else PatientX_Scenario1.
+            var patientPrefab = ProCommVR.Editor.PatientLodSetup.ScenarioOnePatient();
+            var patient = SwapCharacter(npc.transform, patientPrefab);
             npc = patient.GetComponent<AiNpc>();
             var serializedNpc = new SerializedObject(npc);
             serializedNpc.FindProperty("_faceFollowsEmotions").boolValue = true;
@@ -48,7 +50,7 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             if (room == null)
                 throw new System.InvalidOperationException(LogPrefix + "no Room_1A with Furniture/Nightstand.");
             // patient-1a-look: he lies straight with his head on the pillow (the U-ward scene still has the old, tilted pose).
-            var fit = LyingPoseFit.FitInstance(patient.gameObject, PatientPovSetup.EnsurePatientPrefab(), room.forward,
+            var fit = LyingPoseFit.FitInstance(patient.gameObject, patientPrefab, room.forward,
                 room.Find("Anchor_Laying").position);
             Debug.Log($"{LogPrefix}{patient.name} in {room.name}: {fit}.");
             // patient-view-follows-day: no birthday card, photo, balloon or party clock (they hinted at one worry only).
@@ -75,7 +77,7 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             ProCommVR.Hospital.Briefing.Editor.BriefingSetup.AddToScene(prototype);
             // patient-view-reminder-goal-first (45): Y pulses on the left controller while the patient view is not used.
             ProCommVR.Hospital.AiTalk.Editor.PatientViewReminderSetup.AddToScene(npc);
-            Debug.Log($"{LogPrefix}patient {patient.name} is PatientX_Scenario1, patient POV plus in {room.name} ({povPlus.name}), debrief added.");
+            Debug.Log($"{LogPrefix}patient {patient.name} is {patientPrefab.name}, patient POV plus in {room.name} ({povPlus.name}), debrief added.");
         }
 
         /// <summary>

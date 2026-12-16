@@ -4,7 +4,8 @@ using UnityEngine;
 namespace ProCommVR.Navigation
 {
     /// <summary>
-    /// A ward door that swings open and closed by itself (change working-doors), started by a <see cref="DoorButton"/>.
+    /// A ward door that swings open and closed by itself (change working-doors), started by a <see cref="ClickableDoor"/>
+    /// (the ray on the door and the trigger; until door-click a button on the wall).
     /// On the door holder (Liam's Door_&lt;id&gt;: x along the wall, z into the room, origin on the floor in the middle of
     /// the opening). The leaf (a pivot on the hinge axis holding the door model) turns to the open yaw with an ease in and
     /// out; the door closes by itself after a delay, never while the player stands in the doorway (the timer restarts),
