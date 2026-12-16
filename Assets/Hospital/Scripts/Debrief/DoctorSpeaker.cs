@@ -24,6 +24,9 @@ namespace ProCommVR.Hospital.Debrief
         [SerializeField] private DialogueBubble _subtitle;
         [Tooltip("patient-view-follows-day: off in Prototype1, where the bubble hid the doctor. The text stays in CurrentText.")]
         [SerializeField] private bool _showSubtitle = true;
+        [Tooltip("debrief-better-line-heard: a line with text but no voice clip shows its subtitle even when the subtitle is off, " +
+                 "so it is never silent and invisible.")]
+        [SerializeField] private bool _subtitleWhenNoVoice = true;
         [Tooltip("Where the subtitle hangs. Empty: under her head, toward the player.")]
         [SerializeField] private Transform _subtitleAnchor;
         [SerializeField, Min(0.01f)] private float _secondsPerCharacter = 0.06f;
@@ -48,6 +51,8 @@ namespace ProCommVR.Hospital.Debrief
         public bool IsSpeaking { get; private set; }
         /// <summary>The text of the line being said (or the last one).</summary>
         public string CurrentText { get; private set; } = "";
+        /// <summary>debrief-better-line-heard: whether the current line has a voice clip (for tests).</summary>
+        public bool CurrentHasVoice { get; private set; }
         /// <summary>The key of the line being said (or the last one).</summary>
         public string CurrentKey { get; private set; } = "";
         /// <summary>How many lines were said (for tests).</summary>
@@ -109,9 +114,10 @@ namespace ProCommVR.Hospital.Debrief
             IsSpeaking = true;
             CurrentText = text ?? "";
             CurrentKey = key ?? "";
+            CurrentHasVoice = clip != null;
             LinesSaid++;
             _skip = false;
-            ShowSubtitle(text);
+            ShowSubtitle(text, clip == null && _subtitleWhenNoVoice);
             PlayState(_talkState);
             if (_look != null && _look.Mode != HeadLookAt.LookMode.LookAtPlayer)
                 _look.Mode = HeadLookAt.LookMode.LookAtPlayer;
@@ -160,9 +166,12 @@ namespace ProCommVR.Hospital.Debrief
         /// <summary>Skips to the end of the current line (as A does).</summary>
         public void Skip() => _skip = true;
 
-        private void ShowSubtitle(string text)
+        /// <summary>Whether the subtitle bubble is showing now (for tests).</summary>
+        public bool SubtitleShown => _subtitle != null && _subtitle.gameObject.activeSelf;
+
+        private void ShowSubtitle(string text, bool evenWhenOff = false)
         {
-            if (_subtitle == null || !_showSubtitle)
+            if (_subtitle == null || (!_showSubtitle && !evenWhenOff) || string.IsNullOrEmpty(text))
                 return;
             _subtitle.gameObject.SetActive(true);
             _subtitle.SetClickable(false);

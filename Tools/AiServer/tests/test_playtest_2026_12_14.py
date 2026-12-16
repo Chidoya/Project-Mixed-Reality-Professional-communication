@@ -32,7 +32,8 @@ def main() -> None:
         fix_espeak_voice(ryan, "en_US-ryan-high")
         check("æ" in "".join(ryan.phonemize("sad")[0]), "a voice trained on American sounds keeps them")
 
-    # the leg: after two replies the first need that shows is "what is wrong with my leg"
+    # the illness: after two replies the first need that shows is understanding his illness (roadmap 44: he knows the
+    # diagnosis, he asks to understand it)
     llm = FakeLlm()
     eng = Engine(llm, HERE / "scenarios")
     s, _ = eng.start_session("disappointed_patient", nurse_name="Liam", day="sad+fine+birthday+baker+lying")
@@ -41,29 +42,31 @@ def main() -> None:
     for i, text in enumerate(["Good morning, I'm Liam, your nurse today.", "How did you sleep?",
                               "It's quite sunny outside today.", "Is the room warm enough?"], start=1):
         eng.run_turn(s, text)
-        if "This turn: Ask the nurse straight out what is wrong with your leg" in llm.last_system["actor"] and asked_turn is None:
+        if "This turn: The doctor already told you" in llm.last_system["actor"] and asked_turn is None:
             asked_turn = i
-    check(asked_turn is not None and asked_turn <= 3, f"he asks what is wrong with his leg early (turn {asked_turn})")
+    check(asked_turn is not None and asked_turn <= 3, f"he asks about his illness early (turn {asked_turn})")
     llm.next_labels = ["explained_why_staying"]
     eng.run_turn(s, "Your leg has an infection around the knee, so you need antibiotics through the drip for a few more days.")
     seen = []
     for text in ["Do you have any questions?", "Shall I open the curtain?", "Okay.", "I'm here."]:
         eng.run_turn(s, text)
-        seen.append("This turn: Ask the nurse straight out what is wrong with your leg" in llm.last_system["actor"])
+        seen.append("This turn: The doctor already told you" in llm.last_system["actor"])
     check(not any(seen), "once it is explained he does not ask again")
 
-    # a high pain day: the pain shows first, then he asks about his leg
+    # a high pain day: the pain shows first, then he asks about his illness
     s, _ = eng.start_session("disappointed_patient", nurse_name="Liam", day="afraid+high_pain+dog+dock_worker+lying")
     s.interruptions_plan = []
     # his replies say what the note asked (the fake model does not), so the engine sees the cue in his words
-    llm.replies = ["Hm.", "My knee hurts so much today.", "What is actually wrong with my leg?", "Hm.", "Hm."]
+    llm.replies = ["Hm.", "My knee hurts so much today.", "Why does this take so long?", "Hm.", "Hm."]
     order = []
     for text in ["Good morning.", "Is the room warm enough?", "It's sunny today.", "Okay.", "I see."]:
         eng.run_turn(s, text)
         actor = llm.last_system["actor"]
-        order.append("leg" if "This turn: Ask the nurse straight out" in actor else "pain" if "This turn: Your knee hurts" in actor else "")
+        order.append("leg" if "This turn: The doctor already told you" in actor else "pain" if "This turn: Your knee hurts" in actor else "")
     first = [o for o in order if o]
-    check(first[:2] == ["pain", "leg"], f"high pain day: first the pain, then the leg ({order})")
+    # roadmap 44: the afraid opening already asks about his illness, so the first note of a high pain day is the pain
+    check(first[:1] == ["pain"] and s.needs["know_why"]["cues"] and s.needs["know_why"]["cues"][0]["turn"] == 0,
+          f"high pain day: his opening asks about the illness, the first note is the pain ({order})")
 
     print("ALL PASSED" if not FAILED else f"{len(FAILED)} FAILED")
     sys.exit(1 if FAILED else 0)

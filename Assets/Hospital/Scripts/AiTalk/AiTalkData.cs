@@ -283,6 +283,8 @@ namespace ProCommVR.Hospital.AiTalk
         /// <summary>De feedback in het Engels (voor de dokter in de nabespreking); leeg bij een oudere server.</summary>
         public string feedback_en;
         public string better_phrase;
+        /// <summary>debrief-better-line-heard: the doctor's live voice of better_phrase when the day changed it (else empty).</summary>
+        public string better_audio_wav_base64;
     }
 
     [Serializable]

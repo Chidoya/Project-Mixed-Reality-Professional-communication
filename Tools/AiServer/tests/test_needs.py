@@ -105,8 +105,9 @@ def fixture_checks(eng: Engine) -> None:
 def engine_checks(eng: Engine, llm: FakeLlm) -> None:
     """The engine logs the needs per turn and keeps them in the transcript; the replay gives the same state."""
     s, op = eng.start_session("disappointed_patient", day="afraid+high_pain+dog+dock_worker+lying")
-    check(s.needs["feel_heard"]["cues"] == [{"turn": 0, "line": op["reply"]}],
-          f"the opening is a cue ('Nobody tells me anything') ({s.needs['feel_heard']['cues']})")
+    # knows-diagnosis-wants-explanation: the afraid opening asks about the illness he was told about
+    check(s.needs["know_why"]["cues"] == [{"turn": 0, "line": op["reply"]}],
+          f"the opening is a cue ('Is that bad? Could it get worse?') ({s.needs['know_why']['cues']})")
     llm.next_labels, llm.replies = ["introduced_self"], ["I keep thinking about Max at home."]
     r1 = eng.run_turn(s, "Hello, I'm Sam, one of the nurses.")
     llm.next_labels, llm.replies = ["named_emotion"], ["My knee hurts so much today."]
@@ -114,7 +115,7 @@ def engine_checks(eng: Engine, llm: FakeLlm) -> None:
     prompt2 = llm.last_system["actor"]
     llm.next_labels = ["deferred_to_doctor"]
     r3 = eng.run_turn(s, "Only the doctor can decide when you go home, and I'll ask about the pain.")
-    check(r1["needs"] == {"missed": ["feel_heard"], "cue": "worry"}, f"turn 1: feeling cue missed, Max is a cue ({r1['needs']})")
+    check(r1["needs"] == {"missed": ["know_why"], "cue": "worry"}, f"turn 1: his question missed, Max is a cue ({r1['needs']})")
     check(r2["needs"].get("met") == ["feel_heard"] and r2["needs"].get("missed") == ["worry"]
           and r2["needs"].get("cue") == "pain", f"turn 2: feeling met, Max missed, pain is a cue ({r2['needs']})")
     check(sorted(r3["needs"].get("partly", [])) == ["know_why", "pain"] and r3["needs"].get("followed") == ["pain"],

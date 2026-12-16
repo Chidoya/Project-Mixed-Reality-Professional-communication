@@ -174,7 +174,18 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   de pagina's, een nieuwe stap om iets aan te geven (glas naar de collega), en de tekst op het overdrachtsblad past op het blad.
   Getest: Python-tests, live met Ollama, `RunShiftBriefing` geslaagd, `RunPrototype1` (gekende check van 10 beurten),
   EditMode 64/67. Niet op de Quest 3 getest.
+- 2026-12-14: Liam, `Project_feedback` (`feature/liam/playtest-feedback`, lokaal), roadmap 34 en 36
+  (`electric-beds-actions-in-order`): elektrische bedden in alle kamers, in 1A rechtop helpen met de afstandsbediening
+  na zijn ja (zonder ja kost het vertrouwen), water pas als hij rechtop zit, hij vraagt geen gedane actie opnieuw.
+  Getest: Python-tests en playthroughs 20/20, EditMode 87/87, smoke tests bedside, patient presence, scenario 1 en
+  bedside live. Niet op de Quest 3 getest.
+- 2026-12-14: Liam, `Project_feedback` (`feature/liam/playtest-feedback`, lokaal), roadmap 45 en 46
+  (`patient-view-reminder-goal-first`): de Y-knop licht op aan de linkercontroller als de student de patient view na 3
+  beurten (of na een daling van zijn vertrouwen) nog niet gebruikte, hoogstens 2 keer per gesprek; het klembord opent
+  op de Goal-pagina. Getest: EditMode 98/98, smoke test `RunPatientViewReminder`. Niet op de Quest 3 getest.
 - 2026-12-15: Jalil (met Claude), op `jalil`: Liam's `gameplay/feedback` ingevoegd (fast-forward). De GPS-minikaart is
   vervangen door een rond blauw verkeersbord met een witte pijl (Blender-model `Tools/Blender/gps_sign.py`, `GpsSign`): de
   pijl wijst naar het volgende punt van de route. `RunWardNavigation` slaagt behalve de bekende GC-check; screenshots in
   `docs/Screenshots/gps_sign/`. Niet op de Quest 3 getest.
+- 2026-12-16: Jalil (met Claude), op `jalil`: Liam's nieuwste `gameplay/feedback` (14 commits, o.a. de elektrische
+  bedden) ingevoegd met een merge-commit; `Prototype1.unity` van Liam overgenomen en daarna opnieuw gebouwd.

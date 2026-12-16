@@ -1844,7 +1844,7 @@ van roadmap 4).
 | Object (`Bedside Actions (Room_1A)`) | Wat |
 | --- | --- |
 | `Water Cart` met `Water Cup` (`WaterCup`, `XRGrabInteractable`) | Kar aan het voeteneinde (kant van de stoel). Na een aanvaard aanbod licht er een blauwe ring onder de beker op; vastnemen (grip) en naar zijn rechterhand brengen (30 cm). Hij houdt de beker vast. Elders loslaten: de beker gaat terug naar de kar. |
-| `Sit Up Button` (`SitUpAction`, `XRSimpleInteractable`) | Blauwe knop "Help him sit up" boven het voeteneinde, enkel na een aanvaard aanbod. Trigger: hij gaat rechtop op de rand van zijn bed zitten (kant van het nachtkastje), in de `Sitting`-state; `AiNpc.PoseOverride` houdt die houding tijdens de rest van het gesprek. |
+| `Sit Up Button` (`SitUpAction`, `XRSimpleInteractable`) | Sinds roadmap 34 en 36 (sectie 45h) vervangen door het elektrische bed: `sit_up` is het bed omhoog zetten na zijn ja. Vroeger: blauwe knop "Help him sit up" boven het voeteneinde, enkel na een aanvaard aanbod. Trigger: hij gaat rechtop op de rand van zijn bed zitten (kant van het nachtkastje), in de `Sitting`-state; `AiNpc.PoseOverride` houdt die houding tijdens de rest van het gesprek. |
 | `BedsideActions` | Ontgrendelt een actie bij `accepts`, stuurt het event één keer (`AiNpc.SendEvent`, reactie via `ActionReacted`, niet via `TurnApplied`), en zet bij een nieuw gesprek (Try again) alles terug: beker op de kar, knop weg, patiënt weer liggend. |
 
 ### 25.3 Tests
@@ -3235,3 +3235,100 @@ vraag over hem waarvan alle labels wegvallen, wordt `asked_open_question` (`Engi
 (de 2 foute zijn beledigingen, al fout sinds 42). Alle playthroughs slagen (round1 en video call, al lang fout, nu ook).
 `test_conversation_length.py`: de checks "minstens 10 beurten" falen (END na 6 tot 9 beurten), ook op de bevroren stand
 `stand-2026-12-14`, dus niet door deze change. Unity: compile 0 fouten, EditMode 23/23. Niet getest op de Quest 3.
+
+### 45f. De betere zin na "You could have said" is altijd hoorbaar (change `debrief-better-line-heard`, roadmap 40)
+
+Playtest 2026-12-14 (sessie 2, geëscaleerd, verjaardag): de dokter zei "You could have said:" en daarna niets. Oorzaak:
+de dag geeft rubric-item 5 een eigen betere zin (de `help_example` van de zorg, bv. "We could set up a video call so
+you can see her on her birthday."). De opgenomen clip `s1_item5_better` zegt een andere zin, dus
+`DebriefVoiceLibrary.For` liet de clip bewust weg, en in Prototype1 staat de ondertitel van de dokter uit
+(`_showSubtitle`): niets te horen, niets te zien.
+
+| Wat | Waar | Hoe |
+| --- | --- | --- |
+| Live stem voor gewijzigde zinnen | `server.with_doctor_voice` | Naast de feedbackpunten krijgt elk item waarvan `better_phrase` verschilt van het scenario zoals in het bestand (`engine.scenario(id).raw`, niet `session.scenario.raw`: dat heeft de dag al) een `better_audio_wav_base64` in de stem van de dokter. Enkel in het antwoord, niet in de bewaarde sessie. Een stem die faalt: lege audio, de tekst blijft |
+| Clip kiezen | `DebriefDirector.BetterLineFor` | De opgenomen clip als zijn tekst deze zin is (`DebriefVoiceLibrary.HasClipFor`), anders de live clip van de server (`DebriefItem.BetterClip`, vrijgegeven in `DebriefData.ReleaseClips`), anders enkel tekst. Geen zin: geen lijn, dus geen "You could have said" |
+| Nooit stil en onzichtbaar | `DoctorSpeaker._subtitleWhenNoVoice` (standaard aan) | Een lijn met tekst maar zonder clip toont haar ondertitel, ook waar de ondertitel uit staat (Prototype1). Dekt ook een mislukte live stem van een feedbackpunt. `CurrentHasVoice` voor tests |
+
+Tests: `tests/test_debrief_better_voice.py` (geen Ollama of Piper), EditMode `DebriefBetterLineTests` (6, debrief-tests
+21/21), smoke test `RunDebriefFeedback`: de herinnering van item 5 met de zin van de dag zegt ze met stem. In die smoke
+test faalt één oudere check ("note 3 the praise" verwacht "named his sadness", de data zegt sinds roadmap 31 "You named his
+feeling"), niet door deze change. Niet getest op de Quest 3.
+
+### 45g. Hij kent zijn diagnose, hij wil ze begrijpen (change `knows-diagnosis-wants-explanation`, roadmap 44)
+
+Playtest 2026-12-14 (tweede ronde): hij deed alsof niemand hem iets verteld had ("What is actually wrong with my leg?",
+"Nobody tells me anything"). In het echt heeft de dokter het al gezegd: infectie rond de nieuwe knie, antibiotica via
+het infuus, nog een paar dagen. Wat hij mist is begrijpen, en een verpleegkundige die hem daarbij helpt.
+
+| Wat | Waar (`disappointed_patient.json`) | Hoe |
+| --- | --- | --- |
+| Hij weet het | `persona.description`, `facts[0]` | De dokter vertelde het vanochtend op haar ronde; hij weet WAT, niet waarom het zo lang duurt, of het ernstig is, waarom het infuus |
+| Zijn vraag | `needs[know_why]` | Id blijft. `cue_note`: één vraag om het te begrijpen, nooit "wat is er met mijn been". `cue_words` zonder "nobody tells" / "wrong with", met "so long", "serious", "worse". Checklist: "Help him understand his illness" |
+| Voldaan / deels | `explained_why_staying` (breder), nieuw label `asked_what_he_knows` | Eerlijk antwoord op zijn vraag = voldaan. Eerst vragen wat de dokter zei = deels (zoals `deferred_to_doctor`, `gave_concrete_timeline`), telt ook mee in de B1-uitweg (`or_condition`). De beschrijving van `explained_why_staying` zegt expliciet dat geruststellen over wat nu of straks gebeurt `reassured` is: zonder die zin pakte het model twee oude labelzinnen fout |
+| Openingen | `days.moods.afraid/angry` | afraid: "Nurse... the doctor said it's an infection. Is that bad? Could it get worse?" (meteen een hint van `know_why`), angry: "Finally someone. The doctor said a few more days. Why does this take so long?" |
+| Begrepen | `rules.understood.note_by_mood` | "explained your illness" in plaats van enkel "why you have to stay" |
+| Nabespreking | rubric-item 3 | "Helps him understand his illness"; feedback 0/1/2 en betere zin nieuw, clips `s1_item3_*` opnieuw gemaakt (`gen_doctor_lines.py --only-missing`, import via `DebriefAssets.ImportMenu`) |
+| Gedachte (patient view) | `InnerVoiceByWorry.json`, `InnerVoiceLines.asset` | `losing_leg`/anger: "The doctor said infection and walked off. What does that even mean?" + clip (`gen_inner_voice.py losing_leg_anger`) |
+
+Alle nieuwe teksten zijn van Claude, na te lezen door de inhoudsexpert. Tests: `tests/test_knows_diagnosis.py`,
+8 nieuwe labelzinnen (labeltests 54/55, de ene fout is een scheldzin die ook voordien fout ging), `test_needs.py` en
+`test_playtest_2026_12_14.py` volgen het nieuwe gedrag (de afraid-opening is nu een hint van `know_why`). Niet getest op
+de Quest 3.
+
+### 45h. Elektrische bedden en de acties in de juiste volgorde (change `electric-beds-actions-in-order`, roadmap 34 en 36)
+
+Playtest 2026-12-14: hij dronk liggend, vroeg na het drinken opnieuw water, en zei op "I will give you water" (zonder
+water) de reactie van rechtop zitten. En: alle bedden elektrisch, rechtop helpen met een afstandsbediening.
+
+**Server** (`engine.py`, data in `disappointed_patient.json` `rules.bed` en `events`)
+
+| Wat | Hoe |
+| --- | --- |
+| Houding | `Session.posture`: `lying`, `sitting` (rechtop in bed) of `edge` (start `getting_up`). Events zetten ze (`rules.bed.posture_after`: `helped_sit_up` en `bed_raised_unasked` = sitting, `bed_lowered` = lying); `kept_him_safe` op de rand = lying |
+| Gedane acties | `Session.done_actions` (uit `actions.*.event`); weer plat maakt `sit_up` opnieuw mogelijk. Beide in het transcript |
+| Prompt | Eén regel met zijn houding en wat al gedaan is ("Do not ask for these again") |
+| Al gedaan aanbod | `_offer_prompt` en `_accepts`: vriendelijk nee, `accepts` false (ook `sit_up` als hij niet ligt) |
+| Antwoordcontrole | `_bed_problem`: een reactiezin van een event die in dit gesprek gezegd werd, of een vraag om een gedane actie = nieuwe poging, daarna de reservezin |
+| Nieuwe events | `bed_raised_unasked` (spanning +3, vertrouwen -3, "Whoa... warn me first?"), `bed_lowered` (niets), `water_while_lying` ("Can you raise my bed first? I'll spill it.") |
+
+**Unity**
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `ElectricBedBuilder` | `Assets/Hospital/Editor/UWard` | Bed uit primitieven in alle 15 kamers (`UWardBuilder.BuildRoomPrefab`), op de voetafdruk van het Kenney-bed (2,00 x 1,02 m, gemeten met een probe), matras op 0,5 m. `HeadSection` (scharnier op matrashoogte, 0,30 m van het midden naar het hoofdeinde, net voorbij zijn onderrug) met matras en kussen, bedhekken langs het bovenlichaam, `Remote` met knoppen UP/DOWN aan een `Cord` aan de buitenkant van het voeteneinde. `MakeInteractive` (enkel 1A) voegt het motorgeluid en de werkende afstandsbediening toe. Bewegende delen zijn niet static |
+| `ElectricBed` | `Scripts/BedsideActions` | Hoek 0 tot 60 graden, 12 graden per seconde, motorgeluid (`Audio/Bed/BedMotor.wav`, gemaakt met `tools/gen_bed_motor.py`, placeholder). `RaisedPastHalf` en `Lowered` (plat na over de helft), `ResetBed` zonder events |
+| `BedRemote` | idem | Grip = vastnemen, joystick van die hand omhoog/omlaag; of met de laser een knop vasthouden. Losgelaten hangt hij terug; verder dan 1,4 m glipt hij uit de hand. De kabel volgt |
+| `BedPosture` | idem, op de patiënt | Na de Animator (volgorde 40, voor `HeadLookAt`) draaien rug, borst en nek (0,75 / 0,2 / 0,05) rond de as van het scharnier. Niet op de bedrand. `Unrotate` laat `HandToMouthIK` mikken waar zijn mond zonder die draai zou zijn (anders zat het glas 0,29 m naast zijn mond) |
+| `RaiseBedAction` | idem, op de afstandsbediening | Is `sit_up`: na zijn ja gloeit de afstandsbediening; `BedsideActions` voltooit ze als het bed over de helft gaat |
+| `BedsideActions` | idem | Bed over de helft na zijn ja = `helped_sit_up`; zonder ja = `bed_raised_unasked` (één keer tot het weer plat is); weer plat = `bed_lowered` en `sit_up` moet opnieuw. Het glas (`HandOverItem.CanHandOver`) neemt hij niet liggend: het gaat terug, blijft ontgrendeld, `water_while_lying` hoogstens om de 10 s. Try again legt het bed plat en hem terug neer |
+| `SitUpAction` | idem | Geen knop meer; blijft (verborgen, `Sit On Edge (getting_up start)`) voor de start `getting_up` van `PatientPresence` |
+
+De kamerprefabs zitten ook in Prototype1, Prototype1_LOD en `liam_ai_gesprek_test`: die hebben dus ook elektrische
+bedden. Enkel Prototype1 (opnieuw gebouwd) heeft een werkende afstandsbediening in 1A.
+
+Tests: `tests/test_actions_in_order.py`, playthroughs 20/20 (round1 nu met een liggende start), EditMode
+`ElectricBedTests` (9) en `UWardSceneTests` (16), Play mode `RunBedsideActions` (herschreven voor het bed),
+`RunPatientPresence`, `RunScenario1Patient`, `RunBedsideActionsLive` (met de AI-server). Niet getest op de Quest 3:
+de afstandsbediening in de hand, de joystick naast het lopen, zijn rug die het bed volgt, 72 fps.
+
+### 45i. Herinnering aan de patient view, het klembord opent op Goal (change `patient-view-reminder-goal-first`, roadmap 45 en 46)
+
+Playtest 2026-12-14 (tweede ronde): spelers vergeten de patient view (Y) tijdens het gesprek, en de Goal-pagina van
+het klembord (taak, nachtnotities, checklist van zijn noden) wordt over het hoofd gezien.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `PatientViewReminder` | `Assets/Hospital/Scripts/AiTalk` | Luistert naar `AiNpc.TurnApplied` en `ConversationStarting` en naar `PovController.PovChanged` (Jalil, enkel gelezen). Na 3 beurten van de student zonder Y (opening, echo, retry en reserveantwoorden tellen niet), of eerder als zijn vertrouwen in één beurt 10 of meer zakt: de Y-knop op de linkercontroller pulseert (eigen `ControllerButtonHighlight`, `Secondary`), een trilling (om de 2 s opnieuw) en het label "Y: see through his eyes". Hoogstens 2 keer per gesprek, daarna telt het opnieuw vanaf 0 beurten; niet als hij Y al gebruikte, niet in de patient view, niet als `PovController.WhyNot()` een reden geeft (te ver, te snel, geen gesprek). Weg na 6 s of bij een wissel. Alle getallen en de tekst in de inspector |
+| `PatientViewReminderSetup` | `Assets/Hospital/Editor/AiTalk` | Eigen marker (geel `ButtonHighlight.mat` van de briefing) en label op `Left Controller`, los van die van de tutorial; vanuit `LiamPrototype1Setup` na `BriefingSetup` |
+| `ClipboardStartPage` | `Assets/Hospital/Scripts/AiTalk`, op het klembord | Toont de pagina met de naam `Goal` in `Start` (na `DevClipboard.Awake`, dus wanneer het klembord voor het eerst actief wordt: het hangt aan de linkercontroller) en bij `AiShift.StageChanged` naar `Running`. Voordien opende het op Tasks (volgorde Tasks, Patient, Goal, Guide). Een naam die niet bestaat, verandert niets. `DevClipboard` en `AiShift` (Jalil) worden niet aangepast |
+| `ClipboardStartPageSetup` | `Assets/Hospital/Editor/AiTalk` | Vanuit `LiamPrototype1Setup` na `NurseNameEntrySetup` |
+
+Het label staat op dezelfde plek als de hints van de tutorial, boven de linkercontroller: met het klembord in die hand
+bedekt het 6 s een deel van het klembord. De tekst van het label is van Claude en moet nog nagelezen worden door de
+inhoudsexpert.
+
+Tests: EditMode `PatientViewReminderTests` (11: de regels van de herinnering en de startpagina), Play mode
+`RunPatientViewReminder` (Prototype1, zonder AI-server: Goal bij de start en bij de start van de shift, de herinnering
+bekabeld, uit zolang wisselen niet kan, Y licht op na 3 beurten, weg bij een wissel). Niet getest op de Quest 3:
+zichtbaarheid en hinder van het label, de trilling, 72 fps.

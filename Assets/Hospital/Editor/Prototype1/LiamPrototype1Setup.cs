@@ -66,11 +66,15 @@ namespace ProCommVR.Hospital.Prototype1.Editor
             ProCommVR.Hospital.AiTalk.Editor.NeedsChecklistSetup.AddToClipboard(npc);
             // nurse-name-entry: the clipboard first asks the student's name; the start computer waits for it.
             ProCommVR.Hospital.AiTalk.Editor.NurseNameEntrySetup.AddToClipboard();
+            // patient-view-reminder-goal-first (46): the clipboard opens on the Goal page (start and shift start).
+            ProCommVR.Hospital.AiTalk.Editor.ClipboardStartPageSetup.AddToClipboard();
 
             // 3. The debrief at the head doctor.
             DebriefSetup.AddToScene(prototype);
             // shift-handover: the briefing room before the shift (tutorial + the night nurse's handover).
             ProCommVR.Hospital.Briefing.Editor.BriefingSetup.AddToScene(prototype);
+            // patient-view-reminder-goal-first (45): Y pulses on the left controller while the patient view is not used.
+            ProCommVR.Hospital.AiTalk.Editor.PatientViewReminderSetup.AddToScene(npc);
             Debug.Log($"{LogPrefix}patient {patient.name} is PatientX_Scenario1, patient POV plus in {room.name} ({povPlus.name}), debrief added.");
         }
 

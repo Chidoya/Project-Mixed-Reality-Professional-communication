@@ -25,6 +25,8 @@ namespace ProCommVR.Hospital.Debrief
         public string EvidenceQuote;
         public int EvidenceTurn;
         public bool Uncertain;
+        /// <summary>debrief-better-line-heard: the doctor's live voice of the better phrase when the day changed it.</summary>
+        [NonSerialized] public AudioClip BetterClip;
     }
 
     /// <summary>The critical error that ended the conversation (only when there was one).</summary>
@@ -200,6 +202,11 @@ namespace ProCommVR.Hospital.Debrief
                 Release(p.BetterClip);
                 p.Clip = p.BetterClip = null;
             }
+            foreach (var item in Items)
+            {
+                Release(item.BetterClip);
+                item.BetterClip = null;
+            }
 
             static void Release(AudioClip clip)
             {
@@ -342,6 +349,7 @@ namespace ProCommVR.Hospital.Debrief
                     Feedback = english ? item.feedback_en : item.feedback,
                     FeedbackIsEnglish = english,
                     BetterPhrase = item.better_phrase,
+                    BetterClip = ToClip(item.better_audio_wav_base64, $"debrief_item{item.id}_better"),
                     EvidenceQuote = item.evidence_quote,
                     EvidenceTurn = item.evidence_turn,
                     Uncertain = item.uncertain,

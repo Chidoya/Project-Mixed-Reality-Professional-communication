@@ -110,6 +110,7 @@ namespace ProCommVR.Editor.Testing
                 "bedside" => BedsideActionsTest(),
                 "bedside-live" => BedsideActionsLiveTest(),
                 "briefing" => ShiftBriefingTest(),
+                "reminder" => PatientViewReminderTest(), // patient-view-reminder-goal-first
                 _ => Fail($"Unknown debrief test '{test}'."),
             };
             EditorApplication.update += Tick;
@@ -393,6 +394,36 @@ namespace ProCommVR.Editor.Testing
                         Check(director.LastMemoryWasGood && keys.Contains("memory_good") && !keys.Contains("memory_better"),
                             $"the good moment of turn {goodTurn.Index} is praised, without 'You could have said' ({string.Join(", ", keys)})");
                     }
+
+                    // debrief-better-line-heard (roadmap 40): the day gave item 5 its own better phrase (no recorded clip
+                    // for that text); its memory says it with the server's live clip, never silently
+                    const string dayPhrase = "We could set up a video call so you can see her on her birthday.";
+                    var dayItem = director.Data.Items.First(i => i.Id == 5);
+                    dayItem.EvidenceTurn = 4;
+                    dayItem.Score = 0;
+                    dayItem.BetterPhrase = dayPhrase;
+                    dayItem.BetterClip = AudioClip.Create("smoke_day_better", 22050, 1, 22050, false);
+                    bool introSaid = false, heard = false, silent = false;
+                    director.RequestMemory(4);
+                    foreach (var step in WaitFor(() => director.Memory.IsPlaying, 10f))
+                        yield return step;
+                    var dayUntil = Time.realtimeSinceStartup + 60f;
+                    while (director.Memory.IsPlaying && Time.realtimeSinceStartup < dayUntil)
+                    {
+                        introSaid |= director.Doctor.CurrentKey == "memory_better";
+                        if (director.Doctor.IsSpeaking && director.Doctor.CurrentText == dayPhrase)
+                        {
+                            heard |= director.Doctor.CurrentHasVoice;
+                            silent |= !director.Doctor.CurrentHasVoice;
+                        }
+                        yield return null;
+                    }
+                    foreach (var step in WaitFor(() => director.ChoiceOpen, 20f))
+                        yield return step;
+                    Check(introSaid && heard && !silent,
+                        $"the day's better phrase of item 5 follows 'You could have said' with a voice (intro {introSaid}, voiced {heard}, silent {silent})");
+                    Object.Destroy(dayItem.BetterClip);
+                    dayItem.BetterClip = null;
                 }
 
                 // Try again (A): the panel's Retried, a new conversation clears the recorder.
@@ -755,9 +786,11 @@ namespace ProCommVR.Editor.Testing
         }
 
         /// <summary>
-        /// bedside-actions without the AI server: the cup and the sit-up button are locked until a turn says the patient
-        /// accepts; the cup goes into his hand; sitting up puts him on the edge of the bed in the Sitting pose; a new
-        /// conversation locks everything and lays him down again.
+        /// bedside-actions without the AI server: the cup and the bed's remote hint are locked until a turn says the patient
+        /// accepts. electric-beds-actions-in-order (roadmap 34 + 36): lying flat he does not take the glass; raising the bed
+        /// without his yes sends bed_raised_unasked, flat again bed_lowered; after his yes raising it helps him sit up
+        /// (helped_sit_up) and his upper body follows the bed; then the cup goes into his hand and he drinks; a new
+        /// conversation locks everything and lowers the bed.
         /// </summary>
         private static IEnumerator BedsideActionsTest()
         {
@@ -768,11 +801,18 @@ namespace ProCommVR.Editor.Testing
             if (Errors.Count > 0)
                 yield break;
             var cup = (ProCommVR.Hospital.BedsideActions.WaterCup)actions.Bindings.First(b => b.Action == "give_water").Target;
-            var sitUp = (ProCommVR.Hospital.BedsideActions.SitUpAction)actions.Bindings.First(b => b.Action == "sit_up").Target;
+            var raise = actions.Bindings.First(b => b.Action == "sit_up").Target as ProCommVR.Hospital.BedsideActions.RaiseBedAction;
+            var bed = actions.Bed;
+            Check(raise != null && bed != null && raise.Bed == bed && bed.GetComponentInChildren<ProCommVR.Hospital.BedsideActions.BedRemote>() != null,
+                "sit_up is the electric bed of room 1A, with a working remote");
+            if (Errors.Count > 0)
+                yield break;
             var grab = cup.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
-            var button = sitUp.GetComponent<Renderer>();
+            var hint = raise.transform.Find("Hint (he said yes: raise the bed)").gameObject;
+            // A lying day (a random getting_up day would put him on the edge of the bed, see PatientPresence)
+            PatientDayState.Set(npc.ScenarioId, new AiDay { id = "sad+fine+birthday+baker+lying", mood = "sad", start = "lying", room_clues = new string[0] });
             yield return 0.5f;
-            Check(!grab.enabled && !button.enabled, "before an offer: the cup cannot be taken and there is no sit-up button");
+            Check(!grab.enabled && !hint.activeSelf && bed.IsFlat, "before an offer: the cup cannot be taken, no hint on the remote, the bed is flat");
             flow.Teleport((Transform)new SerializedObject(flow).FindProperty("_patientSpot").objectReferenceValue);
             yield return 0.3f;
             Screenshot("bedside-locked");
@@ -782,9 +822,46 @@ namespace ProCommVR.Editor.Testing
             onTurn.Invoke(actions, new object[] { new AiTurn { offered_action = "give_water", accepts = false } });
             Check(!grab.enabled, "declined: the cup stays locked");
             onTurn.Invoke(actions, new object[] { new AiTurn { offered_action = "give_water", accepts = true } });
-            Check(grab.enabled && !button.enabled, "accepted drink: only the cup is unlocked");
+            Check(grab.enabled && !hint.activeSelf, "accepted drink: only the cup is unlocked");
+            Check(actions.LyingFlat && cup.CanHandOver != null && !cup.CanHandOver(), "lying flat he does not take the glass yet");
+            var refused = typeof(ProCommVR.Hospital.BedsideActions.BedsideActions).GetMethod("OnDrinkRefused",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            refused.Invoke(actions, new object[] { cup });
+            Check(actions.Sent.Contains("water_while_lying") && cup.IsUnlocked && !cup.IsDone, "the glass while flat: water_while_lying, the cup stays unlocked");
+
             var animator = npc.GetComponentInChildren<Animator>();
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // batchmode: measure the real pose
+            float HeadAboveHips() => animator.GetBoneTransform(HumanBodyBones.Head).position.y - animator.GetBoneTransform(HumanBodyBones.Hips).position.y;
+            var flat = HeadAboveHips();
+            var lying = npc.transform.position;
+            // Raised without his yes, then flat again
+            bed.SetAngle(bed.MaxAngle * 0.7f);
+            Check(actions.Sent.Contains("bed_raised_unasked") && !raise.IsDone, "raised without his yes: bed_raised_unasked, sit_up not done");
+            bed.SetAngle(0f);
+            Check(actions.Sent.Contains("bed_lowered") && actions.LyingFlat, "flat again: bed_lowered, he lies flat");
+
+            // After his yes: raising the bed helps him sit up
+            onTurn.Invoke(actions, new object[] { new AiTurn { offered_action = "sit_up", accepts = true } });
+            Check(hint.activeSelf && raise.IsUnlocked, "accepted sit up: the remote glows");
+            yield return 0.3f;
+            Screenshot("bedside-remote-hint");
+            var unasked = actions.Sent.Count(e => e == "bed_raised_unasked");
+            bed.SetAngle(bed.MaxAngle * 0.4f);
+            Check(!raise.IsDone, "a little up is not yet sitting up");
+            bed.SetAngle(bed.MaxAngle * 0.75f);
+            Check(raise.IsDone && actions.Done.Contains("helped_sit_up") && !hint.activeSelf &&
+                  actions.Sent.Count(e => e == "bed_raised_unasked") == unasked, "past half way after his yes: helped_sit_up (not unasked)");
+            yield return 0.5f;
+            var raised = HeadAboveHips();
+            Log($"head above hips: flat {flat:0.00} m, raised {raised:0.00} m (bed {bed.Angle:0} degrees)");
+            Check(raised - flat > 0.25f, $"his upper body follows the bed (head {flat:0.00} -> {raised:0.00} m above the hips)");
+            Check(Vector3.Distance(npc.transform.position, lying) < 0.01f && string.IsNullOrEmpty(npc.PoseOverride),
+                "he sits up IN his bed (no move to the edge, no other pose)");
+            FaceShot(npc, "bedside-bed-raised");
+            Screenshot("bedside-sitting");
+
+            // Sitting up he takes the glass and drinks
+            Check(!actions.LyingFlat && cup.CanHandOver(), "sitting up he may take the glass");
             Check(cup.Complete() && cup.transform.parent == cup.PatientHand, "the cup goes into his hand");
             yield return 0.3f;
             Screenshot("bedside-water");
@@ -816,30 +893,16 @@ namespace ProCommVR.Editor.Testing
             yield return 2f;
             Check(wear != null && wear.HasUsed && glasses.transform.parent == eyes, "he puts his glasses on (they sit on his head)");
             FaceShot(npc, "bedside-glasses-on");
-            var lying = npc.transform.position;
-            onTurn.Invoke(actions, new object[] { new AiTurn { offered_action = "sit_up", accepts = true } });
-            Check(button.enabled, "accepted sit up: the button shows");
-            yield return 0.3f;
-            Screenshot("bedside-sit-up-button");
-            sitUp.Complete();
-            yield return 1.5f;
-            var hips = animator.GetBoneTransform(HumanBodyBones.Hips).position;
-            var head = animator.GetBoneTransform(HumanBodyBones.Head).position;
-            var bed = GameObject.Find("Room_1A").transform.Find("Furniture/Bed");
-            var bedBounds = bed.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
-            Check(sitUp.IsSitting && npc.PoseOverride == "Sitting" && animator.GetCurrentAnimatorStateInfo(0).IsName("Sitting"),
-                $"he is in the Sitting pose ({npc.PoseOverride})");
-            Log($"sitting: root {npc.transform.position}, hips {hips}, head {head}, spot {GameObject.Find("Sit Up Spot (hips, facing out)")?.transform.position}");
-            Check(head.y - hips.y > 0.45f, $"he sits up: head {head.y - hips.y:0.00} m above the hips");
-            Check(bedBounds.Contains(new Vector3(hips.x, bedBounds.center.y, hips.z)) && Mathf.Abs(hips.y - bedBounds.max.y) < 0.3f,
-                $"his hips are on the bed (hips {hips.y:0.00} m, bed top {bedBounds.max.y:0.00} m)");
-            Screenshot("bedside-sitting");
 
             actions.ResetAll();
             yield return 1f;
-            Check(!sitUp.IsSitting && string.IsNullOrEmpty(npc.PoseOverride) && Vector3.Distance(npc.transform.position, lying) < 0.01f,
-                "Try again: he lies down again where he lay");
-            Check(!grab.enabled && cup.transform.parent != cup.PatientHand && !button.enabled, "Try again: the cup is back on the cart, all locked");
+            Check(bed.IsFlat && !raise.IsUnlocked && !raise.IsDone && !hint.activeSelf && actions.Sent.Count == 0,
+                "Try again: the bed is flat again, sit_up locked, nothing sent");
+            var after = HeadAboveHips();
+            Check(Mathf.Abs(after - flat) < 0.05f && Vector3.Distance(npc.transform.position, lying) < 0.01f,
+                $"Try again: he lies flat where he lay (head {after:0.00} m above the hips, was {flat:0.00}; moved " +
+                $"{Vector3.Distance(npc.transform.position, lying):0.000} m)");
+            Check(!grab.enabled && cup.transform.parent != cup.PatientHand, "Try again: the cup is back on the cart, all locked");
             Check(eyes == null || glasses.transform.parent != eyes, "Try again: the glasses are back on the nightstand");
         }
 
@@ -861,8 +924,8 @@ namespace ProCommVR.Editor.Testing
         }
 
         /// <summary>
-        /// bedside-actions with the AI server: typed offers to sit up until the patient says yes, the button unlocks, sitting
-        /// up sends the event and he answers with a short line and his voice.
+        /// bedside-actions with the AI server: typed offers to sit up until the patient says yes, the remote unlocks, raising the bed
+        /// past half way sends the event and he answers with a short line and his voice.
         /// </summary>
         private static IEnumerator BedsideActionsLiveTest()
         {
@@ -873,8 +936,9 @@ namespace ProCommVR.Editor.Testing
             Check(actions && npc && flow && start, "Prototype1 has the bedside actions and the AI patient");
             if (Errors.Count > 0)
                 yield break;
-            var sitUp = (ProCommVR.Hospital.BedsideActions.SitUpAction)actions.Bindings.First(b => b.Action == "sit_up").Target;
-            PatientDayState.Set(npc.ScenarioId, new AiDay { id = "sad+fine+birthday", mood = "sad", room_clues = new string[0] });
+            var sitUp = (ProCommVR.Hospital.BedsideActions.RaiseBedAction)actions.Bindings.First(b => b.Action == "sit_up").Target;
+            // electric-beds: a lying start (on the getting_up start he already sits on the edge, so he says no to sitting up)
+            PatientDayState.Set(npc.ScenarioId, new AiDay { id = "sad+fine+birthday+baker+lying", mood = "sad", start = "lying", room_clues = new string[0] });
             Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular); NurseName.Set("Tester"); // nurse-name-entry
             start.Press();
             flow.Teleport((Transform)new SerializedObject(flow).FindProperty("_patientSpot").objectReferenceValue);
@@ -915,10 +979,10 @@ namespace ProCommVR.Editor.Testing
                     break;
             }
             Check(offer != null && offer.offered_action == "sit_up", "the server recognises the offer to sit up");
-            Check(offer != null && offer.accepts == sitUp.IsUnlocked, $"the button follows his answer (accepts {offer?.accepts}, shown {sitUp.IsUnlocked})");
+            Check(offer != null && offer.accepts == sitUp.IsUnlocked, $"the remote follows his answer (accepts {offer?.accepts}, unlocked {sitUp.IsUnlocked})");
             if (offer == null || !offer.accepts)
                 yield break;
-            sitUp.Complete();
+            sitUp.Bed.SetAngle(sitUp.Bed.MaxAngle); // the remote raises the bed past half way: helped_sit_up
             foreach (var step in WaitFor(() => reaction != null, 60f))
                 yield return step;
             Check(reaction != null && !string.IsNullOrEmpty(reaction.reply) && !string.IsNullOrEmpty(reaction.audio_wav_base64),

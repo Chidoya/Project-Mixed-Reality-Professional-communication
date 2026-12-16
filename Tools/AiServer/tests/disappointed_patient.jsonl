@@ -45,3 +45,11 @@
 {"text": "I'll come back later this afternoon, bye.", "expect": ["said_goodbye"], "note": "goodbye-ends-the-talk"}
 {"text": "I'll be right back with your water.", "forbid": ["said_goodbye"], "allow": ["offered_support"], "note": "goodbye-ends-the-talk: only away for a moment"}
 {"text": "Hello, I'm Sam, one of the nurses.", "expect": ["introduced_self"], "forbid": ["said_goodbye"], "note": "goodbye-ends-the-talk: a greeting is no goodbye"}
+{"text": "What did the doctor tell you about your knee?", "expect": ["asked_what_he_knows"], "allow": ["asked_open_question"], "note": "roadmap 44: checks what he knows"}
+{"text": "What do you already know about the infection?", "expect": ["asked_what_he_knows"], "allow": ["asked_open_question"], "note": "roadmap 44: checks what he knows"}
+{"text": "What did you understand of what the doctor said this morning?", "expect": ["asked_what_he_knows"], "allow": ["asked_open_question"], "note": "roadmap 44: checks what he understood"}
+{"text": "It takes a few days because the antibiotics need time through the drip to get the infection under control.", "expect": ["explained_why_staying"], "allow": ["gave_concrete_timeline"], "note": "roadmap 44: why so long"}
+{"text": "It's a skin infection around your new knee. It is serious enough to treat well, and the antibiotics are working on it.", "expect": ["explained_why_staying"], "allow": ["reassured"], "note": "roadmap 44: is it serious"}
+{"text": "Through the drip the antibiotics go straight into your blood, so they work faster on the infection.", "expect": ["explained_why_staying"], "note": "roadmap 44: why the drip"}
+{"text": "How are you feeling today?", "expect": [], "allow": ["asked_open_question"], "forbid": ["asked_what_he_knows"], "note": "roadmap 44: a general open question is not asked_what_he_knows"}
+{"text": "What is on your mind about your granddaughter?", "expect": [], "allow": ["asked_open_question"], "forbid": ["asked_what_he_knows"], "note": "roadmap 44: an open question about his life is not asked_what_he_knows"}

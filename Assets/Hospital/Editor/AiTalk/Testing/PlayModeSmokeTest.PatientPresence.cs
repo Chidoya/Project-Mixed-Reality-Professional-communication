@@ -70,7 +70,7 @@ namespace ProCommVR.Editor.Testing
             Check(presence != null && npc != null && flow != null && actions != null, "room 1A has the patient presence, the AI patient and the bedside actions");
             if (Errors.Count > 0)
                 yield break;
-            var sitUp = (SitUpAction)actions.Bindings.First(b => b.Action == "sit_up").Target;
+            var sitUp = actions.GetComponentInChildren<SitUpAction>(true); // electric-beds: the edge sit-up has no button any more
             var face = npc.Face;
             var look = npc.HeadLook;
             Check(face != null && look != null && presence.Phone != null, $"he has a face, a head that looks and a phone (face {face != null}, look {look != null}, phone {presence.Phone != null})");
@@ -206,9 +206,12 @@ namespace ProCommVR.Editor.Testing
             Screenshot("presence-glasses-tablet");
             bedOnTurn.Invoke(actions, new object[] { new AiTurn { reply = "Could you hand me my glasses?", request = new AiRequest { id = "glasses", action = "hand_glasses" } } });
             Check(glasses.IsUnlocked && !tablet.IsUnlocked, "he asks for his glasses: only the glasses unlock");
-            var glassesSize = glasses.GetComponent<Renderer>().bounds.size;
+            // playtest 2026-12-13: the glasses are a model with their renderers on child objects
+            Vector3 GlassesSize() => glasses.GetComponentsInChildren<Renderer>().Select(r => r.bounds)
+                .Aggregate((x, y) => { x.Encapsulate(y); return x; }).size;
+            var glassesSize = GlassesSize();
             Check(glasses.Complete() && glasses.transform.parent == glasses.PatientHand
-                  && Mathf.Abs(glasses.GetComponent<Renderer>().bounds.size.magnitude - glassesSize.magnitude) < 0.05f,
+                  && Mathf.Abs(GlassesSize().magnitude - glassesSize.magnitude) < 0.05f,
                 "the glasses go into his hand, at their own size");
             bedOnTurn.Invoke(actions, new object[] { new AiTurn { reply = "Yes, please.", offered_action = "video_call", accepts = true } });
             Check(tablet.IsUnlocked, "he accepts the video call: the tablet unlocks");

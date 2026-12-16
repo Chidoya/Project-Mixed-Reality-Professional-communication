@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -30,6 +31,16 @@ namespace ProCommVR.Hospital.BedsideActions
         private Vector3 _homePosition;
         private Quaternion _homeRotation;
         private Vector3 _homeScale;
+        private float _lastRefused = float.NegativeInfinity;
+
+        /// <summary>
+        /// electric-beds-actions-in-order (roadmap 34): may he take it now? (the cup: not while he lies flat). Null = always.
+        /// When it says no, the item goes back, stays unlocked, and <see cref="Refused"/> fires (at most every
+        /// <see cref="RefuseInterval"/> seconds).
+        /// </summary>
+        public Func<bool> CanHandOver { get; set; }
+        public event Action<HandOverItem> Refused;
+        public const float RefuseInterval = 10f;
 
         public Transform PatientHand => _patientHand;
         public GameObject OnWhenDone => _onWhenDone;
@@ -66,6 +77,16 @@ namespace ProCommVR.Hospital.BedsideActions
             if (Vector3.Distance(transform.position, _patientHand.position) <= _deliverDistance)
             {
                 _grab.interactionManager?.CancelInteractableSelection((IXRSelectInteractable)_grab);
+                if (CanHandOver != null && !CanHandOver())
+                {
+                    GoHome();
+                    if (Time.time - _lastRefused >= RefuseInterval)
+                    {
+                        _lastRefused = Time.time;
+                        Refused?.Invoke(this);
+                    }
+                    return;
+                }
                 Complete();
             }
         }
@@ -87,6 +108,7 @@ namespace ProCommVR.Hospital.BedsideActions
         {
             if (_grab == null)
                 Awake();
+            _lastRefused = float.NegativeInfinity;
             _grab.enabled = false;
             if (_hint != null)
                 _hint.SetActive(false);
