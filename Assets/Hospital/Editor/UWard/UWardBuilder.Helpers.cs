@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ProCommVR.Hospital;
@@ -128,10 +129,36 @@ namespace ProCommVR.Editor
 
         // --- Kenney-meubels ---------------------------------------------------------------
 
+        /// <summary>hospital-kit: a model name with this prefix is a piece of the hospital download (HospitalKitSetup).</summary>
+        private const string KitModel = "Kit/";
+
+        /// <summary>
+        /// hospital-kit (2026-12-16): Kenney models that the hospital download replaces once its kit is set up (front +Z
+        /// like the Kenney models, origin in the middle of the footprint). Without the kit the Kenney models stay.
+        /// </summary>
+        private static readonly Dictionary<string, string> KitReplaces = new Dictionary<string, string>
+        {
+            { "cabinetBed", "BedsideCabinet" },
+            { "chairDesk", "OfficeChair" },
+            { "computerScreen", "Monitor" },
+            { "computerKeyboard", "Keyboard" },
+        };
+
         private static GameObject PlaceKenney(string model, Transform parent, string name, Vector3 footprintCenter, float yaw)
         {
-            var path = $"{KenneyFolder}/{model}.fbx";
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            GameObject asset;
+            string path;
+            if (model.StartsWith(KitModel) || (KitReplaces.TryGetValue(model, out var piece) && HospitalKitSetup.LoadPrefab(piece) != null))
+            {
+                var kitPiece = model.StartsWith(KitModel) ? model.Substring(KitModel.Length) : KitReplaces[model];
+                path = $"{HospitalKitSetup.PrefabFolder}/{kitPiece}.prefab";
+                asset = HospitalKitSetup.LoadPrefab(kitPiece);
+            }
+            else
+            {
+                path = $"{KenneyFolder}/{model}.fbx";
+                asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            }
             if (asset == null)
                 throw new FileNotFoundException("Kenney-model niet gevonden", path);
             var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);

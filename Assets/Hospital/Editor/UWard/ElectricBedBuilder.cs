@@ -110,12 +110,24 @@ namespace ProCommVR.Editor
 
             // The remote on the outside of the footboard (towards the student at the foot end), on the chair side when the
             // bed stands with its head against the outer wall (local -X), and its cord
+            AddRemote(t, -(halfW - RemoteFromSide), footboardTop, halfL - 0.05f);
+
+            bed.AddComponent<ElectricBed>().Configure(hinge, null);
+            Physics.SyncTransforms();
+            return bed;
+        }
+
+        /// <summary>
+        /// hospital-kit: the remote hangs 10 cm under the footboard top (boardTop) on its outside (boardOutside, local z), at
+        /// local x; its cord runs from CordAnchor on the footboard (2 cm inside) to the remote's top.
+        /// </summary>
+        private static void AddRemote(Transform t, float x, float boardTop, float boardOutside)
+        {
             var remoteMat = Mat("BedRemote", new Color(0.92f, 0.92f, 0.9f), 0f, 0.4f);
-            var outside = halfL - 0.05f;
-            var remoteX = -(halfW - RemoteFromSide);
+            var darkMat = Mat("BedDark", new Color(0.22f, 0.23f, 0.25f), 0f, 0.3f);
             var remote = new GameObject("Remote").transform;
             remote.SetParent(t, false);
-            remote.localPosition = new Vector3(remoteX, 0.7f, outside + 0.0125f);
+            remote.localPosition = new Vector3(x, boardTop - 0.1f, boardOutside + 0.0125f);
             Box("Body", remote, new Vector3(0f, -0.07f, 0f), new Vector3(0.06f, 0.14f, 0.025f), remoteMat);
             Box("Button_Up", remote, new Vector3(0f, -0.035f, 0.016f), new Vector3(0.042f, 0.032f, 0.01f),
                 Mat("BedButtonUp", new Color(0.2f, 0.62f, 0.35f), 0f, 0.5f));
@@ -123,7 +135,7 @@ namespace ProCommVR.Editor
                 Mat("BedButtonDown", new Color(0.25f, 0.42f, 0.75f), 0f, 0.5f));
             var anchor = new GameObject("CordAnchor").transform;
             anchor.SetParent(t, false);
-            anchor.localPosition = new Vector3(remoteX, footboardTop, halfL - 0.07f);
+            anchor.localPosition = new Vector3(x, boardTop, boardOutside - 0.02f);
             var cord = Primitive(PrimitiveType.Cylinder, "Cord", t, Vector3.zero, Vector3.one, darkMat);
             Object.DestroyImmediate(cord.GetComponent<Collider>());
             cord.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
@@ -132,11 +144,39 @@ namespace ProCommVR.Editor
             cord.transform.localPosition = (from + to) / 2f;
             cord.transform.localRotation = Quaternion.FromToRotation(Vector3.up, to - from);
             cord.transform.localScale = new Vector3(CordThickness, Vector3.Distance(from, to) / 2f, CordThickness);
+        }
 
-            bed.AddComponent<ElectricBed>().Configure(hinge, null);
+        // ---- hospital-kit: the bed of the hospital download ---------------------------------------------------------
+
+        /// <summary>The download's bed made electric (HospitalKitSetup). Null until ProCommVR > Setup > Hospital Kit ran.</summary>
+        public static GameObject KitBedPrefab => HospitalKitSetup.LoadPrefab("Bed");
+
+        /// <summary>
+        /// hospital-kit: the bed of the hospital download (full detail, 2.15 m, mattress at 0.57 m) with the same working
+        /// parts as <see cref="Build"/>: HeadSection (Mattress_Head and Pillow on the hinge), the remote with its cord on
+        /// the footboard (FootboardTop in the prefab) and ElectricBed. Origin in the middle of its footprint on the floor,
+        /// foot end at +Z. Mesh colliders on its parts (the frame, the mattress, the pillow), none on the cord.
+        /// </summary>
+        public static GameObject BuildKit(Transform parent, string name)
+        {
+            var prefab = KitBedPrefab ?? throw new System.InvalidOperationException(
+                "[ElectricBedBuilder] No kit bed: run ProCommVR > Setup > Hospital Kit first.");
+            var bed = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            PrefabUtility.UnpackPrefabInstance(bed, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            bed.name = name;
+            var t = bed.transform;
+            foreach (var filter in bed.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.sharedMesh != null && filter.GetComponent<Collider>() == null)
+                    filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+            var board = t.Find("FootboardTop") ?? throw new System.InvalidOperationException("[ElectricBedBuilder] The kit bed has no FootboardTop.");
+            AddRemote(t, board.localPosition.x, board.localPosition.y, board.localPosition.z);
+            bed.AddComponent<ElectricBed>().Configure(t.Find("HeadSection"), null);
             Physics.SyncTransforms();
             return bed;
         }
+
+        /// <summary>The top of the mattress of a bed from <see cref="BuildKit"/>, in its parent's space (the hinge's height).</summary>
+        public static float MattressTop(GameObject bed) => bed.transform.localPosition.y + bed.transform.Find("HeadSection").localPosition.y;
 
         /// <summary>
         /// Makes one bed work: the motor sound on the bed, the remote grabbable (grip) with two laser buttons and labels.

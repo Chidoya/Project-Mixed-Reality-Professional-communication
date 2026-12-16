@@ -73,3 +73,7 @@ Thumbs.db
 
 # Accidental nested clone of this repository (keep it out of Git)
 /Project-Mixed-Reality-Professional-communication/
+
+# hospital-kit: the hospital download (Sketchfab, CC-BY, ~70 MB). Tools/Blender/hospital_kit.py takes its furniture
+# to Assets/ThirdParty/Sketchfab/HospitalKit; the download itself stays out of Git (no LFS yet).
+/hospital/

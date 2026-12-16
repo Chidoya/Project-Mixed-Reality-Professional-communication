@@ -40,5 +40,5 @@ Hospital/Core/Toilet_Women/Lamp | pos (8.407, 2.591, 7.807) | rot (0.000, 0.000,
 Hospital/Core/Toilet_Women/Light | pos (8.300, 2.600, 7.700) | rot (0.000, 0.000, 0.000) | bounds (8.300, 2.600, 7.700) | maat (0.000, 0.000, 0.000)
 Hospital/Core/Wall_ToiletMen_South | pos (0.000, 0.000, 0.000) | rot (0.000, 0.000, 0.000) | bounds (8.300, 1.500, 9.400) | maat (8.600, 3.000, 0.160)
 Hospital/Core/Wall_ToiletWomen_South | pos (0.000, 0.000, 0.000) | rot (0.000, 0.000, 0.000) | bounds (8.300, 1.500, 6.000) | maat (8.600, 3.000, 0.160)
-Hospital/Lobby/Furniture/WaitingChair_4 | pos (3.181, 0.000, 8.961) | rot (0.000, 270.000, 0.000) | bounds (3.546, 0.409, 8.525) | maat (0.729, 0.818, 0.871)
-Hospital/Lobby/Furniture/WaitingChair_5 | pos (3.181, 0.000, 3.136) | rot (0.000, 270.000, 0.000) | bounds (3.546, 0.409, 2.700) | maat (0.729, 0.818, 0.871)
+Hospital/Lobby/Furniture/WaitingChair_3 | pos (3.585, 0.000, 8.525) | rot (0.000, 270.000, 0.000) | bounds (3.585, 0.430, 8.525) | maat (0.650, 0.861, 1.164)
+Hospital/Lobby/Furniture/WaitingChair_4 | pos (3.585, 0.000, 2.700) | rot (0.000, 270.000, 0.000) | bounds (3.585, 0.430, 2.700) | maat (0.650, 0.861, 1.164)

@@ -1,0 +1,9 @@
+Hospital (furniture from the whole-floor hospital model)
+Author: TO CHECK (no author in the download)
+Source: Sketchfab, URL TO CHECK
+License: Creative Commons Attribution 4.0 (CC-BY 4.0), per Jalil (2026-12-16)
+https://creativecommons.org/licenses/by/4.0/
+
+Attribution is required. See CREDITS.md in the repository root.
+The pieces here were taken out of hospital/source/hospital.glb by Tools/Blender/hospital_kit.py (full detail; the bed
+was made electric: its back rest cut loose and laid flat, 2.15 m long, a pillow added).

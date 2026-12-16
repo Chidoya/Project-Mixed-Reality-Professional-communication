@@ -126,6 +126,49 @@ namespace ProCommVR.Hospital.BedsideActions.Tests
             Assert.That(bed.IsFlat && !bed.IsRaised && lowered == 0);
         }
 
+        // ---- hospital-kit: the bed of the hospital download -----------------------------------------------------------
+
+        private ElectricBed NewKitBed()
+        {
+            if (ElectricBedBuilder.KitBedPrefab == null)
+                Assert.Ignore("No hospital kit (ProCommVR > Setup > Hospital Kit).");
+            var root = new GameObject("Test Room");
+            _made.Add(root);
+            return ElectricBedBuilder.BuildKit(root.transform, "Bed").GetComponent<ElectricBed>();
+        }
+
+        [Test]
+        public void KitBedHasLiamsWorkingParts()
+        {
+            var bed = NewKitBed();
+            foreach (var part in new[] { "HeadSection/Mattress_Head", "HeadSection/Pillow", "Remote/Body", "Remote/Button_Up",
+                         "Remote/Button_Down", "CordAnchor", "Cord" })
+                Assert.That(bed.transform.Find(part), Is.Not.Null, part);
+            Assert.That(bed.HeadSection, Is.EqualTo(bed.transform.Find("HeadSection")));
+            var size = BoundsOf(bed.gameObject).size;
+            Assert.That(size.z, Is.InRange(2.1f, 2.2f), "a real hospital bed: 2.15 m");
+            var mattress = BoundsOf(bed.HeadSection.Find("Mattress_Head").gameObject);
+            Assert.That(bed.HeadSection.localPosition.y, Is.EqualTo(mattress.max.y).Within(0.005f), "the hinge at the top of the mattress");
+            Assert.That(mattress.center.z, Is.LessThan(bed.HeadSection.position.z), "the back rest is on the head side (-Z) of the hinge");
+            Assert.That(bed.transform.Find("Remote").position.z, Is.GreaterThan(0.8f), "the remote on the footboard (+Z)");
+            Assert.That(ElectricBedBuilder.IsMoving(bed.HeadSection) && ElectricBedBuilder.IsMoving(bed.transform.Find("Remote")), "moving parts are not static");
+        }
+
+        [Test]
+        public void KitBedHeadEndGoesUpAndFlatAgain()
+        {
+            var bed = NewKitBed();
+            // The kit's parts have their pivot at the bed's origin (as exported): measure the pillow's bounds.
+            var pillow = bed.HeadSection.Find("Pillow").GetComponent<Renderer>();
+            var flat = pillow.bounds.center;
+            bed.SetAngle(bed.MaxAngle);
+            var raised = pillow.bounds.center;
+            Assert.That(raised.y - flat.y, Is.GreaterThan(0.3f), $"the head end goes up (hinge z {bed.HeadSection.position.z:0.00}, pillow {flat} -> {raised})");
+            Assert.That(raised.z, Is.GreaterThan(flat.z), "towards the hinge, above the bed");
+            bed.SetAngle(0f);
+            Assert.That(pillow.bounds.center.y, Is.EqualTo(flat.y).Within(0.001f), "flat again");
+        }
+
         // ---- The order of the actions ------------------------------------------------------------------------------------
 
         [Test]

@@ -206,20 +206,22 @@ namespace ProCommVR.Editor
         {
             var hall = Inner(CoreRoom("Hall"));
             var lifts = LiftWallY + LiftWallThickness / 2f;
+            // hospital-kit (2026-12-16): the waiting bench of the hospital download (two seats) once the kit is set up
+            var seat = HospitalKitSetup.LoadPrefab("WaitingBench") != null ? KitModel + "WaitingBench" : "loungeChair";
             var index = 1;
             foreach (var (x, toWall, end, max) in new[] { (hall.X0, PlanWest, 9.6f, 3), (hall.X1, PlanEast, 12.1f, 2) })
             {
                 var chairs = 0;
                 foreach (var (from, to) in FreeAlongWall(x, lifts, end))
                 {
-                    var probe = AgainstWall("loungeChair", furniture, "Probe", new Vector2(x, from), toWall);
+                    var probe = AgainstWall(seat, furniture, "Probe", new Vector2(x, from), toWall);
                     var width = Width1(probe, PlanSouth) + 0.05f;
                     Object.DestroyImmediate(probe);
                     var count = Mathf.Min(Mathf.FloorToInt((to - from) / width), max - chairs);
                     for (var i = 0; i < count; i++, chairs++)
                     {
                         var y = (from + to) / 2f + (i - (count - 1) / 2f) * width;
-                        AgainstWall("loungeChair", furniture, $"WaitingChair_{index++}", new Vector2(x, y), toWall);
+                        AgainstWall(seat, furniture, $"WaitingChair_{index++}", new Vector2(x, y), toWall);
                     }
                 }
             }

@@ -119,20 +119,41 @@ namespace ProCommVR.Editor
             var furniture = new GameObject("Furniture").transform;
             furniture.SetParent(room.transform, false);
             const float back = RoomInteriorDepth;
+            var kitBed = ElectricBedBuilder.KitBedPrefab != null;
 
             for (var i = 0; i < kind.Bays.Length; i++)
             {
                 var x = kind.Bays[i];
                 var suffix = i == 0 ? "" : $"_{i + 1}";
 
-                // roadmap 36: an electric bed (ElectricBedBuilder) with the footprint of the Kenney bed, head against the outer wall
-                var (bedLength, bedWidth) = KenneyBedFootprint(furniture);
-                var bedCenter = new Vector3(x, 0f, back - BedWallGap - bedLength / 2f);
-                var bed = ElectricBedBuilder.Build(furniture, $"Bed{suffix}", bedLength, bedWidth, MattressHeight);
-                bed.transform.localPosition = bedCenter;
-                bed.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                Physics.SyncTransforms();
-                var mattress = MattressHeight;
+                // roadmap 36: an electric bed (ElectricBedBuilder) with the footprint of the Kenney bed, head against the outer wall.
+                // hospital-kit (2026-12-16): the bed of the hospital download made electric, when the kit is set up; its own
+                // size (2.15 m) and mattress height (0.57 m).
+                Vector3 bedCenter;
+                GameObject bed;
+                float mattress;
+                if (kitBed)
+                {
+                    bed = ElectricBedBuilder.BuildKit(furniture, $"Bed{suffix}");
+                    bed.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                    bed.transform.localPosition = new Vector3(x, 0f, 0f);
+                    Physics.SyncTransforms();
+                    var headEnd = HospitalAssetPrep.WorldBounds(bed).max.z;
+                    bedCenter = new Vector3(x, 0f, back - BedWallGap - headEnd);
+                    bed.transform.localPosition = bedCenter;
+                    Physics.SyncTransforms();
+                    mattress = ElectricBedBuilder.MattressTop(bed);
+                }
+                else
+                {
+                    var (bedLength, bedWidth) = KenneyBedFootprint(furniture);
+                    bedCenter = new Vector3(x, 0f, back - BedWallGap - bedLength / 2f);
+                    bed = ElectricBedBuilder.Build(furniture, $"Bed{suffix}", bedLength, bedWidth, MattressHeight);
+                    bed.transform.localPosition = bedCenter;
+                    bed.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                    Physics.SyncTransforms();
+                    mattress = MattressHeight;
+                }
 
                 var bedHalfWidth = HospitalAssetPrep.WorldBounds(bed).extents.x;
                 // Nachtkastje links van het hoofdeinde, met de lade dezelfde kant op als het voeteneinde van het bed (de kamer in)
@@ -145,6 +166,16 @@ namespace ProCommVR.Editor
                 var chair = PlaceKenney("chair", furniture, $"Chair{suffix}", chairPos, 0f);
                 OrientBack(chair, Vector3.right, chairPos);
                 var seat = AdjustHeight(chair, chairPos, ChairSeatHeight, "zitvlak");
+
+                if (kitBed)
+                {
+                    // hospital-kit: the gas panel of the download on the outer wall above the bed head (under the window
+                    // sill), and a drip stand at the head end on the chair side.
+                    var panel = PlaceKenney(KitModel + "BedHeadPanel", furniture, $"BedHeadPanel{suffix}", Vector3.zero, 180f);
+                    var panelDepth = HospitalAssetPrep.WorldBounds(panel).size.z;
+                    AlignToFloor(panel, new Vector3(x, WindowSill - 0.02f - HospitalAssetPrep.WorldBounds(panel).size.y, back - panelDepth / 2f - 0.005f));
+                    PlaceKenney(KitModel + "IVStand", furniture, $"IVStand{suffix}", new Vector3(x + bedHalfWidth + 0.3f, 0f, back - 0.45f), 0f);
+                }
 
                 Anchor($"Anchor_Laying{suffix}", room.transform, new Vector3(bedCenter.x, mattress, bedCenter.z), Quaternion.identity);
                 Anchor($"Anchor_Sitting{suffix}", room.transform, new Vector3(chairPos.x, seat, chairPos.z), Quaternion.LookRotation(Vector3.left));

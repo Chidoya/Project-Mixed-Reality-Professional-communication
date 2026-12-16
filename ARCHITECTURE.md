@@ -3407,3 +3407,60 @@ het compliment algemener ("You named his feeling"): de verwachting is aangepast.
 **Bekend.** Het rig heeft geen vingerbotten (zoals de LOD-verpleegkundigen): een hand die tegen het lichaam rust, kan wat
 gekreukt ogen. Niet getest op de Quest 3 (72 fps met de LOD-mensen en de patiënt, hoe het verband en de bordjes op de
 deuren er in de headset uitzien).
+
+## 47. Het hospital opnieuw ingericht met de hospital-download, het bed elektrisch (2026-12-16, Jalil, change `hospital-kit`)
+
+**Waarom.** Jalil voegde de hospital-assets opnieuw toe (`hospital/` in de root: `source/hospital.glb`, 46 MB, een hele
+verdieping gemaakt met SimLab, en 59 texturen). Vraag: het hospital ermee opnieuw bouwen, met een bed dat de
+functionaliteit van Liam's elektrische bed heeft. Keuzes van Jalil: Liam's indeling met de nieuwe look (zijn U-afdeling,
+kamers, namen en ankers blijven, de meubels komen uit de download), de assets niet vereenvoudigen, de ruwe download
+niet in Git (`.gitignore`). Licentie: Sketchfab, CC-BY (auteur en link nog aan te vullen in `CREDITS.md`).
+
+**Waarom niet de hele verdieping.** De GLB is 6,5 miljoen driehoeken in 10.604 meshes, elk stuk een losse soep van
+vlakken. De muren (`3DGeom-1`) hebben geen materialen en een andere indeling dan Liam's U-afdeling, waar de scenario's,
+deuren, navigatie en ankers op steunen. Daarom komen enkel de meubels mee, op volle detail.
+
+**Blender: `Tools/Blender/hospital_kit.py`** (zie `Tools/Blender/README.md`). Per stuk de meshes van zijn groep, zonder
+de yaw van de groep (de Y-up-naar-Z-up-draai van de export blijft), footprint gecentreerd, onderkant op de vloer.
+Output in `Assets/ThirdParty/Sketchfab/HospitalKit/`: `Models/*.fbx`, `Textures/` en `kit.json` (stukken, materialen
+met kleur, metallic, roughness, textuur en doorzichtigheid, de maten van het bed). Stukken: het bed, het gaspaneel
+(`BedHeadPanel`), het nachtkastje, de infuuspaal, de bureaustoel, de monitor, het toetsenbord en de wachtbank. Samen
+ongeveer 112.000 driehoeken.
+
+**Het bed.** In de download is het een bed met een slinger, de rugleuning vast op 18,7 graden en de matras in dezelfde
+soep als het frame. Het script snijdt het frame op het scharniervlak, neemt de rugleuning (met haar stuk matras en de
+bovenkant van haar steun) eruit als `Mattress_Head`, legt die plat, schaalt het bed naar 2,15 m lang (de breedte mee,
+de hoogte niet: matras op 0,57 m) en voegt een kussen toe. Delen: `Frame`, `Mattress_Head`, `Pillow`. 23.762 driehoeken.
+
+**Unity: `HospitalKitSetup`** (`Assets/_Project/Editor/`, menu *ProCommVR > Setup > Hospital Kit*, batch `RunBatch`).
+URP Lit-materialen uit `kit.json` in `HospitalKit/Materials` (glas transparant, een standaardmateriaal voor meshes
+zonder materiaal, zoals de infuuspaal), texturen op volle grootte (tot 4096), de materialen geremapt op de FBX'en.
+Prefabs in `Assets/_Project/Prefabs/HospitalKit/<Stuk>.prefab`, voorkant +Z, oorsprong midden op de vloer. Het
+bed-prefab: `Model` (Frame vast), `HeadSection` (het scharnier: bovenkant van de matras waar de rugleuning begint, met
+`Mattress_Head` en `Pillow` eronder) en `FootboardTop` (waar de afstandsbediening hangt: x aan de stoelkant, y de
+bovenste stang van het voeteinde, z de buitenkant).
+
+**Liam's functionaliteit op het nieuwe bed.** `ElectricBedBuilder.BuildKit(parent, name)` zet het prefab in de scene
+(uitgepakt), geeft elk deel een MeshCollider, hangt de afstandsbediening met snoer aan het voeteinde (`AddRemote`, nu
+gedeeld met Liam's primitieve bed, met dezelfde maten) en voegt `ElectricBed` toe met `HeadSection` als scharnier.
+Alles wat op `ElectricBed` steunt (de knoppen `Button_Up`/`Button_Down`, `RaiseBedAction`, `BedsideActions`, "hij
+drinkt niet liggend", `IsMoving` voor static batching) werkt zo ongewijzigd. `MattressTop(bed)` geeft de hoogte van de
+matras voor de ankers.
+
+**Liam's U-afdeling** (`UWardBuilder`). Is de kit opgezet, dan:
+- elke bedplaats het kit-bed, hoofd tegen de buitenmuur (`BedWallGap`), `Anchor_Laying` op de matras (0,57 m); de
+  liggende en zittende patiënten passen zich aan (`LyingPoseFit`);
+- het gaspaneel op de buitenmuur boven het hoofdeinde, net onder de vensterbank (0,9 m), en een infuuspaal aan de
+  stoelkant van het hoofdeinde;
+- `PlaceKenney` neemt het kit-stuk voor `cabinetBed` (nachtkastje), `chairDesk` (bureaustoel), `computerScreen`
+  (monitor) en `computerKeyboard` (toetsenbord), en de wachtzone in de hal krijgt de wachtbank.
+Zonder kit blijven Liam's primitieve bed en de Kenney-meubels (zo bouwt een checkout zonder de download nog steeds).
+De zetels in de rustruimte en de familiekamer en de stoel bij het bed blijven Kenney.
+
+**Tests.** `ElectricBedTests`: `KitBedHasLiamsWorkingParts` en `KitBedHeadEndGoesUpAndFlatAgain` (overgeslagen zonder
+kit). De kit-onderdelen hebben hun pivot op de oorsprong van het bed (zoals geëxporteerd): de test meet hun bounds.
+
+**Let op (Quest).** Op volle detail is een bed met paneel en infuuspaal ongeveer 54.000 driehoeken; met ongeveer 28
+bedden op de afdeling is dat veel voor 72 fps op de Quest 3. Nog niet op de headset getest. Indien nodig: LOD's
+maken of de bedden in de kamers waar niemand komt vervangen. De monitor toont de bureaubladafbeelding uit de download
+(een Windows-logo).

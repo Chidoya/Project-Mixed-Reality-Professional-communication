@@ -564,7 +564,7 @@ MonoBehaviour:
     Node: 57
   - Id: room_1A
     Label: Room 1A
-    Plan: {x: 3.0335007, y: 9.665}
+    Plan: {x: 3.2000008, y: 9.665001}
     Node: 58
   - Id: doctor
     Label: Doctor
@@ -688,7 +688,7 @@ MonoBehaviour:
   - Id: Target reception
     Plan: {x: 23.849241, y: 15.852486}
   - Id: Target room_1A
-    Plan: {x: 3.0335007, y: 9.665}
+    Plan: {x: 3.2000008, y: 9.665001}
   - Id: Target doctor
     Plan: {x: 28.2, y: 13.4}
   Edges:

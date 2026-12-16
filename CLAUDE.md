@@ -224,6 +224,10 @@ Het statuslogboek per datum staat in `docs/STATUS.md`. Lees het wanneer je de ge
 | 2026-12-16 | De LOD-verpleegkundigen en LOD-dokters in Prototype1 zelf, de kopie `Prototype1_LOD` is weg (vervangt 2026-12-10) | Keuze van Jalil: in de geteste scene stonden nog de oude personages |
 | 2026-12-16 | De patiënt van Scenario 1 is een LOD-patiënt (één look) gemaakt van de oudere LOD-verpleegkundige, haar en baard in de textuur, het verband in het model | Gevraagd door Jalil; de download van de verpleegkundige staat niet meer op de pc, Liam's verbandbuis paste niet op een broekspijp |
 | 2026-12-16 | Deuren gaan open met de laser op de deur zelf, met een bordje (plaatje van de trigger + tekst) op beide kanten; geen knoppen op de muur meer | Gevraagd door Jalil; het bordje hangt altijd op de deur (keuze van Jalil) |
+| 2026-12-16 | Het hospital krijgt de meubels van de hospital-download (bed, gaspaneel, nachtkastje, infuuspaal, bureaustoel, monitor, toetsenbord, wachtbank) in Liam's U-afdeling; zijn indeling, kamers en ankers blijven | Keuze van Jalil (`Liam's indeling, nieuwe look`); de muren van de download hebben geen materialen en een andere indeling |
+| 2026-12-16 | De hospital-assets op volle detail, niet vereenvoudigd | Gevraagd door Jalil; de framerate op de Quest 3 is nog te controleren |
+| 2026-12-16 | Het bed van de download elektrisch gemaakt (rugleuning los en plat, 2,15 m lang) met Liam's `ElectricBed`, afstandsbediening en snoer | Gevraagd door Jalil: het nieuwe bed met de functionaliteit van Liam's bed |
+| 2026-12-16 | De ruwe download `hospital/` niet in Git, enkel de verwerkte modellen en texturen | Keuze van Jalil; 70 MB zonder LFS |
 
 
 ## Open vragen

@@ -353,3 +353,37 @@ shapes missing, LODs not in order).
 
 Unity side: `PatientLodSetup` (menu *ProCommVR > Setup > Patient LOD*) makes `PatientX_LOD.prefab`; Prototype1 uses it
 for Patient_1A. See `ARCHITECTURE.md` section 46.
+
+## hospital_kit.py
+
+Takes furniture out of the hospital download (a whole hospital floor made with SimLab: 6.5 million triangles in 10,604
+meshes, every piece a loose soup of faces) as separate models at full detail: nothing is decimated or simplified.
+
+```
+blender --background --factory-startup --python Tools/Blender/hospital_kit.py -- hospital/source/hospital.glb Assets/ThirdParty/Sketchfab/HospitalKit docs/Screenshots/hospital_kit
+```
+
+| Argument | What |
+| --- | --- |
+| 1 | `hospital.glb` of the download (only read; the download is not in Git, see `.gitignore`). |
+| 2 | The output folder. |
+| 3 (optional) | A folder for check renders (`kit_<piece>.png`, the bed also from the side). |
+
+The pieces are listed in `PROPS` by their group node in the GLB and a turn so their front faces +Y in Blender (+Z in
+Unity): the bedside cabinet, the drip stand, the office chair, the monitor, the keyboard and the waiting bench. Every
+piece loses only the yaw of its group (the Y-up to Z-up turn of the export stays), gets its footprint centred on the
+origin and its bottom on the floor.
+
+The bed (group `Node_1056`: the bed and the gas panel on the wall behind it) is a hand-cranked bed with its back rest
+fixed at 18.7 degrees and the mattress in the same soup as the frame. The script cuts the frame on the hinge plane, takes
+the back rest (with the mattress part on it and the top of its strut) out as `Mattress_Head`, lays it flat, scales the bed
+to 2.15 m long (width with it, height not), adds a pillow and writes the gas panel apart as `BedHeadPanel`. Output parts:
+`Frame`, `Mattress_Head`, `Pillow`.
+
+Output: `Models/<piece>.fbx`, the textures the pieces use (`Textures/`) and `kit.json` (pieces with triangles and
+materials, the materials with colour, metallic, roughness, texture and see-through, the bed's measures). About 112,000
+triangles in all; the bed is 23,762, the gas panel 14,014.
+
+Unity side: `HospitalKitSetup` (menu *ProCommVR > Setup > Hospital Kit*) makes the materials and the prefabs,
+`ElectricBedBuilder.BuildKit` makes the bed electric and `UWardBuilder` places the pieces. See `ARCHITECTURE.md`
+section 47.

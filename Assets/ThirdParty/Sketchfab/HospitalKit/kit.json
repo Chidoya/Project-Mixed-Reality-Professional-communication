@@ -1,0 +1,685 @@
+{
+ "source": "hospital/source/hospital.glb (Sketchfab, CC-BY)",
+ "pieces": [
+  {
+   "name": "IVStand",
+   "fbx": "Models/IVStand.fbx",
+   "triangles": 15768,
+   "size_xyz": [
+    0.4101,
+    0.3996,
+    1.1428
+   ],
+   "objects": [
+    "IVStand"
+   ],
+   "materials": []
+  },
+  {
+   "name": "BedsideCabinet",
+   "fbx": "Models/BedsideCabinet.fbx",
+   "triangles": 15742,
+   "size_xyz": [
+    0.418,
+    0.62,
+    0.677
+   ],
+   "objects": [
+    "BedsideCabinet"
+   ],
+   "materials": [
+    "<auto>3"
+   ]
+  },
+  {
+   "name": "OfficeChair",
+   "fbx": "Models/OfficeChair.fbx",
+   "triangles": 12781,
+   "size_xyz": [
+    0.5831,
+    0.6924,
+    1.0183
+   ],
+   "objects": [
+    "OfficeChair"
+   ],
+   "materials": [
+    "Material~2",
+    "Material~3",
+    "Material~4",
+    "Material~5",
+    "Material~6",
+    "Material~7",
+    "Material~8",
+    "Material~9"
+   ]
+  },
+  {
+   "name": "Monitor",
+   "fbx": "Models/Monitor.fbx",
+   "triangles": 116,
+   "size_xyz": [
+    0.62,
+    0.1411,
+    0.4518
+   ],
+   "objects": [
+    "Monitor"
+   ],
+   "materials": [
+    "[Color M08]",
+    "wallpaper"
+   ]
+  },
+  {
+   "name": "Keyboard",
+   "fbx": "Models/Keyboard.fbx",
+   "triangles": 1334,
+   "size_xyz": [
+    0.5684,
+    0.1996,
+    0.013
+   ],
+   "objects": [
+    "Keyboard"
+   ],
+   "materials": [
+    "[0065_Lime]",
+    "[0135_DarkGray]"
+   ]
+  },
+  {
+   "name": "WaitingBench",
+   "fbx": "Models/WaitingBench.fbx",
+   "triangles": 28222,
+   "size_xyz": [
+    1.1639,
+    0.6495,
+    0.8609
+   ],
+   "objects": [
+    "WaitingBench"
+   ],
+   "materials": [
+    "*4",
+    "Graphite 3109",
+    "[Color_C10]",
+    "[Color_D04]",
+    "[Steel Brushed Stainless]1"
+   ]
+  },
+  {
+   "name": "Bed",
+   "fbx": "Models/Bed.fbx",
+   "triangles": 23762,
+   "size_xyz": [
+    0.8928,
+    2.15,
+    0.7462
+   ],
+   "objects": [
+    "Frame",
+    "Mattress_Head",
+    "Pillow"
+   ],
+   "materials": [
+    "Kit_Pillow",
+    "[Color_000]",
+    "[Color_001]",
+    "[Color_002]1",
+    "[Color_003]1",
+    "[Color_004]",
+    "[Color_005]",
+    "[Color_006]",
+    "[Color_008]",
+    "[Color_D01]",
+    "[Color_D02]",
+    "[Color_D09]"
+   ]
+  },
+  {
+   "name": "BedHeadPanel",
+   "fbx": "Models/BedHeadPanel.fbx",
+   "triangles": 14014,
+   "size_xyz": [
+    1.14,
+    0.0589,
+    0.1995
+   ],
+   "objects": [
+    "BedHeadPanel"
+   ],
+   "materials": [
+    "<Beige>2",
+    "Metal_01",
+    "Translucent_Glass_Gray1",
+    "Translucent_Glass_Green_Dark",
+    "Wood_193",
+    "[Color H07]",
+    "[Color I08]",
+    "[Color M04]",
+    "[Color_000]1"
+   ]
+  }
+ ],
+ "bed": {
+  "length": 2.15,
+  "width": 0.8928,
+  "height": 0.7462,
+  "mattress_top": 0.5694,
+  "footboard_top": 0.7462,
+  "foot_end_y": -1.075,
+  "scale": 1.2548,
+  "back_rest_degrees": 18.71,
+  "panel_bottom": 0.823
+ },
+ "materials": [
+  {
+   "name": "<auto>3",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Material~2",
+   "color": [
+    0.4475,
+    0.4475,
+    0.4475,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Material~3",
+   "color": [
+    0.15,
+    0.15,
+    0.15,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Material~4",
+   "color": [
+    0.6797,
+    0.6797,
+    0.6797,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Material~5",
+   "color": [
+    0.8205,
+    0.5924,
+    0.2864,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Material~6",
+   "color": [
+    0.5457,
+    0.3893,
+    0.1809,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Material~7",
+   "color": [
+    0.5303,
+    0.5303,
+    0.5495,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Material~8",
+   "color": [
+    0.8742,
+    0.87,
+    0.8532,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Material~9",
+   "color": [
+    0.5142,
+    0.5142,
+    0.5142,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color M08]",
+   "color": [
+    0.3775,
+    0.3775,
+    0.3775,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "wallpaper",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": "Textures/Image_21.jpg",
+   "transparent": false
+  },
+  {
+   "name": "[0135_DarkGray]",
+   "color": [
+    0.5992,
+    0.5992,
+    0.5992,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[0065_Lime]",
+   "color": [
+    0.0,
+    1.0,
+    0.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Steel Brushed Stainless]1",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": "Textures/Image_5.jpg",
+   "transparent": false
+  },
+  {
+   "name": "[Color_D04]",
+   "color": [
+    0.7315,
+    0.671,
+    0.638,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "*4",
+   "color": [
+    0.8575,
+    0.868,
+    0.8742,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_C10]",
+   "color": [
+    0.8272,
+    0.8047,
+    0.7519,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Graphite 3109",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": "Textures/Image_6.jpg",
+   "transparent": false
+  },
+  {
+   "name": "[Color_000]",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_004]",
+   "color": [
+    0.7716,
+    0.7716,
+    0.7716,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_001]",
+   "color": [
+    0.9482,
+    0.9482,
+    0.9482,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_D02]",
+   "color": [
+    1.0,
+    0.9063,
+    0.4801,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_002]1",
+   "color": [
+    0.8944,
+    0.8944,
+    0.8944,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_005]",
+   "color": [
+    0.6993,
+    0.6993,
+    0.6993,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_D09]",
+   "color": [
+    0.9063,
+    0.8638,
+    0.721,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_003]1",
+   "color": [
+    0.836,
+    0.836,
+    0.836,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_006]",
+   "color": [
+    0.6158,
+    0.6158,
+    0.6158,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_008]",
+   "color": [
+    0.3775,
+    0.3775,
+    0.3775,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_D01]",
+   "color": [
+    1.0,
+    0.8803,
+    0.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Kit_Pillow",
+   "color": [
+    0.964,
+    0.9686,
+    0.9731,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.9,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "<Beige>2",
+   "color": [
+    0.9199,
+    0.8742,
+    0.7765,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Metal_01",
+   "color": [
+    0.836,
+    0.836,
+    0.836,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color_000]1",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color I08]",
+   "color": [
+    0.0,
+    0.0,
+    0.6652,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "[Color H07]",
+   "color": [
+    0.0,
+    0.7977,
+    0.7977,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Translucent_Glass_Gray1",
+   "color": [
+    0.87,
+    0.87,
+    0.87,
+    0.7098
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": true
+  },
+  {
+   "name": "Translucent_Glass_Green_Dark",
+   "color": [
+    0.638,
+    0.8138,
+    0.0,
+    0.4392
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": true
+  },
+  {
+   "name": "[Color M04]",
+   "color": [
+    0.7716,
+    0.7716,
+    0.7716,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": null,
+   "transparent": false
+  },
+  {
+   "name": "Wood_193",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metallic": 0.0,
+   "roughness": 0.5,
+   "texture": "Textures/Image_0.jpg",
+   "transparent": false
+  }
+ ]
+}

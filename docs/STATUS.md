@@ -195,3 +195,9 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   opgerolde broekspijp met een verbonden knie, Liam's 14 gezichtsvormen; Prototype1 gebruikt hem voor Patient_1A. Deuren
   gaan open door met de laser op de deur te klikken, met een bordje (plaatje van de trigger + "Pull the trigger to open")
   op beide kanten; de knoppen op de muur zijn weg. Tests: zie ARCHITECTURE 46. Niet op de Quest 3 getest.
+- 2026-12-16 (Jalil, met Claude): het hospital opnieuw ingericht met de hospital-download (`hospital/`, niet in Git):
+  `Tools/Blender/hospital_kit.py` haalt het bed, het gaspaneel, het nachtkastje, de infuuspaal, de bureaustoel, de monitor,
+  het toetsenbord en de wachtbank er op volle detail uit; `HospitalKitSetup` maakt er prefabs van. Het bed is elektrisch
+  gemaakt (rugleuning los en plat, 2,15 m, kussen) en krijgt via `ElectricBedBuilder.BuildKit` Liam's afstandsbediening,
+  snoer en `ElectricBed`. Liam's U-afdeling gebruikt ze in alle kamers, de verpleegpost en de hal. Zie ARCHITECTURE 47.
+  Niet op de Quest 3 getest (volle detail: framerate te controleren).
