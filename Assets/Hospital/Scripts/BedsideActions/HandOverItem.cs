@@ -6,10 +6,10 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 namespace ProCommVR.Hospital.BedsideActions
 {
     /// <summary>
-    /// Something the student hands to the patient (the cup of "give_water", his glasses when he asks for them, the tablet
-    /// of a video call). Locked it cannot be taken; unlocked a soft glow shows it can, the student grabs it (grip) and
+    /// Something the student hands to the patient (the cup of "give_water", his glasses when he asks for them, his phone
+    /// for a call). Locked it cannot be taken; unlocked a soft glow shows it can, the student grabs it (grip) and
     /// brings it to the patient's hand. Close enough, the patient takes it and holds it (the action is done). Let go
-    /// anywhere else, it goes back to where it was. Optional: an object that switches on when he has it (the tablet's
+    /// anywhere else, it goes back to where it was. Optional: an object that switches on when he has it (the phone's
     /// screen).
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable))]
@@ -23,7 +23,7 @@ namespace ProCommVR.Hospital.BedsideActions
         [SerializeField] private Vector3 _inHandPosition = new(0f, 0.05f, 0.06f);
         [Tooltip("Its rotation in his hand (world, around up): 0 = upright, facing forward.")]
         [SerializeField] private Vector3 _inHandEuler = Vector3.zero;
-        [Tooltip("Switched on when he has it (e.g. the tablet's screen during the call), off otherwise. Optional.")]
+        [Tooltip("Switched on when he has it (e.g. the phone's call screen), off otherwise. Optional.")]
         [SerializeField] private GameObject _onWhenDone;
 
         private XRGrabInteractable _grab;

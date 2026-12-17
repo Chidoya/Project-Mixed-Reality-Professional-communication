@@ -163,44 +163,77 @@ namespace ProCommVR.Hospital.BedsideActions.Editor
             else
                 Debug.LogWarning($"{LogPrefix}{room.name} has no Furniture/Nightstand: no glasses.");
 
-            // ---- patient-interrupts: a tablet on the cart's shelf for a video call (video_call) ----
-            var tablet = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            tablet.name = "Tablet (video call, grab when he said yes)";
-            tablet.transform.SetParent(cart, false);
-            tablet.transform.localPosition = new Vector3(0.05f, top + 0.022f, 0.12f);
-            tablet.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            tablet.transform.localScale = new Vector3(0.24f, 0.17f, 0.01f);
-            tablet.GetComponent<Renderer>().sharedMaterial = PatientDayCluesSetup.MaterialOf("TabletBody", new Color(0.1f, 0.1f, 0.12f), 0.6f);
-            var screenOn = PatientDayCluesSetup.Part("Screen (video call)", tablet.transform, new Vector3(0f, 0f, -0.6f),
-                new Vector3(0.92f, 0.88f, 0.2f), PatientDayCluesSetup.EmissiveOf("TabletCall", new Color(0.95f, 0.8f, 0.55f), 1.3f)).gameObject;
-            screenOn.SetActive(false);
-            var tabletBody = tablet.AddComponent<Rigidbody>();
-            tabletBody.isKinematic = true;
-            tabletBody.useGravity = false;
-            var tabletGrab = tablet.AddComponent<XRGrabInteractable>();
-            tabletGrab.movementType = XRBaseInteractable.MovementType.Kinematic;
-            tabletGrab.throwOnDetach = false;
-            tabletGrab.enabled = false;
-            var tabletHint = PatientDayCluesSetup.Cylinder("Hint (video call)", cart, new Vector3(0.05f, top + 0.017f, 0.12f),
-                new Vector3(0.3f, 0.004f, 0.3f), PatientDayCluesSetup.EmissiveOf("CupHint", new Color(0.5f, 0.85f, 1f), 1.5f)).gameObject;
-            tabletHint.SetActive(false);
-            var tabletItem = tablet.AddComponent<HandOverItem>();
-            // In his hand: upright, the screen toward his face.
-            tabletItem.Configure(hand, tabletHint, screenOn, new Vector3(0f, 0.1f, 0.12f), new Vector3(0f, 180f, 0f));
+            // ---- phone-on-nightstand (roadmap 50): his phone always lies on the nightstand (no tablet any more). Handed
+            // to him after his yes to a call (video_call) or while it rings (answer_phone); its screen then shows the call.
+            // PatientPresence borrows it for the on_phone start (in his hand until his opening line).
+            HandOverItem phone = null;
+            if (nightstand != null)
+            {
+                var stand = ProCommVR.Editor.Scenario01SceneBuilder.TightBounds(nightstand.gameObject);
+                phone = BuildPhone(root.transform, hand,
+                    new Vector3(stand.center.x + stand.extents.x * 0.35f, stand.max.y + 0.006f, stand.center.z), forward);
+            }
+            else
+                Debug.LogWarning($"{LogPrefix}{room.name} has no Furniture/Nightstand: no phone.");
 
             var actions = root.AddComponent<BedsideActions>();
             var bindings = new List<BedsideActions.Binding>
             {
                 new BedsideActions.Binding { Action = "give_water", Event = "gave_water", Target = waterCup },
                 new BedsideActions.Binding { Action = "sit_up", Event = "helped_sit_up", Target = raise },
-                new BedsideActions.Binding { Action = "video_call", Event = "video_call", Target = tabletItem },
             };
+            if (phone != null)
+            {
+                bindings.Add(new BedsideActions.Binding { Action = "video_call", Event = "video_call", Target = phone });
+                bindings.Add(new BedsideActions.Binding { Action = "answer_phone", Event = "answered_phone", Target = phone });
+            }
             if (glasses != null)
                 bindings.Add(new BedsideActions.Binding { Action = "hand_glasses", Event = "handed_glasses", Target = glasses });
             actions.Configure(npc, bindings, electric, sitOnEdge);
             EditorUtility.SetDirty(actions);
             Debug.Log($"{LogPrefix}cart with a cup and the electric bed's remote in {room.name} (hand: {(hand != null ? hand.name : "none")}).");
             return actions;
+        }
+
+        /// <summary>The name of his phone in the bedside root (PatientPresenceSetup finds it by this name).</summary>
+        public const string PhoneName = "Phone (his, hand it over after his yes or when it rings)";
+
+        /// <summary>
+        /// phone-on-nightstand: his phone, a dark slab with a lit screen lying face up at <paramref name="at"/>, as a
+        /// <see cref="HandOverItem"/>: a glow ring when it may be taken, a warm "call" screen when he has it.
+        /// </summary>
+        public static HandOverItem BuildPhone(Transform parent, Transform hand, Vector3 at, Vector3 roomForward)
+        {
+            var phone = new GameObject(PhoneName);
+            phone.transform.SetParent(parent, false);
+            // Lying face up: its forward (the back of the phone) points down, its top toward the room's forward.
+            phone.transform.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.down, roomForward));
+            var body = PatientDayCluesSetup.MaterialOf("PhoneBody", new Color(0.08f, 0.08f, 0.1f), 0.6f);
+            var screen = PatientDayCluesSetup.EmissiveOf("PhoneScreen", new Color(0.55f, 0.75f, 1f), 1.2f);
+            PatientDayCluesSetup.Part("Body", phone.transform, Vector3.zero, new Vector3(0.075f, 0.155f, 0.009f), body);
+            PatientDayCluesSetup.Part("Screen", phone.transform, new Vector3(0f, 0f, -0.005f), new Vector3(0.068f, 0.142f, 0.001f), screen);
+            var call = PatientDayCluesSetup.Part("Screen (video call)", phone.transform, new Vector3(0f, 0f, -0.0058f),
+                new Vector3(0.068f, 0.142f, 0.001f), PatientDayCluesSetup.EmissiveOf("PhoneCall", new Color(0.95f, 0.8f, 0.55f), 1.3f)).gameObject;
+            call.SetActive(false);
+            // The parts have no colliders (PatientDayCluesSetup): one box on the phone to grab it by.
+            var box = phone.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.075f, 0.155f, 0.014f);
+            var rigidbody = phone.AddComponent<Rigidbody>();
+            rigidbody.isKinematic = true;
+            rigidbody.useGravity = false;
+            var grab = phone.AddComponent<XRGrabInteractable>();
+            grab.movementType = XRBaseInteractable.MovementType.Kinematic;
+            grab.throwOnDetach = false;
+            grab.enabled = false;
+            var hint = PatientDayCluesSetup.Cylinder("Hint (his phone: he said yes, or it rings)", parent,
+                new Vector3(at.x, at.y - 0.003f, at.z), new Vector3(0.2f, 0.004f, 0.2f),
+                PatientDayCluesSetup.EmissiveOf("CupHint", new Color(0.5f, 0.85f, 1f), 1.5f)).gameObject;
+            hint.transform.SetParent(parent, true);
+            hint.SetActive(false);
+            var item = phone.AddComponent<HandOverItem>();
+            // In his hand: upright, the screen toward his face (as the tablet was).
+            item.Configure(hand, hint, call, new Vector3(0f, 0.08f, 0.08f), new Vector3(0f, 180f, 0f));
+            return item;
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z).normalized;

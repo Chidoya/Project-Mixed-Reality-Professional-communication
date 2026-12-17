@@ -436,9 +436,9 @@
       "min_pass": 1
     },
     {
-      "name": "video call: offered on the tablet and set up",
-      "checklist": "J (tablet and video call)",
-      "what": "On the birthday day the nurse offers a video call on the tablet once he trusts her; he accepts and the call is logged.",
+      "name": "video call: offered on his phone and set up",
+      "checklist": "J (his phone and the video call)",
+      "what": "On the birthday day the nurse offers a call on his phone once he trusts her; he accepts and the call is logged.",
       "day": "sad+fine+birthday+baker+lying",
       "lines": [
         "Hello, I'm Sam, one of the nurses.",
@@ -446,7 +446,7 @@
         "What is on your mind today?",
         "That sounds really hard. It makes sense you feel this way.",
         "I'm sorry you have to go through this. I'm here.",
-        "Missing Emma's party must hurt. Shall we do a video call with your family on the tablet during the party?",
+        "Missing Emma's party must hurt. Shall I set up a call with your family on your phone during the party?",
         {
           "event": "video_call"
         },

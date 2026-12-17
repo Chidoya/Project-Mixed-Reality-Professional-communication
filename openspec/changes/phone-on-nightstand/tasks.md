@@ -10,14 +10,14 @@
 
 ## 2. Unity
 
-- [ ] 2.1 `BedsideActionsSetup`: tablet removed; the phone as a `HandOverItem` on the nightstand of 1A (body, screen as
+- [x] 2.1 `BedsideActionsSetup`: tablet removed; the phone as a `HandOverItem` on the nightstand of 1A (body, screen as
       `OnWhenDone`, hint), bindings `video_call` and `answer_phone`
-- [ ] 2.2 `BedsideActions`: remember which binding unlocked an item and send its event; unlock `answer_phone` on a
+- [x] 2.2 `BedsideActions`: remember which binding unlocked an item and send its event; unlock `answer_phone` on a
       `phone_ring` interruption
-- [ ] 2.3 `PatientPresenceSetup` / `PatientPresence`: no own phone prop or nightstand spot; borrow the phone item for
+- [x] 2.3 `PatientPresenceSetup` / `PatientPresence`: no own phone prop or nightstand spot; borrow the phone item for
       `on_phone` (in hand, back home after the opening)
-- [ ] 2.4 `InterruptionSounds`: the ring plays from the phone
-- [ ] 2.5 Rebuild Prototype1 (Unity closed)
+- [x] 2.4 `InterruptionSounds`: the ring plays from the phone
+- [x] 2.5 Rebuild Prototype1 (Unity closed)
 
 ## 3. Tests and docs
 

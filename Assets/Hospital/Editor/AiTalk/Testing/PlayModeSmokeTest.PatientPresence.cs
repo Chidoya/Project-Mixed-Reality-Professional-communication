@@ -78,7 +78,16 @@ namespace ProCommVR.Editor.Testing
                 yield break;
             var animator = npc.GetComponentInChildren<Animator>();
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // batchmode: measure the real pose
-            Check(!presence.Phone.activeSelf, "before a day: no phone");
+            // phone-on-nightstand (roadmap 50): his phone always lies on the nightstand
+            var nightstand = GameObject.Find("Room_1A").transform.Find("Furniture/Nightstand");
+            var standBounds = nightstand.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+            bool PhoneOnNightstand()
+            {
+                var at = presence.Phone.transform.position;
+                return presence.Phone.activeInHierarchy && Mathf.Abs(at.y - standBounds.max.y) < 0.05f
+                       && standBounds.Contains(new Vector3(at.x, standBounds.center.y, at.z));
+            }
+            Check(PhoneOnNightstand(), $"before a day: his phone lies on the nightstand ({presence.Phone.transform.position})");
             flow.Teleport((Transform)new SerializedObject(flow).FindProperty("_patientSpot").objectReferenceValue);
             yield return 0.5f;
             var onTurn = typeof(PatientPresence).GetMethod("OnTurn", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -96,8 +105,9 @@ namespace ProCommVR.Editor.Testing
             Opening();
             yield return 1.2f;
             Check(!presence.StartActive && face.EyesClosedAmount < 0.05f && look.Weight == 1f, $"asleep: awake after the opening (eyes {face.EyesClosedAmount:0.00})");
+            Check(PhoneOnNightstand(), "asleep: his phone lies on the nightstand");
 
-            // On the phone: the phone in his hand, on the nightstand after the opening.
+            // On the phone: his phone in his hand, back on the nightstand after the opening.
             PatientDayState.Set(npc.ScenarioId, Day("sad", "on_phone"));
             yield return 0.5f;
             var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
@@ -107,12 +117,8 @@ namespace ProCommVR.Editor.Testing
             Screenshot("presence-on-phone");
             Opening();
             yield return 0.3f;
-            var nightstand = GameObject.Find("Room_1A").transform.Find("Furniture/Nightstand");
-            var standBounds = nightstand.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
-            var phoneAt = presence.Phone.transform.position;
-            Check(presence.Phone.activeSelf && presence.Phone.transform.parent != hand && Mathf.Abs(phoneAt.y - standBounds.max.y) < 0.05f
-                  && standBounds.Contains(new Vector3(phoneAt.x, standBounds.center.y, phoneAt.z)),
-                $"after the call the phone lies on the nightstand ({phoneAt}, top {standBounds.max.y:0.00})");
+            Check(presence.Phone.transform.parent != hand && PhoneOnNightstand(),
+                $"after the call the phone lies on the nightstand ({presence.Phone.transform.position}, top {standBounds.max.y:0.00})");
 
             // Getting up: sitting on the edge, still sitting after the opening, lying after kept_him_safe.
             var lying = npc.transform.position;
@@ -183,7 +189,7 @@ namespace ProCommVR.Editor.Testing
             presence.Evaluate(far, 2.5f);
             Check(presence.WalkedAwaySent, "walking away: after 4 seconds more than 4.5 m from him");
 
-            // patient-interrupts: the sound of an interruption, his own request, the tablet of the video call.
+            // patient-interrupts: the sound of an interruption, his own request, his phone (video call and a ring).
             var sounds = npc.GetComponent<InterruptionSounds>();
             Check(sounds != null, "the AI patient has interruption sounds");
             if (sounds != null)
@@ -196,16 +202,23 @@ namespace ProCommVR.Editor.Testing
                 var playing = Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(a => a.isPlaying && a.clip != null && a.clip.name == "drip_beep");
                 Check(sounds.LastPlayed == "drip_beep" && playing, $"the drip pump beeps ({sounds.LastPlayed}, playing {playing})");
                 sounds.Play("phone_ring");
-                Check(sounds.LastPlayed == "phone_ring", "his phone can ring");
+                var ringSource = sounds.transform.root.GetComponentsInChildren<AudioSource>(true).FirstOrDefault(a => a.isPlaying && a.clip != null && a.clip.name == "phone_ring");
+                Check(sounds.LastPlayed == "phone_ring" && ringSource != null && ringSource.transform.IsChildOf(presence.Phone.transform),
+                    $"his phone rings, from the phone itself ({(ringSource != null ? ringSource.name : "no source")})");
             }
             var bedOnTurn = typeof(ProCommVR.Hospital.BedsideActions.BedsideActions).GetMethod("OnTurn",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             var glasses = (HandOverItem)actions.Bindings.First(b => b.Action == "hand_glasses").Target;
-            var tablet = (HandOverItem)actions.Bindings.First(b => b.Action == "video_call").Target;
-            Check(!glasses.IsUnlocked && !tablet.IsUnlocked, "the glasses and the tablet are locked");
-            Screenshot("presence-glasses-tablet");
+            var phone = (HandOverItem)actions.Bindings.First(b => b.Action == "video_call").Target;
+            Check(phone.gameObject == presence.Phone && actions.Bindings.First(b => b.Action == "answer_phone").Target == phone,
+                "the video call and answering a ring both use his phone");
+            Check(!glasses.IsUnlocked && !phone.IsUnlocked, "the glasses and the phone are locked");
+            Check(phone.GetComponentsInParent<Transform>().All(t => !t.name.Contains("Cart")) &&
+                  !Object.FindObjectsByType<HandOverItem>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(i => i.name.StartsWith("Tablet")),
+                "there is no tablet any more");
+            Screenshot("presence-glasses-phone");
             bedOnTurn.Invoke(actions, new object[] { new AiTurn { reply = "Could you hand me my glasses?", request = new AiRequest { id = "glasses", action = "hand_glasses" } } });
-            Check(glasses.IsUnlocked && !tablet.IsUnlocked, "he asks for his glasses: only the glasses unlock");
+            Check(glasses.IsUnlocked && !phone.IsUnlocked, "he asks for his glasses: only the glasses unlock");
             // playtest 2026-12-13: the glasses are a model with their renderers on child objects
             Vector3 GlassesSize() => glasses.GetComponentsInChildren<Renderer>().Select(r => r.bounds)
                 .Aggregate((x, y) => { x.Encapsulate(y); return x; }).size;
@@ -214,12 +227,23 @@ namespace ProCommVR.Editor.Testing
                   && Mathf.Abs(GlassesSize().magnitude - glassesSize.magnitude) < 0.05f,
                 "the glasses go into his hand, at their own size");
             bedOnTurn.Invoke(actions, new object[] { new AiTurn { reply = "Yes, please.", offered_action = "video_call", accepts = true } });
-            Check(tablet.IsUnlocked, "he accepts the video call: the tablet unlocks");
-            Check(tablet.Complete() && tablet.OnWhenDone != null && tablet.OnWhenDone.activeSelf, "the tablet goes to him and the call screen lights up");
+            Check(phone.IsUnlocked, "he accepts the video call: his phone unlocks");
+            Check(phone.Complete() && phone.OnWhenDone != null && phone.OnWhenDone.activeSelf && actions.Done.Contains("video_call"),
+                "his phone goes to him, the call screen lights up, event video_call");
             yield return 0.3f;
             Screenshot("presence-video-call");
             actions.ResetAll();
-            Check(!tablet.OnWhenDone.activeSelf && tablet.transform.parent != tablet.PatientHand, "a new conversation puts the tablet back, screen off");
+            Check(!phone.OnWhenDone.activeSelf && phone.transform.parent != phone.PatientHand && PhoneOnNightstand(),
+                "a new conversation puts his phone back on the nightstand, screen off");
+
+            // His phone rings: it unlocks, handing it answers it (answered_phone), not the video call.
+            bedOnTurn.Invoke(actions, new object[] { new AiTurn { reply = "Oh, that's my son.", interruption = new AiInterruption { id = "phone_ring", sound = "phone_ring" } } });
+            Check(phone.IsUnlocked, "his phone rings: it unlocks");
+            Check(phone.Complete() && actions.Done.Contains("answered_phone") && !actions.Done.Contains("video_call"),
+                $"handing him the ringing phone sends answered_phone ({string.Join(", ", actions.Sent)})");
+            bedOnTurn.Invoke(actions, new object[] { new AiTurn { reply = "Yes, let's call Emma.", offered_action = "video_call", accepts = true } });
+            Check(actions.Done.Contains("video_call"), "he already holds his phone: yes to the video call counts at once");
+            actions.ResetAll();
         }
     }
 }

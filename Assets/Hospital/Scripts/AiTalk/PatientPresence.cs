@@ -28,10 +28,13 @@ namespace ProCommVR.Hospital.AiTalk
     {
         [SerializeField] private AiNpc _npc;
         [SerializeField] private SitUpAction _sitUp;
-        [Tooltip("A phone prop, held in his hand while he is on the phone (start on_phone). Hidden otherwise.")]
+        [Tooltip("phone-on-nightstand (roadmap 50): his phone, which lies on the nightstand (a HandOverItem of the bedside " +
+                 "actions). Borrowed into his hand while he is on the phone (start on_phone), back on the nightstand after it.")]
         [SerializeField] private GameObject _phone;
-        [Tooltip("Where the phone goes after the call (the nightstand). Empty = the phone is hidden after the call.")]
-        [SerializeField] private Transform _phoneAfterCall;
+        [Tooltip("His hand that holds the phone during the on_phone start.")]
+        [SerializeField] private Transform _phoneHand;
+        [SerializeField] private Vector3 _phoneInHandPosition = new(0f, 0.07f, 0.03f);
+        [SerializeField] private Vector3 _phoneInHandEuler = new(0f, 0f, 90f);
         [Tooltip("The player's head. Empty = Camera.main.")]
         [SerializeField] private Transform _playerHead;
 
@@ -64,6 +67,7 @@ namespace ProCommVR.Hospital.AiTalk
         private Vector3 _phoneLocalPosition;
         private Quaternion _phoneLocalRotation;
         private Vector3 _phoneLocalScale;
+        private bool _phoneInHand;
         private ProCommVR.AiTalk.VoiceActivityTalk _voice;
 
         /// <summary>The start of the day being shown ("" before a day is known).</summary>
@@ -76,23 +80,25 @@ namespace ProCommVR.Hospital.AiTalk
         public bool WalkedAwaySent => _walkedAwaySent;
         public GameObject Phone => _phone;
 
-        public void Configure(AiNpc npc, SitUpAction sitUp, GameObject phone, Transform phoneAfterCall)
+        public Transform PhoneHand => _phoneHand;
+
+        public void Configure(AiNpc npc, SitUpAction sitUp, GameObject phone, Transform phoneHand)
         {
             _npc = npc;
             _sitUp = sitUp;
             _phone = phone;
-            _phoneAfterCall = phoneAfterCall;
+            _phoneHand = phoneHand;
         }
 
         private void Awake()
         {
             if (_phone != null)
             {
+                // Its place on the nightstand (the bedside actions put it back there too: HandOverItem.ResetAction).
                 _phoneHome = _phone.transform.parent;
                 _phoneLocalPosition = _phone.transform.localPosition;
                 _phoneLocalRotation = _phone.transform.localRotation;
                 _phoneLocalScale = _phone.transform.localScale;
-                _phone.SetActive(false);
             }
         }
 
@@ -138,6 +144,17 @@ namespace ProCommVR.Hospital.AiTalk
                 StartCoroutine(SitAgain());
             else
                 _sittingFromStart = false;
+            // phone-on-nightstand: the bedside actions put his phone back on the nightstand; still on the phone, he takes it
+            // again right after that.
+            if (_startActive && _start == "on_phone")
+                StartCoroutine(PhoneAgain());
+        }
+
+        private IEnumerator PhoneAgain()
+        {
+            yield return null;
+            if (_startActive && _start == "on_phone")
+                ShowPhoneInHand(true);
         }
 
         private IEnumerator SitAgain()
@@ -225,28 +242,36 @@ namespace ProCommVR.Hospital.AiTalk
             _gazeChanged = true;
         }
 
+        /// <summary>
+        /// phone-on-nightstand: on the phone, the phone is in his hand (its real size, the rig's bones are scaled); else it
+        /// lies on the nightstand. Only moves it back when this start took it, so a phone he was handed stays with him.
+        /// </summary>
         private void ShowPhoneInHand(bool inHand)
         {
             if (_phone == null)
                 return;
+            _phone.SetActive(true);
             if (inHand)
             {
-                _phone.transform.SetParent(_phoneHome, false);
-                _phone.transform.localPosition = _phoneLocalPosition;
-                _phone.transform.localRotation = _phoneLocalRotation;
-                _phone.transform.localScale = _phoneLocalScale;
-                _phone.SetActive(true);
+                if (_phoneHand == null)
+                    return;
+                var size = _phone.transform.lossyScale;
+                _phone.transform.SetParent(_phoneHand, false);
+                _phone.transform.localPosition = _phoneInHandPosition;
+                _phone.transform.localRotation = Quaternion.Euler(_phoneInHandEuler);
+                var hand = _phoneHand.lossyScale;
+                _phone.transform.localScale = new Vector3(size.x / Mathf.Max(hand.x, 1e-4f), size.y / Mathf.Max(hand.y, 1e-4f),
+                    size.z / Mathf.Max(hand.z, 1e-4f));
+                _phoneInHand = true;
                 return;
             }
-            if (!_phone.activeSelf)
+            if (!_phoneInHand)
                 return;
-            if (_phoneAfterCall != null)
-            {
-                _phone.transform.SetParent(_phoneAfterCall, true); // keeps its size in the world
-                _phone.transform.SetPositionAndRotation(_phoneAfterCall.position, _phoneAfterCall.rotation);
-            }
-            else
-                _phone.SetActive(false);
+            _phoneInHand = false;
+            _phone.transform.SetParent(_phoneHome, false);
+            _phone.transform.localPosition = _phoneLocalPosition;
+            _phone.transform.localRotation = _phoneLocalRotation;
+            _phone.transform.localScale = _phoneLocalScale;
         }
 
         // ---- Turns -----------------------------------------------------------------------------------------------------

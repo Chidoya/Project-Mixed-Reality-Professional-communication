@@ -43,7 +43,16 @@ namespace ProCommVR.Hospital.BedsideActions
         [SerializeField] private string _loweredEvent = "bed_lowered";
         [SerializeField] private string _whileLyingEvent = "water_while_lying";
 
+        [Header("phone-on-nightstand (roadmap 50)")]
+        [Tooltip("The interruption (turn.interruption.id) that unlocks the answer action: his phone rings.")]
+        [SerializeField] private string _ringInterruption = "phone_ring";
+        [Tooltip("The action unlocked by that interruption (handing him his ringing phone).")]
+        [SerializeField] private string _answerAction = "answer_phone";
+
         private readonly HashSet<string> _done = new();
+        // phone-on-nightstand: one item can serve two actions (his phone: video_call and answer_phone); the binding that
+        // unlocked it decides which event its hand-over sends.
+        private readonly Dictionary<BedsideAction, Binding> _unlockedBy = new();
         private readonly List<string> _sent = new();
         private bool _raisedUnasked;
 
@@ -73,8 +82,8 @@ namespace ProCommVR.Hospital.BedsideActions
                 _npc.TurnApplied += OnTurn;
                 _npc.ConversationStarting += ResetAll;
             }
-            foreach (var b in _bindings.Where(b => b.Target != null))
-                b.Target.Completed += OnCompleted;
+            foreach (var target in _bindings.Where(b => b.Target != null).Select(b => b.Target).Distinct())
+                target.Completed += OnCompleted;
             if (_bed != null)
             {
                 _bed.RaisedPastHalf += OnBedRaised;
@@ -95,8 +104,8 @@ namespace ProCommVR.Hospital.BedsideActions
                 _npc.TurnApplied -= OnTurn;
                 _npc.ConversationStarting -= ResetAll;
             }
-            foreach (var b in _bindings.Where(b => b.Target != null))
-                b.Target.Completed -= OnCompleted;
+            foreach (var target in _bindings.Where(b => b.Target != null).Select(b => b.Target).Distinct())
+                target.Completed -= OnCompleted;
             if (_bed != null)
             {
                 _bed.RaisedPastHalf -= OnBedRaised;
@@ -168,25 +177,49 @@ namespace ProCommVR.Hospital.BedsideActions
             // patient-interrupts: he asks for something himself (his glasses, a drink): that unlocks it at once
             if (turn.request != null && turn.request.Present && !string.IsNullOrEmpty(turn.request.action))
             {
-                var asked = _bindings.FirstOrDefault(b => b.Action == turn.request.action);
-                if (asked?.Target != null && !asked.Target.IsDone && !asked.Target.IsUnlocked)
-                {
-                    Debug.Log($"[BedsideActions] the patient asks for {asked.Action}: unlocked.", this);
-                    asked.Target.Unlock();
-                }
+                var asked = Find(turn.request.action);
+                if (asked?.Target != null && !asked.Target.IsUnlocked)
+                    Unlock(asked, "the patient asks for");
+            }
+            // phone-on-nightstand: his phone rings, so it may be handed to him (answer_phone)
+            if (turn.interruption != null && turn.interruption.Present && turn.interruption.id == _ringInterruption)
+            {
+                var answer = Find(_answerAction);
+                if (answer?.Target != null)
+                    Unlock(answer, "his phone rings:");
             }
             if (!turn.accepts || string.IsNullOrEmpty(turn.offered_action))
                 return;
-            var binding = _bindings.FirstOrDefault(b => b.Action == turn.offered_action);
-            if (binding?.Target == null || binding.Target.IsDone)
+            var binding = Find(turn.offered_action);
+            if (binding?.Target != null)
+                Unlock(binding, "the patient accepts");
+        }
+
+        /// <summary>
+        /// Unlocks the binding's item and remembers which binding did. phone-on-nightstand: when he already holds the item
+        /// because of another action (he answered his phone, then says yes to the video call), the action counts at once.
+        /// </summary>
+        private void Unlock(Binding binding, string why)
+        {
+            var target = binding.Target;
+            if (target.IsDone)
+            {
+                if (_unlockedBy.TryGetValue(target, out var by) && by != binding && _done.Add(binding.Event))
+                {
+                    Debug.Log($"[BedsideActions] {why} {binding.Action}; he already holds it: event {binding.Event}.", this);
+                    Send(binding.Event);
+                }
                 return;
-            Debug.Log($"[BedsideActions] the patient accepts {binding.Action}: unlocked.", this);
-            binding.Target.Unlock();
+            }
+            _unlockedBy[target] = binding;
+            Debug.Log($"[BedsideActions] {why} {binding.Action}: unlocked.", this);
+            target.Unlock();
         }
 
         private void OnCompleted(BedsideAction action)
         {
-            var binding = _bindings.FirstOrDefault(b => b.Target == action);
+            if (!_unlockedBy.TryGetValue(action, out var binding))
+                binding = _bindings.FirstOrDefault(b => b.Target == action);
             if (binding == null || !_done.Add(binding.Event))
                 return;
             Debug.Log($"[BedsideActions] {binding.Action} done: event {binding.Event}.", this);
@@ -198,6 +231,7 @@ namespace ProCommVR.Hospital.BedsideActions
         {
             _done.Clear();
             _sent.Clear();
+            _unlockedBy.Clear();
             _raisedUnasked = false;
             // As before (when it was the sit_up action): a new conversation lays him back where he lay; PatientPresence sits
             // him on the edge again when the day starts with getting_up.
