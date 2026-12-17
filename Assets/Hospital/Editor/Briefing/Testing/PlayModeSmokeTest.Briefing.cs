@@ -54,6 +54,20 @@ namespace ProCommVR.Editor.Testing
                 yield return step;
             Check(director.SkipHintShown, "during the tutorial the whiteboard says how to skip it");
             Screenshot("briefing-skip-sign");
+            // roadmap 61: the sign stays in view wherever the player looks
+            var sign = Object.FindAnyObjectByType<ProCommVR.Hospital.Briefing.HeadLockedHint>();
+            var eyes = Camera.main != null ? Camera.main.transform : origin.Camera.transform;
+            Check(sign != null, "the skip sign follows the head (HeadLockedHint)");
+            if (sign != null)
+            {
+                eyes.Rotate(0f, 150f, 0f, Space.World); // look the other way
+                foreach (var step in WaitFor(() => Vector3.Angle(eyes.forward, (sign.transform.position - eyes.position).normalized) < 30f, 5f))
+                    yield return step;
+                var toSign = (sign.transform.position - eyes.position).normalized;
+                Check(Vector3.Angle(eyes.forward, toSign) < 30f, $"after turning around the sign is still in view ({Vector3.Angle(eyes.forward, toSign):F0} deg, active {sign.isActiveAndEnabled}, shown {director.SkipHintShown}, step {director.CurrentStepId})");
+                Screenshot("briefing-skip-sign-turned");
+                eyes.Rotate(0f, -150f, 0f, Space.World);
+            }
             origin.transform.position -= director.Seat.forward * 0.8f; // walk: the next steps
             foreach (var step in WaitFor(() => director.CurrentStepId == "turn", 40f))
                 yield return step;

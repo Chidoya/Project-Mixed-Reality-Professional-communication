@@ -126,6 +126,11 @@ namespace ProCommVR.Hospital.Briefing.Editor
             var skipHint = WorldText(root, "Skip Tutorial Hint (whiteboard)", "", new Vector2(900f, 110f), 42f);
             skipHint.transform.SetPositionAndRotation(new Vector3(board.center.x, board.max.y - 0.12f, board.center.z) + toPlayer * 0.03f,
                 Quaternion.LookRotation(-toPlayer, Vector3.up));
+            // roadmap 61 (playtest 2026-12-17): not only on the whiteboard but always in view, low in the field of view
+            skipHint.name = "Skip Tutorial Hint (in view)";
+            skipHint.transform.localScale = Vector3.one * 0.0004f;
+            skipHint.AddComponent<ProCommVR.Hospital.Briefing.HeadLockedHint>()
+                .Configure(origin.Camera.transform, 1.1f, 0.32f);
             skipHint.SetActive(false);
             // briefing-polish: the button lights up on the controller, the lines float above the speaker
             var leftHighlight = ButtonHighlight(origin, "Left Controller");
