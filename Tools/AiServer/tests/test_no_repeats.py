@@ -70,11 +70,20 @@ def fallback_checks(eng: Engine) -> None:
     check(sc.fallback_line() in lines and sc.fallback_line([]) in lines, "without history: any fallback line")
 
 
+def pause_checks() -> None:
+    """playtest 2026-12-17: "Yeah. It's just... I miss her." lost "I miss her." (the "..." counted as a sentence end)."""
+    from engine import _limit_sentences
+    check(_limit_sentences("Yeah. It's just... I can't stop thinking about Emma.", 2)
+          == "Yeah. It's just... I can't stop thinking about Emma.", "'...' is a pause, the sentence goes on")
+    check(_limit_sentences("One. Two. Three.", 2) == "One. Two.", "still at most two sentences")
+
+
 def main() -> None:
     llm = FakeLlm()
     eng = Engine(llm, HERE / "scenarios")
     repeat_checks(eng, llm)
     fallback_checks(eng)
+    pause_checks()
     print(f"\n{'ALL PASSED' if not FAILED else f'{len(FAILED)} FAILED'}")
     sys.exit(1 if FAILED else 0)
 

@@ -170,8 +170,12 @@ namespace ProCommVR.Hospital.BedsideActions.Editor
             if (nightstand != null)
             {
                 var stand = ProCommVR.Editor.Scenario01SceneBuilder.TightBounds(nightstand.gameObject);
-                phone = BuildPhone(root.transform, hand,
-                    new Vector3(stand.center.x + stand.extents.x * 0.35f, stand.max.y + 0.006f, stand.center.z), forward);
+                // playtest 2026-12-17: the phone lay on the cup's rest spot (x + 0.35), so the glass came back onto it.
+                // Glasses left, cup right, the phone in the middle towards the front of the nightstand.
+                var front = Mathf.Sign(forward.z == 0f ? 1f : forward.z);
+                var phoneAt = new Vector3(stand.center.x, stand.max.y + 0.006f,
+                    stand.center.z + front * Mathf.Max(0f, stand.extents.z - 0.085f));
+                phone = BuildPhone(root.transform, hand, phoneAt, forward);
             }
             else
                 Debug.LogWarning($"{LogPrefix}{room.name} has no Furniture/Nightstand: no phone.");

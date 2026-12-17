@@ -497,7 +497,8 @@ def _norm(text: str) -> str:
 
 
 # End of a sentence: . ! or ? followed by space, but not after a title ("Mr. X", "Dr. Maes")
-SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bMrs\.)\s+")
+# playtest 2026-12-17: "..." is a pause inside his sentence, not its end (else "Yeah. It's just..." lost the rest)
+SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bMrs\.)(?<!\.\.\.)\s+")
 
 REPEAT_THRESHOLD = 0.8  # similarity above this = a repeated line
 # electric-beds-actions-in-order: reply problems about the bedside actions (the retry, then a fallback line)
@@ -656,6 +657,11 @@ def defers_to_doctor(text: str) -> bool:
 def _similarity(a: str, b: str) -> float:
     from difflib import SequenceMatcher
     return SequenceMatcher(None, _norm(a), _norm(b)).ratio()
+
+
+# playtest 2026-12-17: his goodbye ends the talk; a question or "one more thing" would hold the nurse back
+_GOODBYE_HOLDS_ON = re.compile(r"\?|\b(one more|something else|another thing|before you go|wait|still need|"
+                               r"want(?:ed)? to (?:ask|tell|say|try))\b", re.IGNORECASE)
 
 
 def _limit_sentences(text: str, max_sentences: int = 2) -> str:
@@ -1091,6 +1097,10 @@ class Engine:
         if actor is None:
             return self._finish(session, result, timings, t_start,
                                 reply=(sc.fallback_line(_own_lines(session)) + " " + request_line).strip(), fallback=True)
+        if session.goodbye_turn == result["turn"] and _GOODBYE_HOLDS_ON.search(actor.reply):
+            # playtest 2026-12-17: "Just wanted to try one more thing before the day ends." on the nurse's goodbye
+            result["notes"].append(f"goodbye reply holds the nurse back ({actor.reply!r}): short goodbye instead")
+            actor.reply = "Thank you, nurse. Goodbye." if session.trust >= 50 else "Bye."
         if request_line and request_line.lower() not in actor.reply.lower():
             actor.reply = actor.reply.rstrip() + " " + request_line
         forced = result.get("interruption", {}).get("emotion")
@@ -1829,16 +1839,19 @@ class Engine:
         last_student = next((h["text"] for h in reversed(session.history) if h["speaker"] == "student"), "")
         own_lines = [h["text"] for h in session.history if h["speaker"] == "character"]
         last_own = "\n".join(f'- "{l}"' for l in own_lines[-3:]) or "- (nothing yet)"
+        # playtest 2026-12-17: the nurse said goodbye: then it is goodbye. No open needs, no hints of "one more
+        # thing" (what was missed belongs in the debrief, not in his goodbye)
+        leaving = session.goodbye_turn is not None and session.goodbye_turn == len(session.turns) + 1
         if session.needs:
             # patient-needs-debrief: how he feels and trusts in words (no numbers), what he still needs, at most one
             # instruction for this turn from Python, and example lines of his mood
-            line, need_id, kind = patient_needs.this_turn(session)
+            line, need_id, kind = ("", "", "") if leaving else patient_needs.this_turn(session)
             session.asked_need = need_id if kind == "cue_note" else ""
             if line:
                 notes.append(f"needs: this turn {kind} {need_id}")
             state = (f"How you feel and speak now: {band['instruction']}.\n"
                      f"How much you trust this nurse: {patient_needs.trust_word(sc, session.trust)}.\n"
-                     + patient_needs.open_needs_text(session)
+                     + ("" if leaving else patient_needs.open_needs_text(session))
                      + (f"This turn: {line}\n" if line else "")
                      + patient_needs.examples_text(session) + "\n")
         else:

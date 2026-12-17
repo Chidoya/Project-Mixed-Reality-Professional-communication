@@ -81,6 +81,16 @@ def end_checks(eng: Engine, llm: FakeLlm) -> None:
     check(d["end_reason"] == "goodbye" and any(p.get("kind") == "need_unmet" for p in d.get("feedback_points", [])),
           f"the debrief names an open need ({[p.get('kind') for p in d.get('feedback_points', [])]})")
 
+    # playtest 2026-12-17: goodbye is goodbye: no open needs in his prompt, no "one more thing" in his answer
+    s, r = settled_session(eng, llm)
+    llm.replies = ["Yeah. Just wanted to try one more thing before the day ends."]
+    r = eng.run_turn(s, "Okay, then I will see you another time. Goodbye.")
+    actor_prompt = llm.last_system["actor"]
+    check("What you still need" not in actor_prompt and "This turn:" not in actor_prompt,
+          "the goodbye prompt has no open needs and no cue")
+    check(r["reply"] in ("Thank you, nurse. Goodbye.", "Bye.") and s.ended == "goodbye",
+          f"a goodbye answer that holds the nurse back becomes a short goodbye ({r['reply']!r})")
+
     # all needs met -> resolved
     s, r = settled_session(eng, llm)
     for need_id in (i["id"] for i in checklist_of(s.scenario) if i["id"] != "goodbye"):

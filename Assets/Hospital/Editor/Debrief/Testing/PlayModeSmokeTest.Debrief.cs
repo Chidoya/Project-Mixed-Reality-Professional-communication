@@ -801,7 +801,7 @@ namespace ProCommVR.Editor.Testing
             var actions = Object.FindAnyObjectByType<ProCommVR.Hospital.BedsideActions.BedsideActions>();
             var npc = Object.FindAnyObjectByType<AiNpc>();
             var flow = Object.FindAnyObjectByType<PrototypeFlow>();
-            Check(actions != null && npc != null && actions.Bindings.Count == 4, "room 1A has the four bedside actions (water, sit up, video call, glasses)");
+            Check(actions != null && npc != null && actions.Bindings.Count == 5, "room 1A has the five bedside actions (water, sit up, video call, answer phone, glasses)");
             if (Errors.Count > 0)
                 yield break;
             var cup = (ProCommVR.Hospital.BedsideActions.WaterCup)actions.Bindings.First(b => b.Action == "give_water").Target;
