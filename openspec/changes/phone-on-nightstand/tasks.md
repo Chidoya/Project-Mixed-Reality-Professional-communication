@@ -21,8 +21,8 @@
 
 ## 3. Tests and docs
 
-- [ ] 3.1 Smoke tests: `RunPatientPresence` checks the phone (on the nightstand on a lying day, in hand then nightstand
+- [x] 3.1 Smoke tests: `RunPatientPresence` checks the phone (on the nightstand on a lying day, in hand then nightstand
       on `on_phone`, locked, unlocked after a yes, screen on after the hand-over); a ring unlocks it
-- [ ] 3.2 EditMode test for `BedsideActions`: two bindings on one item send the event of the binding that unlocked it
-- [ ] 3.3 ARCHITECTURE.md (bedside actions and patient presence: the phone instead of the tablet), ROADMAP 50, STATUS
-- [ ] 3.4 Batchmode compile check; not tested on the Quest 3 until Liam plays it over Quest Link
+- [x] 3.2 EditMode test for `BedsideActions`: two bindings on one item send the event of the binding that unlocked it
+- [x] 3.3 ARCHITECTURE.md (bedside actions and patient presence: the phone instead of the tablet), ROADMAP 50, STATUS
+- [x] 3.4 Batchmode compile check; not tested on the Quest 3 until Liam plays it over Quest Link

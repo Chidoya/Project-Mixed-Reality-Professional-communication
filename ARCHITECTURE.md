@@ -1954,8 +1954,8 @@ rechtop zitten. Niets hiervan telt in de score; de nabespreking vertelt het (sec
 | `interruptions`, `requests`, `rules.interruptions` / `requests`, `actions.video_call`, events | scenario-JSON | De data |
 | `plan_extras`, `_extras_before_actor`, `_request_now` | `Tools/AiServer/engine.py` | Plannen, opgevangen of genegeerd, zijn vraag (de zin voegt Python toe aan zijn antwoord) |
 | `InterruptionSounds` | `Assets/Hospital/Scripts/AiTalk/` | Piep en beltoon, gemaakt in code (placeholders), naast het bed en op het nachtkastje |
-| `HandOverItem` | `Assets/Hospital/Scripts/BedsideActions/` | Grijpen en aan hem geven (beker, bril, tablet); `WaterCup` erft ervan. Houdt zijn grootte in de hand |
-| `BedsideActionsSetup` | `Assets/Hospital/Editor/BedsideActions/` | Bril op het nachtkastje, tablet op de kar, vier bindings |
+| `HandOverItem` | `Assets/Hospital/Scripts/BedsideActions/` | Grijpen en aan hem geven (beker, bril, sinds 45j zijn gsm in plaats van de tablet); `WaterCup` erft ervan. Houdt zijn grootte in de hand |
+| `BedsideActionsSetup` | `Assets/Hospital/Editor/BedsideActions/` | Bril op het nachtkastje, tablet op de kar, vier bindings (sinds 45j: zijn gsm op het nachtkastje, geen tablet) |
 
 ## 32. De nabespreking volgt de dag, in het Engels (Liam, changes `debrief-per-day`, `debrief-in-english`, `fewer-wrong-labels`)
 
@@ -3349,6 +3349,27 @@ Tests: EditMode `PatientViewReminderTests` (11: de regels van de herinnering en 
 `RunPatientViewReminder` (Prototype1, zonder AI-server: Goal bij de start en bij de start van de shift, de herinnering
 bekabeld, uit zolang wisselen niet kan, Y licht op na 3 beurten, weg bij een wissel). Niet getest op de Quest 3:
 zichtbaarheid en hinder van het label, de trilling, 72 fps.
+
+### 45j. Zijn gsm op het nachtkastje in plaats van de tablet (change `phone-on-nightstand`, roadmap 50)
+
+Playtest 2026-12-17 (sessie `2e518ebc4543`): hij wilde zijn kleindochter bellen, vroeg zijn gsm en daarna "the iPad",
+maar er was niets om aan te geven. Zijn gsm bestond enkel op een `on_phone`-dag (nooit vast te nemen), `phone_ring`
+rinkelde vanop een leeg nachtkastje, en de tablet op de kar was niet herkenbaar.
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `BedsideActionsSetup.BuildPhone` | `Assets/Hospital/Editor/BedsideActions` | Zijn gsm (donkere plaat, blauw scherm, warm "call"-scherm als `OnWhenDone`, gloeiring) als `HandOverItem` op het nachtkastje van 1A, naast de bril. Twee bindings: `video_call` (event `video_call`) en `answer_phone` (event `answered_phone`). De tablet is weg |
+| `BedsideActions` | `Assets/Hospital/Scripts/BedsideActions` | Onthoudt welke binding een voorwerp ontgrendelde (`_unlockedBy`) en stuurt bij de overhandiging dat event. `turn.interruption.id == "phone_ring"` ontgrendelt `answer_phone`. Houdt hij het voorwerp al vast (opgenomen) en zegt hij ja op het videogesprek, dan telt dat meteen |
+| `PatientPresence(Setup)` | `Assets/Hospital/Scripts/AiTalk`, `Assets/Hospital/Editor/AiTalk` | Geen eigen gsm meer: leent de gsm van de bedacties voor de start `on_phone` (in zijn rechterhand, echte grootte) en legt hem na de opening terug. Na `ResetAll` (nieuw gesprek) neemt hij hem opnieuw vast. Het belgeluid (`InterruptionSounds`) zit op de gsm |
+| Scenario-JSON | `Tools/AiServer/scenarios/disappointed_patient.json` | `actions.video_call`: geen tablet-woorden meer, wel "a call", "call her", "your phone", "ring her"...; `offer_text` "help you call your family on your phone". `events.answered_phone` met `handles_interruption: phone_ring` |
+| `Engine._handle_interruption_by_event` | `Tools/AiServer/engine.py` | Een event met `handles_interruption` telt de laatste nog niet afgehandelde onderbreking van die soort als afgehandeld: haar `handled_effect`, één keer, ook te laat; nooit dubbel als de woorden ze al afhandelden |
+
+De gsm geven kan enkel na zijn ja (of als hij rinkelt), zoals het water (keuze van Liam). De reactiezinnen van
+`answered_phone` en de tekst van het aanbod zijn van Claude en moeten nog nagelezen worden door de inhoudsexpert.
+
+Tests: `tests/test_patient_phone.py` (aanbod zonder "video", geen tablet in de prompts, opnemen telt één keer, ook te
+laat), playthroughs 20/20; EditMode `PhoneBindingTests` (5); Play mode `RunPatientPresence` (gsm op het nachtkastje,
+in zijn hand bij `on_phone`, belgeluid uit de gsm, videogesprek, opnemen). Niet getest op de Quest 3.
 
 ## 46. LOD-mensen in Prototype1, de LOD-patiënt en klikbare deuren (2026-12-16, Jalil)
 

@@ -201,3 +201,7 @@ Logboek van het project, per datum (verplaatst uit CLAUDE.md op 2026-12-10).
   gemaakt (rugleuning los en plat, 2,15 m, kussen) en krijgt via `ElectricBedBuilder.BuildKit` Liam's afstandsbediening,
   snoer en `ElectricBed`. Liam's U-afdeling gebruikt ze in alle kamers, de verpleegpost en de hal. Zie ARCHITECTURE 47.
   Niet op de Quest 3 getest (volle detail: framerate te controleren).
+- 2026-12-17 (Project_feedback, Liam met Claude): playtest-fixes. De server liep vast als iemand tekst selecteerde in zijn
+  consolevenster (nu uit). Water geven en rechtop helpen verhogen zijn vertrouwen. Roadmap 50 (`phone-on-nightstand`):
+  zijn gsm ligt altijd op het nachtkastje en is aan te geven na zijn ja of als hij rinkelt, de tablet is weg. Roadmap
+  47 tot 51 toegevoegd. Lokaal, niet gepusht; niet op de Quest 3 getest. Zie ARCHITECTURE 45j.
