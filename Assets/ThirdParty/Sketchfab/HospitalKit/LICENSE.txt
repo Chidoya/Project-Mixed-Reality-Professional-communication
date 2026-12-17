@@ -1,7 +1,7 @@
 Hospital (furniture from the whole-floor hospital model)
 Author: neutralize
-Source: Sketchfab, URL TO CHECK
-License: Creative Commons Attribution 4.0 (CC-BY 4.0), per Jalil (2026-12-16)
+Source: https://sketchfab.com/3d-models/hospital-9e77947654e24a73b6221ef2a878f766
+License: Creative Commons Attribution 4.0 (CC-BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 
 Attribution is required. See CREDITS.md in the repository root.

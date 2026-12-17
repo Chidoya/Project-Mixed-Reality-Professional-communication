@@ -3414,7 +3414,7 @@ deuren er in de headset uitzien).
 verdieping gemaakt met SimLab, en 59 texturen). Vraag: het hospital ermee opnieuw bouwen, met een bed dat de
 functionaliteit van Liam's elektrische bed heeft. Keuzes van Jalil: Liam's indeling met de nieuwe look (zijn U-afdeling,
 kamers, namen en ankers blijven, de meubels komen uit de download), de assets niet vereenvoudigen, de ruwe download
-niet in Git (`.gitignore`). Licentie: Sketchfab, CC-BY, auteur neutralize (de link nog aan te vullen in `CREDITS.md`).
+niet in Git (`.gitignore`). Licentie: CC-BY 4.0, auteur neutralize (Sketchfab, zie `CREDITS.md`).
 
 **Waarom niet de hele verdieping.** De GLB is 6,5 miljoen driehoeken in 10.604 meshes, elk stuk een losse soep van
 vlakken. De muren (`3DGeom-1`) hebben geen materialen en een andere indeling dan Liam's U-afdeling, waar de scenario's,
