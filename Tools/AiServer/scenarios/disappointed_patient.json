@@ -3102,8 +3102,9 @@
     },
     "gave_water": {
       "description": "the nurse gives him a glass of water",
-      "tension": 0,
-      "trust": 0,
+      "note": "Playtest 2026-12-17 (Liam): doing what he said yes to builds trust, like the glasses. By Claude, to be reviewed by the content expert.",
+      "tension": -3,
+      "trust": 4,
       "reactions": [
         "Thank you. That's better.",
         "Just a sip... thanks.",
@@ -3112,8 +3113,9 @@
     },
     "helped_sit_up": {
       "description": "the nurse helps him sit up in his bed",
-      "tension": 0,
-      "trust": 0,
+      "note": "Playtest 2026-12-17 (Liam): doing what he said yes to builds trust, like the glasses. By Claude, to be reviewed by the content expert.",
+      "tension": -3,
+      "trust": 4,
       "reactions": [
         "Oh... that's a bit better.",
         "Thank you. I can see more of the room now.",

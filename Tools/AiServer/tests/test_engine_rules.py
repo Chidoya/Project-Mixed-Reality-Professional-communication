@@ -287,7 +287,8 @@ def bedside_checks(eng: Engine, llm: FakeLlm) -> None:
     before = (s.anger, s.trust)
     ev = eng.apply_event(s, "helped_sit_up")
     check(ev["kind"] == "event" and ev["reply"] in dp.data["events"]["helped_sit_up"]["reactions"]
-          and (s.anger, s.trust) == before, f"event: logged, a reaction line, no effect on the meters ({ev['reply']!r})")
+          and s.trust > before[1] and s.anger < before[0],
+          f"event: logged, a reaction line, helping him sit up builds trust ({before} -> {(s.anger, s.trust)}, {ev['reply']!r})")
     ev2 = eng.apply_event(s, "helped_sit_up")
     check(ev2["reply"] != ev["reply"], "the reaction is not the same twice in a row")
     from debrief import run_debrief
