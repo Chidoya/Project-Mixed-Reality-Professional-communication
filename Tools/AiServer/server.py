@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import sys
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -29,6 +30,24 @@ SESSIONS_DIR = HERE / "sessions"
 MODELS_DIR = HERE / CONFIG.get("models_dir", "models")
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # about 5 minutes of 16 kHz mono 16-bit
 
+def disable_console_quick_edit() -> None:
+    """Windows: a click or a text selection in the console window (QuickEdit) pauses every write to it, so the whole
+    server froze until someone pressed Esc (Unity: /speak timed out after 60 s, the handover had no voice)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-10)  # STD_INPUT_HANDLE
+        mode = ctypes.c_uint32()
+        if handle and kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            ENABLE_QUICK_EDIT_MODE, ENABLE_EXTENDED_FLAGS = 0x0040, 0x0080
+            kernel32.SetConsoleMode(handle, (mode.value & ~ENABLE_QUICK_EDIT_MODE) | ENABLE_EXTENDED_FLAGS)
+    except Exception:  # no console (output redirected): nothing to freeze
+        pass
+
+
+disable_console_quick_edit()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("aiserver")
