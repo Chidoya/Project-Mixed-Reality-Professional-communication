@@ -91,6 +91,18 @@ def end_checks(eng: Engine, llm: FakeLlm) -> None:
     check(r["reply"] in ("Thank you, nurse. Goodbye.", "Bye.") and s.ended == "goodbye",
           f"a goodbye answer that holds the nurse back becomes a short goodbye ({r['reply']!r})")
 
+    # roadmap 52: he does not end on Neutral; on the goodbye his face shows how the talk went
+    s, r = settled_session(eng, llm)
+    llm.replies = ["Okay."]
+    llm.emotion = "Neutral"
+    r = eng.run_turn(s, "That sounds good.")
+    check(r["emotion"] == "Happy", f"settled with trust: no Neutral face ({r['emotion']})")
+    s.trust = 40
+    llm.replies = ["Bye."]
+    r = eng.run_turn(s, "Goodbye.")
+    check(r["emotion"] == "Worried", f"goodbye with middling trust: Worried ({r['emotion']})")
+    llm.emotion = "Sad"
+
     # all needs met -> resolved
     s, r = settled_session(eng, llm)
     for need_id in (i["id"] for i in checklist_of(s.scenario) if i["id"] != "goodbye"):

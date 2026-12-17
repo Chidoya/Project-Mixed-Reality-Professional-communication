@@ -1537,6 +1537,17 @@ class Engine:
         return ok
 
     @staticmethod
+    def _end_emotion(session: Session) -> str:
+        """roadmap 52: his face at the end of the talk ('' while the talk is not settled and no goodbye was said):
+        Happy with trust (>= 60), Worried in between (>= 35), Sad without."""
+        leaving = session.goodbye_turn is not None and session.goodbye_turn == len(session.turns) + 1
+        if not leaving and session.phase != "END":
+            return ""
+        if session.trust >= 60:
+            return "Happy"
+        return "Worried" if session.trust >= 35 else ("Sad" if leaving else "")
+
+    @staticmethod
     def _lost_trust(session: Session) -> bool:
         labels = session.scenario.labels
         return sum(labels[n].get("trust", 0) for n in session.last_labels if n in labels) < 0
@@ -1943,6 +1954,15 @@ class Engine:
         if reply != out.reply.strip():
             notes.append("reply trimmed to 2 sentences")
         out.reply = reply
+        # roadmap 52 (playtest 2026-12-17): he does not end on Neutral. Settled (END) with trust, he shows how the talk
+        # went; on the nurse's goodbye his face says it: warm (Happy) with trust, Worried in between, Sad without.
+        end_face = self._end_emotion(session)
+        if end_face == "Happy" and self._lost_trust(session) and session.goodbye_turn != len(session.turns) + 1:
+            end_face = "Worried"  # a sentence that cost trust never gets a happy face
+        if end_face and out.emotion != end_face and (out.emotion == "Neutral" or session.goodbye_turn == len(session.turns) + 1):
+            notes.append(f"end emotion: {out.emotion} -> {end_face}")
+            out.emotion = end_face
+            emotions = emotions if end_face in emotions else emotions + [end_face]
         if out.emotion not in emotions:
             fixed = emotions[0]
             notes.append(f"emotion {out.emotion} does not fit band {band['name']}, corrected to {fixed}")
