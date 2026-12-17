@@ -94,7 +94,7 @@ namespace ProCommVR.Editor.Testing
             SessionState.EraseString(DebriefKey);
             EditorApplication.playModeStateChanged -= OnDebriefPlayMode;
             Log($"Running debrief test '{test}' in Play mode.");
-            ProCommVR.Hospital.Briefing.BriefingDirector.SkipForTests = test != "briefing"; // shift-handover
+            ProCommVR.Hospital.Briefing.BriefingDirector.SkipForTests = test != "briefing" && test != "briefing-skip"; // shift-handover
             Application.logMessageReceived += OnLog;
             _deadline = EditorApplication.timeSinceStartup + DebriefTimeout;
             _screenshotFolder = ReadArgument("-smokeTestScreenshots");
@@ -110,6 +110,7 @@ namespace ProCommVR.Editor.Testing
                 "bedside" => BedsideActionsTest(),
                 "bedside-live" => BedsideActionsLiveTest(),
                 "briefing" => ShiftBriefingTest(),
+                "briefing-skip" => BriefingSkipTest(), // roadmap 37
                 "reminder" => PatientViewReminderTest(), // patient-view-reminder-goal-first
                 _ => Fail($"Unknown debrief test '{test}'."),
             };

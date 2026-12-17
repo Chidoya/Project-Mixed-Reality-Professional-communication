@@ -5,6 +5,8 @@
   "tutor_length_scale": 1.0,
   "night_nurse_name": "Sam",
   "demo_trust": 70,
+  "skip_hint": "Hold <b>B</b> on your right controller to skip the tutorial",
+  "skip_hold_seconds": 1.0,
   "steps": [
     {
       "id": "welcome",

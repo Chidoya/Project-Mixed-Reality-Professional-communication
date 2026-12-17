@@ -262,6 +262,8 @@ MonoBehaviour:
   PauseBetweenLines: 0.35
   SubtitleSecondsPerChar: 0.06
   BubbleMaxChars: 90
+  SkipHint: Hold <b>B</b> on your right controller to skip the tutorial
+  SkipHoldSeconds: 1
   MoveDistance: 0.6
   TurnDegrees: 25
   SpeechSeconds: 0.5

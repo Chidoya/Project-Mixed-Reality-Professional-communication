@@ -101,6 +101,12 @@ namespace ProCommVR.Hospital.Briefing
         [Tooltip("briefing-polish: a spoken line longer than this is shown in parts in the speech bubble.")]
         [Min(20)] public int BubbleMaxChars = 90;
 
+        [Header("Skip the tutorial (roadmap 37)")]
+        [Tooltip("Shown on the whiteboard during the tutorial. The handover of the night nurse is never skipped.")]
+        [TextArea] public string SkipHint = "Hold <b>B</b> on your right controller to skip the tutorial";
+        [Tooltip("How long B must be held to skip, seconds (a short press does nothing).")]
+        [Min(0.2f)] public float SkipHoldSeconds = 1f;
+
         [Header("Conditions")]
         [Min(0.1f)] public float MoveDistance = 0.6f;
         [Min(5f)] public float TurnDegrees = 25f;

@@ -122,6 +122,11 @@ namespace ProCommVR.Hospital.Briefing.Editor
             var rightHint = ControllerHint(origin, "Right Controller", "Briefing Hint (right)");
             var povHint = WorldText(root, "Colleague View Hint", "<b>Y</b>: back to your own eyes", new Vector2(700f, 90f), 46f);
             povHint.SetActive(false);
+            // roadmap 37: on the whiteboard, facing the player, during the tutorial only: how to skip it
+            var skipHint = WorldText(root, "Skip Tutorial Hint (whiteboard)", "", new Vector2(900f, 110f), 42f);
+            skipHint.transform.SetPositionAndRotation(new Vector3(board.center.x, board.max.y - 0.12f, board.center.z) + toPlayer * 0.03f,
+                Quaternion.LookRotation(-toPlayer, Vector3.up));
+            skipHint.SetActive(false);
             // briefing-polish: the button lights up on the controller, the lines float above the speaker
             var leftHighlight = ButtonHighlight(origin, "Left Controller");
             var rightHighlight = ButtonHighlight(origin, "Right Controller");
@@ -170,6 +175,7 @@ namespace ProCommVR.Hospital.Briefing.Editor
             Set(director, "_nurseBubble", nurseBubble);
             Set(director, "_leftHighlight", leftHighlight);
             Set(director, "_rightHighlight", rightHighlight);
+            Set(director, "_skipHint", skipHint);
 
             // ---- The start computer goes through the briefing ----
             var start = Object.FindAnyObjectByType<AiShiftStartButton>(FindObjectsInactive.Include);
@@ -195,6 +201,8 @@ namespace ProCommVR.Hospital.Briefing.Editor
             public string tutor_name;
             public string night_nurse_name;
             public float demo_trust = 70f;
+            public string skip_hint;
+            public float skip_hold_seconds = 1f;
             public StepData[] steps;
             public string colleague_thought;
             public string in_view;
@@ -232,6 +240,10 @@ namespace ProCommVR.Hospital.Briefing.Editor
             }
             script.TutorName = string.IsNullOrEmpty(data.tutor_name) ? "Alex" : data.tutor_name;
             script.NightNurseName = string.IsNullOrEmpty(data.night_nurse_name) ? "Sam" : data.night_nurse_name;
+            // roadmap 37: the sign that says how to skip the tutorial
+            if (!string.IsNullOrEmpty(data.skip_hint))
+                script.SkipHint = data.skip_hint;
+            script.SkipHoldSeconds = Mathf.Max(0.2f, data.skip_hold_seconds);
             script.DemoTrust = data.demo_trust;
             script.Steps = new List<BriefingScript.Step>();
             var missing = 0;

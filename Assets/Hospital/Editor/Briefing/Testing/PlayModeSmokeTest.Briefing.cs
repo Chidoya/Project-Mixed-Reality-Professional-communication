@@ -25,6 +25,60 @@ namespace ProCommVR.Editor.Testing
         [MenuItem("ProCommVR/Tests/Briefing: tutorial and handover before the shift (Prototype1, needs the AI server)")]
         public static void RunShiftBriefing() => LaunchDebrief("briefing", Prototype1SceneBuilder.ScenePath);
 
+        [MenuItem("ProCommVR/Tests/Briefing: skip the tutorial, the handover still follows (Prototype1, needs the AI server)")]
+        public static void RunBriefingSkip() => LaunchDebrief("briefing-skip", Prototype1SceneBuilder.ScenePath);
+
+        /// <summary>
+        /// roadmap 37: during the tutorial the whiteboard says how to skip it; skipping in the middle of a step (here the
+        /// clipboard step, the sheet not picked yet) stops the tutor and every hint, puts the sheet on the clipboard and
+        /// goes straight to the night nurse's handover; after it the player is back in the lobby. A short press does nothing.
+        /// </summary>
+        private static IEnumerator BriefingSkipTest()
+        {
+            var director = Object.FindAnyObjectByType<BriefingDirector>();
+            var start = Object.FindAnyObjectByType<AiShiftStartButton>();
+            var briefing = Object.FindAnyObjectByType<ScenarioBriefing>();
+            var origin = Object.FindAnyObjectByType<XROrigin>();
+            Check(director && start && briefing && origin, "Prototype1 has the briefing, the start computer and the rig");
+            if (Errors.Count > 0)
+                yield break;
+            Check(!director.SkipHintShown, "no skip sign before the briefing");
+            foreach (var step in WaitFor(() => briefing.IsLoaded, 240f))
+                yield return step;
+            Object.FindAnyObjectByType<ProCommVR.Session.SessionModeMenu>()?.Choose(ProCommVR.Session.SessionModeKind.Regular);
+            NurseName.Set("Tester");
+            var lobby = origin.transform.position;
+            start.Press();
+            foreach (var step in WaitFor(() => director.Stage == BriefingDirector.BriefingStage.Tutorial && director.CurrentStepId == "move"
+                                               && director.IsWaiting, 60f))
+                yield return step;
+            Check(director.SkipHintShown, "during the tutorial the whiteboard says how to skip it");
+            Screenshot("briefing-skip-sign");
+            origin.transform.position -= director.Seat.forward * 0.8f; // walk: the next steps
+            foreach (var step in WaitFor(() => director.CurrentStepId == "turn", 40f))
+                yield return step;
+            Check(director.SkipHeldSeconds == 0f && !director.TutorialSkipped, "nothing held: the tutorial goes on");
+            director.SkipTutorial();
+            foreach (var step in WaitFor(() => director.Stage == BriefingDirector.BriefingStage.Handover, 10f))
+                yield return step;
+            Check(director.Stage == BriefingDirector.BriefingStage.Handover && director.TutorialSkipped,
+                $"skipped: straight to the handover ({director.Stage})");
+            Check(!director.SkipHintShown && director.CurrentStepId == "" && !director.IsWaiting, "the sign and the step are gone");
+            Check(!director.LeftHighlight.IsLit && !director.RightHighlight.IsLit && director.LeftHintText == "", "no lit button, no hint");
+            Check(!director.Pov.IsInside, "not in the colleague's eyes");
+            var sheet = (UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable)new SerializedObject(director)
+                .FindProperty("_sheet").objectReferenceValue;
+            Check(sheet == null || !sheet.gameObject.activeSelf, "the handover sheet is on the clipboard (as if picked)");
+            director.SkipTutorial();
+            Check(director.Stage == BriefingDirector.BriefingStage.Handover, "the handover itself cannot be skipped");
+            foreach (var step in WaitFor(() => director.Stage == BriefingDirector.BriefingStage.Done, 180f))
+                yield return step;
+            Check(director.Stage == BriefingDirector.BriefingStage.Done && director.HandoverLines.Count > 0,
+                $"the night nurse told the handover ({director.HandoverLines.Count} lines) and the briefing is done");
+            Check(Vector3.Distance(origin.transform.position, lobby) < 0.5f, "back in the lobby");
+            yield return 1f;
+        }
+
         private static IEnumerator ShiftBriefingTest()
         {
             var director = Object.FindAnyObjectByType<BriefingDirector>();

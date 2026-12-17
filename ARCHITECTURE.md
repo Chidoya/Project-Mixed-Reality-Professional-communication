@@ -3371,6 +3371,22 @@ Tests: `tests/test_patient_phone.py` (aanbod zonder "video", geen tablet in de p
 laat), playthroughs 20/20; EditMode `PhoneBindingTests` (5); Play mode `RunPatientPresence` (gsm op het nachtkastje,
 in zijn hand bij `on_phone`, belgeluid uit de gsm, videogesprek, opnemen). Niet getest op de Quest 3.
 
+### 45k. De tutorial overslaan (roadmap 37, 2026-12-17)
+
+Op vraag van Liam: wie de controls al kent, slaat de tutorial in de briefingruimte over; de overdracht van de
+nachtverpleegster blijft (dag, zorgen, nachtnotities).
+
+| Onderdeel | Waar | Wat |
+| --- | --- | --- |
+| `BriefingDirector` | `Assets/Hospital/Scripts/Briefing` | De stappen lopen in een eigen coroutine (`RunSteps`). B op de rechtercontroller (`_skipAction`, `secondaryButton`, in de editor ook K) `SkipHoldSeconds` lang ingedrukt tijdens de stappen: `SkipTutorial()` stopt ze, `EndSkippedTutorial()` ruimt op (stem van de tutor, ballon, ondertitel, hints, oplichtende knoppen), het blad gaat op het klembord zoals bij het aanklikken, de oefenbeker terug op tafel; daarna de overdracht zoals altijd. Tijdens de overdracht doet B niets |
+| `BriefingSetup` | `Assets/Hospital/Editor/Briefing` | Een bordje bovenaan het whiteboard, naar de speler gericht, enkel zichtbaar tijdens de tutorial (`_skipHint`) |
+| `BriefingLines.json` / `BriefingScript` | `Assets/Hospital/Data/Briefing` | `skip_hint` (tekst van het bordje) en `skip_hold_seconds` (1 s) |
+
+B is in Prototype1 vrij (A en B gebruikt enkel `PatientViewTestControls` in de testscene). De tekst van het bordje is
+van Claude en moet nog nagelezen worden door de inhoudsexpert. Test: Play mode `RunBriefingSkip` (het bordje tijdens de
+tutorial, overslaan in de draaistap, alles opgeruimd, de overdracht volgt en kan zelf niet overgeslagen worden, terug in
+de lobby). Niet getest op de Quest 3.
+
 ## 46. LOD-mensen in Prototype1, de LOD-patiënt en klikbare deuren (2026-12-16, Jalil)
 
 **Waarom.** Bij het testen zag Jalil in Prototype1 nog de oude patiënt en de oude dokters: de LOD-verpleegkundigen (39)

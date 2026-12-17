@@ -7,6 +7,7 @@ using ProCommVR.Pov;
 using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
@@ -81,6 +82,12 @@ namespace ProCommVR.Hospital.Briefing
         [SerializeField] private SpeechBubble _nurseBubble;
         [SerializeField] private ControllerButtonHighlight _leftHighlight;
         [SerializeField] private ControllerButtonHighlight _rightHighlight;
+        [Header("Skip the tutorial (roadmap 37)")]
+        [Tooltip("The sign on the whiteboard (its text from the script's SkipHint), shown during the tutorial only.")]
+        [SerializeField] private GameObject _skipHint;
+        [Tooltip("Held for the script's SkipHoldSeconds during the tutorial: straight to the handover. K in the editor.")]
+        [SerializeField] private InputAction _skipAction = new InputAction("Skip Tutorial", InputActionType.Button,
+            "<XRController>{RightHand}/secondaryButton");
 
         private readonly List<AudioClip> _handoverClips = new List<AudioClip>();
         private AiHandover _handover;
@@ -93,6 +100,9 @@ namespace ProCommVR.Hospital.Briefing
         private bool _replaying;
         private Vector3 _lobbyPosition;
         private Quaternion _lobbyRotation;
+        private bool _stepsRunning;
+        private bool _skipRequested;
+        private float _skipHeld;
 
         public BriefingStage Stage { get; private set; } = BriefingStage.Idle;
         public bool Played { get; private set; }
@@ -114,6 +124,12 @@ namespace ProCommVR.Hospital.Briefing
         public ControllerButtonHighlight LeftHighlight => _leftHighlight;
         public ControllerButtonHighlight RightHighlight => _rightHighlight;
         public ProCommVR.Testing.DevClipboard Clipboard => _clipboard;
+        /// <summary>roadmap 37: the tutorial was skipped this time (straight to the handover).</summary>
+        public bool TutorialSkipped { get; private set; }
+        /// <summary>roadmap 37: the skip sign on the whiteboard is shown (for tests).</summary>
+        public bool SkipHintShown => _skipHint != null && _skipHint.activeSelf;
+        /// <summary>How long the skip button has been held now (for tests and the sign's progress).</summary>
+        public float SkipHeldSeconds => _skipHeld;
 
         /// <summary>The hint above the left controller ("" when it is hidden). For tests.</summary>
         public string LeftHintText => _leftHint != null && _leftHint.activeSelf
@@ -147,18 +163,48 @@ namespace ProCommVR.Hospital.Briefing
                 _cast.SetActive(false);
             ShowSubtitle(null, null);
             ShowHint(BriefingScript.Hand.None, null);
+            ShowSkipHint(false);
+            if (_skipAction != null && _skipAction.bindings.Count < 2)
+                _skipAction.AddBinding("<Keyboard>/k"); // the editor / Quest Link without a controller in the hand
         }
 
         private void OnEnable()
         {
             if (_sheet != null)
                 _sheet.selectEntered.AddListener(OnSheetSelected);
+            _skipAction?.Enable();
         }
 
         private void OnDisable()
         {
             if (_sheet != null)
                 _sheet.selectEntered.RemoveListener(OnSheetSelected);
+            _skipAction?.Disable();
+        }
+
+        private void Update()
+        {
+            // roadmap 37: B held during the tutorial steps skips them; the handover always follows.
+            if (!_stepsRunning || _skipRequested || _skipAction == null)
+            {
+                _skipHeld = 0f;
+                return;
+            }
+            _skipHeld = _skipAction.IsPressed() ? _skipHeld + Time.deltaTime : 0f;
+            if (_script != null && _skipHeld >= _script.SkipHoldSeconds)
+                SkipTutorial();
+        }
+
+        /// <summary>
+        /// roadmap 37: ends the tutorial at once and goes on with the handover of the night nurse (also for tests). Only
+        /// while the tutorial steps run; the handover itself cannot be skipped.
+        /// </summary>
+        public void SkipTutorial()
+        {
+            if (!_stepsRunning || _skipRequested)
+                return;
+            _skipRequested = true;
+            Debug.Log(LogPrefix + $"tutorial skipped at step '{CurrentStepId}'.", this);
         }
 
         private void OnSheetSelected(SelectEnterEventArgs args) => SelectSheet();
@@ -210,8 +256,21 @@ namespace ProCommVR.Hospital.Briefing
                 yield return _fade.FadeTo(0f, _fadeSeconds);
             Debug.Log(LogPrefix + "tutorial started at the briefing table.", this);
 
-            foreach (var step in _script.Steps)
-                yield return RunStep(step);
+            // roadmap 37: the steps run on their own, so holding B can stop them; the handover follows either way.
+            TutorialSkipped = false;
+            _skipRequested = false;
+            _stepsRunning = true;
+            ShowSkipHint(true);
+            var steps = StartCoroutine(RunSteps());
+            while (_stepsRunning && !_skipRequested)
+                yield return null;
+            ShowSkipHint(false);
+            if (_stepsRunning)
+            {
+                StopCoroutine(steps);
+                _stepsRunning = false;
+                EndSkippedTutorial();
+            }
             CurrentStepId = "";
             if (_pov != null)
             {
@@ -236,6 +295,52 @@ namespace ProCommVR.Hospital.Briefing
             done?.Invoke();
             if (_fade != null)
                 yield return _fade.FadeTo(0f, _fadeSeconds);
+        }
+
+        private IEnumerator RunSteps()
+        {
+            foreach (var step in _script.Steps)
+                yield return RunStep(step);
+            _stepsRunning = false;
+        }
+
+        /// <summary>
+        /// roadmap 37: what a skipped tutorial leaves behind is cleaned up: no voice, bubble, subtitle, hint or lit button;
+        /// the sheet is on the clipboard (as if picked), the practice cup back on the table. The colleague's eyes are left
+        /// right after (ForceBack in Routine).
+        /// </summary>
+        private void EndSkippedTutorial()
+        {
+            TutorialSkipped = true;
+            IsWaiting = false;
+            if (_tutorVoice != null)
+                _tutorVoice.Stop();
+            if (_tutorBubble != null)
+                _tutorBubble.Show(null);
+            ShowSubtitle(null, null);
+            ShowHint(BriefingScript.Hand.None, null);
+            Highlight(BriefingScript.Hand.None, ControllerButtonHighlight.Button.None);
+            if (!_sheetSelected)
+            {
+                _sheetSelected = true;
+                if (_sheet != null)
+                    _sheet.gameObject.SetActive(false); // "on your clipboard", as when picked
+            }
+            if (_handOver != null)
+                _handOver.ResetAction();
+        }
+
+        private void ShowSkipHint(bool shown)
+        {
+            if (_skipHint == null)
+                return;
+            if (shown && _script != null)
+            {
+                var label = _skipHint.GetComponentInChildren<TMP_Text>(true);
+                if (label != null)
+                    label.text = _script.SkipHint;
+            }
+            _skipHint.SetActive(shown && _script != null && !string.IsNullOrEmpty(_script.SkipHint));
         }
 
         private IEnumerator RunStep(BriefingScript.Step step)
