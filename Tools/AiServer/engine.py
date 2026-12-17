@@ -2116,6 +2116,26 @@ class Engine:
 
     # -- non-verbal events
 
+    def _handle_interruption_by_event(self, session: Session, interruption_id: str, notes: list[str]) -> None:
+        """phone-on-nightstand (roadmap 50): an action that deals with an interruption (handing him his ringing phone).
+        The last one of that id that happened and is not handled yet counts as handled: its handled_effect, once; a
+        pending one is cleared, so the next sentence is not judged on it any more."""
+        if not interruption_id:
+            return
+        spec = session.scenario.data.get("interruptions", {}).get(interruption_id)
+        turn_now = len(session.turns) + 1
+        happened = [i for i in session.interruptions if i["id"] == interruption_id and i["turn"] < turn_now
+                    and i.get("handled") is not True]
+        if spec is None or not happened:
+            return
+        target = happened[-1]
+        late = target.get("handled") is False
+        target["handled"] = True
+        if session.pending_interruption is target:
+            session.pending_interruption = None
+        self._nudge(session, spec.get("handled_effect", {}))
+        notes.append(f"interruption {interruption_id}: handled by an action" + (" (late)" if late else ""))
+
     def apply_event(self, session: Session, name: str) -> dict[str, Any]:
         """A non-verbal action from Unity (e.g. "curtain_closed"). Effect and optional label come from the
         scenario's "events"; it is logged like a turn (without a reply) so the debrief can count it."""
@@ -2136,6 +2156,7 @@ class Engine:
         if req and req["asked_turn"] and not req["done"] and sc.data.get("requests", {}).get(req["id"], {}).get("event") == name:
             req["done"] = True  # patient-interrupts: the nurse did what he asked
             notes.append(f"request {req['id']} done" + (" (late)" if req["ignored"] else ""))
+        self._handle_interruption_by_event(session, ev.get("handles_interruption", ""), notes)
         self._advance_phase(session, labels, notes)
         self._bed_after_event(session, name, notes)
         reply = ""

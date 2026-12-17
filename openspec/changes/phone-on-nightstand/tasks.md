@@ -1,12 +1,12 @@
 ## 1. Server
 
-- [ ] 1.1 Scenario JSON: `actions.video_call` offer words and `offer_text` (phone, no tablet), `events.video_call`
+- [x] 1.1 Scenario JSON: `actions.video_call` offer words and `offer_text` (phone, no tablet), `events.video_call`
       description, new `events.answered_phone` (description, 3 reactions, no effect of its own)
-- [ ] 1.2 `engine.apply_event`: `answered_phone` marks the last unhandled `phone_ring` interruption handled, applies its
+- [x] 1.2 `engine.apply_event`: `answered_phone` marks the last unhandled `phone_ring` interruption handled, applies its
       `handled_effect` once, clears it when pending
-- [ ] 1.3 `tests/test_patient_phone.py`: offer phrases without "video" give `offered_action` `video_call`; no prompt text
+- [x] 1.3 `tests/test_patient_phone.py`: offer phrases without "video" give `offered_action` `video_call`; no prompt text
       contains "tablet"; `answered_phone` after a ring = handled once (also late, never double); all server tests green
-- [ ] 1.4 `test_conversation_length.py`: lines that bring a tablet speak of his phone
+- [x] 1.4 `test_conversation_length.py`: lines that bring a tablet speak of his phone
 
 ## 2. Unity
 

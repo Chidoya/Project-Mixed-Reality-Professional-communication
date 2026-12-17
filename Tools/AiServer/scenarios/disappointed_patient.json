@@ -3063,12 +3063,18 @@
         "video chat",
         "facetime",
         "skype",
-        "on the tablet",
-        "on my tablet",
-        "a tablet",
-        "the tablet"
+        "a call",
+        "phone call",
+        "call her",
+        "call him",
+        "call your",
+        "call them",
+        "your phone",
+        "my phone",
+        "ring her",
+        "ring your"
       ],
-      "offer_text": "set up a video call with your family on a tablet",
+      "offer_text": "help you call your family on your phone",
       "event": "video_call"
     }
   },
@@ -3151,12 +3157,24 @@
     "video_call": {
       "tension": -6,
       "trust": 6,
-      "description": "the nurse set up a video call with his family on a tablet",
+      "description": "the nurse handed him his phone for a video call with his family",
       "emotion": "Happy",
       "reactions": [
         "Oh... there they are. Thank you.",
         "Hello! Can you see me? ...Thank you, really.",
         "...That's them. Thank you for this."
+      ]
+    },
+    "answered_phone": {
+      "note": "phone-on-nightstand (roadmap 50): the nurse hands him his ringing phone. No effect of its own: the engine counts the phone_ring interruption as handled (its handled_effect, once). By Claude, to be reviewed by the content expert.",
+      "tension": 0,
+      "trust": 0,
+      "handles_interruption": "phone_ring",
+      "description": "the nurse handed him his ringing phone so he could answer it",
+      "reactions": [
+        "Thanks. ...Hello? Yes, son. I'll call you back in a bit, the nurse is here.",
+        "Oh, thank you. ...Hi. Can I call you back later? Love you.",
+        "Thanks. ...Yes, it's me. I'm alright. I'll ring you later, okay?"
       ]
     }
   },
